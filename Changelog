@@ -17,6 +17,7 @@ All notable changes to all gonemaster components will be documented in this file
 - basic01: `B01_CHILD_NOT_EXIST` is removed; it was never emitted
 - basic01: `LOOP_PROTECTION` ends a walk past 2 × (labels of the child + 1) zone visits
 - basic01: the `B01_PARENT_NXDOMAIN_HIDES_DELEGATION` message names the referral, not a parent delegation
+- connectivity04: `CN04_IPV4_SAME_PREFIX` and `CN04_IPV6_SAME_PREFIX` are INFO
 
 ### Fixed
 

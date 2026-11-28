@@ -45,10 +45,10 @@ _Do not edit by hand - regenerate with the command above._
 | `CN04_EMPTY_PREFIX_SET` | `NOTICE` | [connectivity04](../tests/connectivity/connectivity04.md) | yes |
 | `CN04_ERROR_PREFIX_DATABASE` | `NOTICE` | [connectivity04](../tests/connectivity/connectivity04.md) | yes |
 | `CN04_IPV4_DIFFERENT_PREFIX` | `INFO` | [connectivity04](../tests/connectivity/connectivity04.md) | yes |
-| `CN04_IPV4_SAME_PREFIX` | `NOTICE` | [connectivity04](../tests/connectivity/connectivity04.md) | yes |
+| `CN04_IPV4_SAME_PREFIX` | `INFO` | [connectivity04](../tests/connectivity/connectivity04.md) | yes |
 | `CN04_IPV4_SINGLE_PREFIX` | `WARNING` | [connectivity04](../tests/connectivity/connectivity04.md) | yes |
 | `CN04_IPV6_DIFFERENT_PREFIX` | `INFO` | [connectivity04](../tests/connectivity/connectivity04.md) | yes |
-| `CN04_IPV6_SAME_PREFIX` | `NOTICE` | [connectivity04](../tests/connectivity/connectivity04.md) | yes |
+| `CN04_IPV6_SAME_PREFIX` | `INFO` | [connectivity04](../tests/connectivity/connectivity04.md) | yes |
 | `CN04_IPV6_SINGLE_PREFIX` | `WARNING` | [connectivity04](../tests/connectivity/connectivity04.md) | yes |
 | `CN05_ANSWER_FITS_UDP` | `INFO` | [connectivity05](../tests/connectivity/connectivity05.md) | yes |
 | `CN05_ANSWER_NEEDS_TCP` | `NOTICE` | [connectivity05](../tests/connectivity/connectivity05.md) | yes |

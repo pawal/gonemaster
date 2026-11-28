@@ -119,10 +119,10 @@ emit TEST_CASE_END
 | `CN04_EMPTY_PREFIX_SET` | `NOTICE` | Default from `share/profile.json` (`test_levels.CONNECTIVITY`). |
 | `CN04_ERROR_PREFIX_DATABASE` | `NOTICE` | Default from `share/profile.json` (`test_levels.CONNECTIVITY`). |
 | `CN04_IPV4_DIFFERENT_PREFIX` | `INFO` | Default from `share/profile.json` (`test_levels.CONNECTIVITY`). |
-| `CN04_IPV4_SAME_PREFIX` | `NOTICE` | Default from `share/profile.json` (`test_levels.CONNECTIVITY`). |
+| `CN04_IPV4_SAME_PREFIX` | `INFO` | Default from `share/profile.json` (`test_levels.CONNECTIVITY`). |
 | `CN04_IPV4_SINGLE_PREFIX` | `WARNING` | Default from `share/profile.json` (`test_levels.CONNECTIVITY`). |
 | `CN04_IPV6_DIFFERENT_PREFIX` | `INFO` | Default from `share/profile.json` (`test_levels.CONNECTIVITY`). |
-| `CN04_IPV6_SAME_PREFIX` | `NOTICE` | Default from `share/profile.json` (`test_levels.CONNECTIVITY`). |
+| `CN04_IPV6_SAME_PREFIX` | `INFO` | Default from `share/profile.json` (`test_levels.CONNECTIVITY`). |
 | `CN04_IPV6_SINGLE_PREFIX` | `WARNING` | Default from `share/profile.json` (`test_levels.CONNECTIVITY`). |
 | `TEST_CASE_END` | `DEBUG` | Default from `share/profile.json` (`test_levels.CONNECTIVITY`). |
 | `TEST_CASE_START` | `DEBUG` | Default from `share/profile.json` (`test_levels.CONNECTIVITY`). |
@@ -131,6 +131,7 @@ emit TEST_CASE_END
 - Differences (Upstream vs Gonemaster):
   - Upstream: defines no output for the raw prefix lookup data. Gonemaster: emits debug tags `CN04_ASN_INFOS_RAW` and `CN04_ASN_INFOS_ANNOUNCE_IN`.
   - Upstream: groups prefixes over nameserver name-and-IP members. Gonemaster: deduplicates by IP first, so several names sharing one IP collapse to the first-seen name.
+  - Upstream: emits `CN04_IPV<4|6>_SAME_PREFIX` at `NOTICE`. Gonemaster: at `INFO`; a family with every address in one prefix is reported by `CN04_IPV<4|6>_SINGLE_PREFIX` at `WARNING`.
 - Potential upstream report:
   - `yes`
 - If yes, include:

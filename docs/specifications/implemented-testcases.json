@@ -133,7 +133,7 @@
     "address03": "Verify that reverse PTR hostnames for nameserver IPs match the corresponding nameserver hostname.",
     "basic01": "Determine whether the child zone exists and whether a parent zone can be identified from iterative authoritative responses.",
     "basic02": "Verify that the child zone has at least one working authoritative nameserver for SOA.",
-    "basic03": "Detect the \"broken but functional\" case by probing `A` records for `www.\u003cchild-zone\u003e` against delegation nameservers.",
+    "basic03": "Detect a zone that fails `Basic02` while its delegation nameservers still answer an `A` query for `www.\u003cchild-zone\u003e`.",
     "connectivity01": "Verify that nameservers are reachable over UDP for SOA and NS queries at the child zone name.",
     "connectivity02": "Verify that nameservers are reachable over TCP for SOA and NS queries at the child zone name.",
     "connectivity03": "Evaluate ASN diversity of authoritative nameserver IP addresses.",

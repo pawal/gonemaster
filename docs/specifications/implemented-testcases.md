@@ -25,7 +25,7 @@ make spec-export-implemented
 ### basic (3)
 - basic01 - Determine whether the child zone exists and whether a parent zone can be identified from iterative authoritative responses.
 - basic02 - Verify that the child zone has at least one working authoritative nameserver for SOA.
-- basic03 - Detect the "broken but functional" case by probing `A` records for `www.<child-zone>` against delegation nameservers.
+- basic03 - Detect a zone that fails `Basic02` while its delegation nameservers still answer an `A` query for `www.<child-zone>`.
 
 ### address (3)
 - address01 - Classify authoritative nameserver IP addresses as IPv4-embedded, globally reachable, documentation, local-use, or otherwise not globally reachable.

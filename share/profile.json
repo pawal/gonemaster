@@ -3,7 +3,6 @@
         "style": "Cymru",
         "sources": {
             "Cymru": [
-                "asnlookup.zonemaster.net",
                 "asn.cymru.com"
             ],
             "RIPE": [

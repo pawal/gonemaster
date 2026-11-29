@@ -361,9 +361,7 @@ func LookupASNInfo(ctx context.Context, resolver Resolver, asn int) (Info, error
 			return Info{}, err
 		}
 		if info.Code == CodeEmpty {
-			// Some cymru mirrors (e.g. asnlookup.zonemaster.net) don't
-			// answer AS<N>.<zone> queries and return NOERROR/empty. Keep
-			// looking in the remaining sources before giving up.
+			// A mirror without AS<N> names answers empty; ask the next source.
 			copy := info
 			lastEmpty = &copy
 			continue

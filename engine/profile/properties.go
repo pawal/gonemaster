@@ -272,7 +272,7 @@ var propertyDefs = map[string]propertyDef{
 	},
 	"asn_db.sources": {
 		typ:          propMap,
-		defaultValue: map[string][]string{"cymru": {"asnlookup.zonemaster.net"}},
+		defaultValue: map[string][]string{"cymru": {"asn.cymru.com"}},
 		hasDefault:   true,
 		validate:     validateASNSources,
 		setter: func(p *Profile, value any) {

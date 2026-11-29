@@ -4,6 +4,10 @@ All notable changes to all gonemaster components will be documented in this file
 
 ## [Unreleased]
 
+### Changed
+
+- engine: the default ASN source is `asn.cymru.com` only
+
 ### Fixed
 
 - basic03: the `A` query goes to the nameserver set of basic02, including a name that only the referral glue gives an address

@@ -311,9 +311,9 @@ func TestBasic02RootHintsWithTrailingDot(t *testing.T) {
 	}
 }
 
-// The lookup of ns1.example fails while ns.other resolves, so only ns1.example takes its address from the referral glue.
-func TestBasic02GlueForUnresolvedName(t *testing.T) {
-	ctx, _, _ := testhelpers.Context(t)
+// glueOnlyDelegation delegates example to ns.other, which resolves, and to ns1.example, which only the referral glue gives an address; parentNS counts the example NS queries at the parent.
+func glueOnlyDelegation(t *testing.T, ctx context.Context) (r *recursor.Recursor, parentNS func() int) {
+	t.Helper()
 
 	nsOther := nsEntry{name: "ns.other", addr: net.IPv4(192, 0, 2, 70)}
 	delegation := func() packet.Packet {
@@ -322,8 +322,8 @@ func TestBasic02GlueForUnresolvedName(t *testing.T) {
 			tctest.Additional(tctest.ARR("ns1.example", "192.0.2.53")))
 	}
 	var mu sync.Mutex
-	parentNS := 0
-	r := serveRoots(t, ctx, func(string) tctest.Handler {
+	asked := 0
+	r = serveRoots(t, ctx, func(string) tctest.Handler {
 		next := replies{
 			"example SOA":   delegation,
 			"example NS":    delegation,
@@ -333,7 +333,7 @@ func TestBasic02GlueForUnresolvedName(t *testing.T) {
 		return func(q tctest.Query) packet.Packet {
 			if queryKey(q) == "example NS" {
 				mu.Lock()
-				parentNS++
+				asked++
 				mu.Unlock()
 			}
 			return next(q)
@@ -341,11 +341,24 @@ func TestBasic02GlueForUnresolvedName(t *testing.T) {
 	}, "a.root")
 	tctest.NSOn(t, ctx, r, "ns1.example", "192.0.2.53", apex("example", replies{
 		"ns1.example A": emptyAnswerPacket,
+		"www.example A": func() packet.Packet { return aPacket("www.example", net.IPv4(192, 0, 2, 99)) },
 	}.handler(), "ns1.example", "ns.other"))
 	tctest.NSOn(t, ctx, r, "ns.other", "192.0.2.70", apex("other", replies{
 		"example SOA": rcode(dns.RcodeServerFailure),
 		"ns.other A":  func() packet.Packet { return aPacket("ns.other", nsOther.addr) },
 	}.handler(), "ns.other"))
+	return r, func() int {
+		mu.Lock()
+		defer mu.Unlock()
+		return asked
+	}
+}
+
+// The lookup of ns1.example fails while ns.other resolves, so only ns1.example takes its address from the referral glue.
+func TestBasic02GlueForUnresolvedName(t *testing.T) {
+	ctx, _, _ := testhelpers.Context(t)
+
+	r, parentNS := glueOnlyDelegation(t, ctx)
 
 	entries, err := Basic02(ctx, tctest.Zone(t, "example", r))
 	if err != nil {
@@ -360,8 +373,8 @@ func TestBasic02GlueForUnresolvedName(t *testing.T) {
 	if got, want := tctest.ServerEndpoints(t, auth.Args), []string{"ns1.example/192.0.2.53"}; !slices.Equal(got, want) {
 		t.Fatalf("servers = %v, want %v", got, want)
 	}
-	if parentNS != 1 {
-		t.Fatalf("the parent was asked example NS %d times, want 1", parentNS)
+	if got := parentNS(); got != 1 {
+		t.Fatalf("the parent was asked example NS %d times, want 1", got)
 	}
 }
 
@@ -407,31 +420,54 @@ func basic03Delegation(t *testing.T, ctx context.Context, wwwA func() packet.Pac
 	return tctest.Zone(t, "example", r)
 }
 
+// basic03Outcomes renders the Basic03 entries other than the markers and transport tags, with their ns, address and domain.
+func basic03Outcomes(entries []*logger.Entry) []string {
+	var out []string
+	for _, entry := range entries {
+		switch entry.Tag {
+		case "HAS_A_RECORDS", "NO_A_RECORDS", "A_QUERY_NO_RESPONSES", "HAS_NAMESERVER_NO_WWW_A_TEST":
+		default:
+			continue
+		}
+		line := entry.Tag
+		for _, key := range []string{"ns", "address", "domain", "zname"} {
+			if v, ok := entry.Args[key].(string); ok {
+				line += " " + v
+			}
+		}
+		out = append(out, line)
+	}
+	return out
+}
+
+// Each case is the answer of ns1.example to the www.example A query.
 func TestBasic03ARecords(t *testing.T) {
+	const has = "HAS_A_RECORDS ns1.example 192.0.2.53 www.example"
+	const no = "NO_A_RECORDS ns1.example 192.0.2.53 www.example"
+	answer := func(opts ...tctest.MsgOpt) func() packet.Packet {
+		return func() packet.Packet { return tctest.Response(opts...) }
+	}
 	cases := []struct {
-		name      string
-		wwwA      func() packet.Packet
-		wantTag   string
-		wantNoTag string
+		name string
+		wwwA func() packet.Packet
+		want string
 	}{
-		{
-			name:      "HasARecords",
-			wwwA:      func() packet.Packet { return aPacket("www.example", net.IPv4(192, 0, 2, 99)) },
-			wantTag:   "HAS_A_RECORDS",
-			wantNoTag: "A_QUERY_NO_RESPONSES",
-		},
-		{
-			name:      "NoARecords",
-			wwwA:      emptyAnswerPacket,
-			wantTag:   "NO_A_RECORDS",
-			wantNoTag: "HAS_A_RECORDS",
-		},
-		{
-			// No answer at all, not even an empty one.
-			name:    "NoResponses",
-			wwwA:    func() packet.Packet { return packet.Packet{} },
-			wantTag: "A_QUERY_NO_RESPONSES",
-		},
+		{"A record", answer(tctest.Answers(tctest.ARR("www.example", "192.0.2.99"))), has},
+		{"A record without the AA bit", answer(tctest.NotAuthoritative(), tctest.Answers(tctest.ARR("www.example", "192.0.2.99"))), has},
+		{"A record at the CNAME target", answer(tctest.Answers(
+			tctest.CNAMERR("www.example", "example"), tctest.ARR("example", "192.0.2.99"))), has},
+		{"A record at the end of a two-step chain", answer(tctest.Answers(
+			tctest.ARR("host.other", "192.0.2.99"),
+			tctest.CNAMERR("web.example", "host.other"),
+			tctest.CNAMERR("www.example", "web.example"))), has},
+		{"empty answer", emptyAnswerPacket, no},
+		{"CNAME without an A record for its target", answer(tctest.Answers(tctest.CNAMERR("www.example", "host.other"))), no},
+		{"CNAME loop", answer(tctest.Answers(
+			tctest.CNAMERR("www.example", "web.example"), tctest.CNAMERR("web.example", "www.example"))), no},
+		{"A record of another name", answer(tctest.Answers(tctest.ARR("example", "192.0.2.99"))), no},
+		{"A record in the additional section", answer(tctest.Additional(tctest.ARR("www.example", "192.0.2.99"))), no},
+		{"REFUSED", rcode(dns.RcodeRefused), no},
+		{"no response", func() packet.Packet { return packet.Packet{} }, "A_QUERY_NO_RESPONSES"},
 	}
 
 	for _, tc := range cases {
@@ -444,9 +480,175 @@ func TestBasic03ARecords(t *testing.T) {
 			if err != nil {
 				t.Fatalf("basic03: %v", err)
 			}
-			tctest.RequireTags(t, entries, tc.wantTag)
-			if tc.wantNoTag != "" {
-				tctest.RequireNoTag(t, entries, tc.wantNoTag)
+			if got, want := basic03Outcomes(entries), []string{tc.want}; !slices.Equal(got, want) {
+				t.Fatalf("outcomes = %q, want %q", got, want)
+			}
+			tctest.RequireArg(t, tctest.RequireTag(t, entries, "IPV4_ENABLED"), "query_type", "A")
+			if entries[0].Tag != "TEST_CASE_START" || entries[len(entries)-1].Tag != "TEST_CASE_END" {
+				t.Fatalf("markers = %s, %s", entries[0].Tag, entries[len(entries)-1].Tag)
+			}
+		})
+	}
+}
+
+// A zone without a delegation yields the markers alone.
+func TestBasic03NoNameservers(t *testing.T) {
+	ctx, _, _ := testhelpers.Context(t)
+
+	entries, err := Basic03(ctx, tctest.Zone(t, "example", tctest.Recursor(t, nil)))
+	if err != nil {
+		t.Fatalf("basic03: %v", err)
+	}
+
+	var tags []string
+	for _, entry := range entries {
+		tags = append(tags, entry.Tag)
+	}
+	if want := []string{"TEST_CASE_START", "TEST_CASE_END"}; !slices.Equal(tags, want) {
+		t.Fatalf("tags = %v, want %v", tags, want)
+	}
+}
+
+// ns2.example is IPv6 and not queried with IPv6 disabled, and ns1.example stays silent, so no response is counted.
+func TestBasic03TransportDisabled(t *testing.T) {
+	ctx, prof, _ := testhelpers.Context(t)
+	prof.Net.IPv6 = false
+
+	r := tctest.Recursor(t, map[string]map[string][]string{
+		".":       {"a.root": {"192.0.2.1"}},
+		"example": {"ns1.example": {"192.0.2.53"}, "ns2.example": {"2001:db8::54"}},
+	})
+	tctest.NSOn(t, ctx, r, "a.root", "192.0.2.1", replies{
+		"example NS": func() packet.Packet {
+			return tctest.Response(tctest.NotAuthoritative(), tctest.Authority(tctest.NSRRs("example", "ns1.example", "ns2.example")...))
+		},
+	}.handler())
+	tctest.NSOn(t, ctx, r, "ns1.example", "192.0.2.53", replies{}.handler())
+	tctest.NSOn(t, ctx, r, "ns2.example", "2001:db8::54", replies{
+		"www.example A": func() packet.Packet { return aPacket("www.example", net.IPv4(192, 0, 2, 99)) },
+	}.handler())
+
+	entries, err := Basic03(ctx, tctest.Zone(t, "example", r))
+	if err != nil {
+		t.Fatalf("basic03: %v", err)
+	}
+
+	disabled := tctest.RequireTag(t, entries, "IPV6_DISABLED")
+	tctest.RequireArg(t, disabled, "ns", "ns2.example")
+	tctest.RequireArg(t, disabled, "query_type", "A")
+	tctest.RequireArg(t, tctest.RequireTag(t, entries, "IPV4_ENABLED"), "ns", "ns1.example")
+	if got, want := basic03Outcomes(entries), []string{"A_QUERY_NO_RESPONSES"}; !slices.Equal(got, want) {
+		t.Fatalf("outcomes = %q, want %q", got, want)
+	}
+}
+
+// The root zone yields the markers alone and its servers get no A query.
+func TestBasic03RootZoneNoQuery(t *testing.T) {
+	ctx, _, _ := testhelpers.Context(t)
+
+	var mu sync.Mutex
+	var asked []string
+	r := serveRoots(t, ctx, func(string) tctest.Handler {
+		return func(q tctest.Query) packet.Packet {
+			if strings.ToUpper(q.Type) == "A" {
+				mu.Lock()
+				asked = append(asked, queryKey(q))
+				mu.Unlock()
+			}
+			return aPacket(q.Name, net.IPv4(192, 0, 2, 99))
+		}
+	}, "a.root")
+
+	entries, err := Basic03(ctx, tctest.Zone(t, ".", r))
+	if err != nil {
+		t.Fatalf("basic03: %v", err)
+	}
+
+	var tags []string
+	for _, entry := range entries {
+		tags = append(tags, entry.Tag)
+	}
+	if want := []string{"TEST_CASE_START", "TEST_CASE_END"}; !slices.Equal(tags, want) {
+		t.Fatalf("tags = %v, want %v", tags, want)
+	}
+	if len(asked) != 0 {
+		t.Fatalf("A queries = %v, want none", asked)
+	}
+}
+
+// ns1.example has an address only in the referral glue and is probed after Basic02 without a second referral query.
+func TestBasic03GlueForUnresolvedName(t *testing.T) {
+	ctx, _, _ := testhelpers.Context(t)
+
+	r, parentNS := glueOnlyDelegation(t, ctx)
+	z := tctest.Zone(t, "example", r)
+
+	if _, err := Basic02(ctx, z); err != nil {
+		t.Fatalf("basic02: %v", err)
+	}
+	entries, err := Basic03(ctx, z)
+	if err != nil {
+		t.Fatalf("basic03: %v", err)
+	}
+
+	if got, want := tctest.ArgValues(entries, "IPV4_ENABLED", "ns"), []string{"ns.other", "ns1.example"}; !slices.Equal(got, want) {
+		t.Fatalf("probe order = %v, want %v", got, want)
+	}
+	if got, want := basic03Outcomes(entries), []string{"HAS_A_RECORDS ns1.example 192.0.2.53 www.example"}; !slices.Equal(got, want) {
+		t.Fatalf("outcomes = %q, want %q", got, want)
+	}
+	if got := parentNS(); got != 1 {
+		t.Fatalf("the parent was asked example NS %d times, want 1", got)
+	}
+}
+
+// All runs the www probe only when Basic02 finds no working server.
+func TestBasicAllBasic03(t *testing.T) {
+	tests := []struct {
+		name       string
+		exampleSOA func() packet.Packet
+		want       []string
+		wantStarts int
+	}{
+		{"working server", soa("example", "ns1.example"),
+			[]string{"HAS_NAMESERVER_NO_WWW_A_TEST example"}, 0},
+		{"no working server", rcode(dns.RcodeServerFailure),
+			[]string{"HAS_A_RECORDS ns1.example 192.0.2.53 www.example"}, 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, _, _ := testhelpers.Context(t)
+
+			r := serveRoots(t, ctx, func(string) tctest.Handler {
+				return replies{
+					"example SOA": referral("example", ns1Example),
+					"example NS":  referral("example", ns1Example),
+				}.handler()
+			}, "a.root")
+			tctest.NSOn(t, ctx, r, "ns1.example", "192.0.2.53", replies{
+				"example SOA":   tt.exampleSOA,
+				"example NS":    func() packet.Packet { return nsPacket("example", "ns1.example") },
+				"ns1.example A": func() packet.Packet { return aPacket("ns1.example", ns1Example.addr) },
+				"www.example A": func() packet.Packet { return aPacket("www.example", net.IPv4(192, 0, 2, 99)) },
+			}.handler())
+
+			entries, err := All(ctx, tctest.Zone(t, "example", r))
+			if err != nil {
+				t.Fatalf("All: %v", err)
+			}
+
+			tctest.RequireTags(t, entries, "B01_CHILD_FOUND")
+			if got := basic03Outcomes(entries); !slices.Equal(got, tt.want) {
+				t.Fatalf("outcomes = %q, want %q", got, tt.want)
+			}
+			starts := 0
+			for _, entry := range tctest.All(entries, "TEST_CASE_START") {
+				if entry.Args["testcase"] == "Basic03" {
+					starts++
+				}
+			}
+			if starts != tt.wantStarts {
+				t.Fatalf("Basic03 TEST_CASE_START count = %d, want %d", starts, tt.wantStarts)
 			}
 		})
 	}

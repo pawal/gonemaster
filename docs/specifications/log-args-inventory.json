@@ -3484,7 +3484,7 @@
         {
           "tag": "TEST_CASE_END",
           "file": "engine/test/basic/basic.go",
-          "line": 944,
+          "line": 947,
           "shape": "unknown"
         },
         {
@@ -3910,7 +3910,7 @@
       "tag": "HAS_A_RECORDS",
       "file": "engine/test/basic/basic.go",
       "line": 902,
-      "args_expr": "withNameserverArgs(ns, map[string]any{\n\t\"domain\": queryName,\n})"
+      "args_expr": "withNameserverArgs(ns, map[string]any{\"domain\": queryName})"
     },
     {
       "tag": "IPV4_BLOCKED",
@@ -3927,13 +3927,13 @@
     {
       "tag": "IPV4_DISABLED",
       "file": "engine/test/basic/basic.go",
-      "line": 876,
+      "line": 881,
       "args_expr": "withNameserverArgs(ns, map[string]any{\"query_type\": \"A\"})"
     },
     {
       "tag": "IPV4_DISABLED",
       "file": "engine/test/basic/basic.go",
-      "line": 962,
+      "line": 965,
       "args_expr": "withNameserverArgs(ns, map[string]any{\n\t\"query_type\": rrtype,\n})"
     },
     {
@@ -3993,13 +3993,13 @@
     {
       "tag": "IPV4_ENABLED",
       "file": "engine/test/basic/basic.go",
-      "line": 889,
+      "line": 891,
       "args_expr": "withNameserverArgs(ns, map[string]any{\"query_type\": \"A\"})"
     },
     {
       "tag": "IPV4_ENABLED",
       "file": "engine/test/basic/basic.go",
-      "line": 986,
+      "line": 989,
       "args_expr": "withNameserverArgs(ns, map[string]any{\n\t\"query_type\": rrtype,\n})"
     },
     {
@@ -4017,13 +4017,13 @@
     {
       "tag": "IPV6_DISABLED",
       "file": "engine/test/basic/basic.go",
-      "line": 869,
+      "line": 877,
       "args_expr": "withNameserverArgs(ns, map[string]any{\"query_type\": \"A\"})"
     },
     {
       "tag": "IPV6_DISABLED",
       "file": "engine/test/basic/basic.go",
-      "line": 972,
+      "line": 975,
       "args_expr": "withNameserverArgs(ns, map[string]any{\n\t\"query_type\": rrtype,\n})"
     },
     {
@@ -4083,13 +4083,13 @@
     {
       "tag": "IPV6_ENABLED",
       "file": "engine/test/basic/basic.go",
-      "line": 884,
+      "line": 886,
       "args_expr": "withNameserverArgs(ns, map[string]any{\"query_type\": \"A\"})"
     },
     {
       "tag": "IPV6_ENABLED",
       "file": "engine/test/basic/basic.go",
-      "line": 995,
+      "line": 998,
       "args_expr": "withNameserverArgs(ns, map[string]any{\n\t\"query_type\": rrtype,\n})"
     },
     {
@@ -4131,8 +4131,8 @@
     {
       "tag": "NO_A_RECORDS",
       "file": "engine/test/basic/basic.go",
-      "line": 908,
-      "args_expr": "withNameserverArgs(ns, map[string]any{\n\t\"domain\": queryName,\n})"
+      "line": 904,
+      "args_expr": "withNameserverArgs(ns, map[string]any{\"domain\": queryName})"
     },
     {
       "tag": "NO_EDNS_SUPPORT",

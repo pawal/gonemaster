@@ -846,38 +846,40 @@ func Basic03(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 		return results, err
 	}
 
-	queryName := "www." + z.Name.String()
+	if len(z.Name.Labels()) == 0 {
+		return appendTestCaseEnd(ctx, results, testcase)
+	}
 
+	target := z.Name.Prepend("www")
+	queryName := target.String()
+
+	nsNames, err := z.GlueNames(ctx)
+	if err != nil {
+		return results, err
+	}
 	nsServers, err := nsdiscovery.GlueNameservers(ctx, z)
+	if err != nil {
+		return results, err
+	}
+	nsServers, _, err = withGlueFallback(ctx, z, nsNames, nsServers)
 	if err != nil {
 		return results, err
 	}
 
 	if len(nsServers) > 0 {
-		type nsOutcome struct {
-			responded bool
-		}
-
-		outcomes := make([]nsOutcome, len(nsServers))
+		responded := make([]bool, len(nsServers))
 		tasks := make([]runner.Task, len(nsServers))
 		for i, ns := range nsServers {
 			tasks[i] = func(ctx context.Context, log *logger.Logger) error {
 				buf := testlogger.Wrap(log, moduleName, testcase)
-				outcome := nsOutcome{}
 
 				if ns.Address.Is6() && !profile.FromContext(ctx).Net.IPv6 {
-					if _, err := buf.Add("IPV6_DISABLED", withNameserverArgs(ns, map[string]any{"query_type": "A"})); err != nil {
-						return err
-					}
-					outcomes[i] = outcome
-					return nil
+					_, err := buf.Add("IPV6_DISABLED", withNameserverArgs(ns, map[string]any{"query_type": "A"}))
+					return err
 				}
 				if ns.Address.Is4() && !profile.FromContext(ctx).Net.IPv4 {
-					if _, err := buf.Add("IPV4_DISABLED", withNameserverArgs(ns, map[string]any{"query_type": "A"})); err != nil {
-						return err
-					}
-					outcomes[i] = outcome
-					return nil
+					_, err := buf.Add("IPV4_DISABLED", withNameserverArgs(ns, map[string]any{"query_type": "A"}))
+					return err
 				}
 
 				if ns.Address.Is6() && profile.FromContext(ctx).Net.IPv6 {
@@ -893,26 +895,15 @@ func Basic03(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 
 				resp, err := ns.Query(ctx, queryName, "A")
 				if err != nil || resp.Msg == nil {
-					outcomes[i] = outcome
 					return nil
 				}
-				outcome.responded = true
-				target := dnsname.New(queryName)
-				if resp.HasRRsOfTypeForName("A", target) {
-					if _, err := buf.Add("HAS_A_RECORDS", withNameserverArgs(ns, map[string]any{
-						"domain": queryName,
-					})); err != nil {
-						return err
-					}
+				responded[i] = true
+				if answerHasA(resp, target) {
+					_, err = buf.Add("HAS_A_RECORDS", withNameserverArgs(ns, map[string]any{"domain": queryName}))
 				} else {
-					if _, err := buf.Add("NO_A_RECORDS", withNameserverArgs(ns, map[string]any{
-						"domain": queryName,
-					})); err != nil {
-						return err
-					}
+					_, err = buf.Add("NO_A_RECORDS", withNameserverArgs(ns, map[string]any{"domain": queryName}))
 				}
-				outcomes[i] = outcome
-				return nil
+				return err
 			}
 		}
 
@@ -923,14 +914,7 @@ func Basic03(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 		}
 		results = append(results, entries...)
 
-		responseCount := 0
-		for _, outcome := range outcomes {
-			if outcome.responded {
-				responseCount++
-			}
-		}
-
-		if responseCount == 0 {
+		if !slices.Contains(responded, true) {
 			if err := appendLog(ctx, &results, testcase, "A_QUERY_NO_RESPONSES", map[string]any{}); err != nil {
 				return results, err
 			}
@@ -938,6 +922,25 @@ func Basic03(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 	}
 
 	return appendTestCaseEnd(ctx, results, testcase)
+}
+
+// answerHasA reports whether the answer section holds an A record for name or for the end of its CNAME chain.
+func answerHasA(resp packet.Packet, name dnsname.Name) bool {
+	for range len(resp.Answer()) + 1 {
+		if resp.HasRRsOfTypeForName("A", name, "answer") {
+			return true
+		}
+		cnames := resp.GetRecordsForName("CNAME", name, "answer")
+		if len(cnames) == 0 {
+			return false
+		}
+		cname, ok := cnames[0].(*dns.CNAME)
+		if !ok {
+			return false
+		}
+		name = dnsname.New(cname.Target)
+	}
+	return false
 }
 
 func appendTestCaseEnd(ctx context.Context, results []*logger.Entry, testcase string) ([]*logger.Entry, error) {

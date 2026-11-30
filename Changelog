@@ -7,6 +7,7 @@ All notable changes to all gonemaster components will be documented in this file
 ### Changed
 
 - engine: the default ASN source is `asn.cymru.com` only
+- address03: `NAMESERVER_IP_PTR_MISMATCH` is INFO
 
 ### Fixed
 

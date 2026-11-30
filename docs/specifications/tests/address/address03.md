@@ -104,7 +104,7 @@ Module-level gating (in AddressAll):
 | `CNAME_TARGET_UNRESOLVED` | `ERROR` | Default from `share/profile.json` (`test_levels.ADDRESS`). |
 | `CNAME_TOO_MANY_RECORDS` | `ERROR` | Default from `share/profile.json` (`test_levels.ADDRESS`). |
 | `NAMESERVER_IP_PTR_MATCH` | `INFO` | Default from `share/profile.json` (`test_levels.ADDRESS`). |
-| `NAMESERVER_IP_PTR_MISMATCH` | `NOTICE` | Default from `share/profile.json` (`test_levels.ADDRESS`). |
+| `NAMESERVER_IP_PTR_MISMATCH` | `INFO` | Default from `share/profile.json` (`test_levels.ADDRESS`). |
 | `NAMESERVER_IP_WITHOUT_REVERSE` | `NOTICE` | Default from `share/profile.json` (`test_levels.ADDRESS`). |
 | `NO_RESPONSE_PTR_QUERY` | `WARNING` | Default from `share/profile.json` (`test_levels.ADDRESS`). |
 | `TEST_CASE_END` | `DEBUG` | Default from `share/profile.json` (`test_levels.ADDRESS`). |
@@ -114,6 +114,8 @@ Module-level gating (in AddressAll):
 - Differences (Upstream vs Gonemaster):
   - Upstream: describes consuming `ADDRESS02` outcome data as input. Gonemaster: performs fresh PTR lookups inside `Address03`.
   - Upstream: states `ADDRESS03` depends on `ADDRESS02` success. Gonemaster: enforces gating in `AddressAll` by requiring `NAMESERVERS_IP_WITH_REVERSE` from `Address02`.
+  - Upstream: emits `NAMESERVER_IP_PTR_MISMATCH` at `NOTICE`. Gonemaster: at `INFO`; RFC 1912 section 2.1 requires a PTR that points to a name with an A record for the address, not a PTR for each name that has one.
+  - Upstream: emits `NAMESERVER_IP_WITHOUT_REVERSE` at `WARNING`. Gonemaster: at `NOTICE`.
 - Potential upstream report:
   - `no`
 

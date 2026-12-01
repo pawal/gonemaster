@@ -94,6 +94,7 @@ Status: Final
 - Differences (Upstream vs Gonemaster):
   - Upstream outcome table lists `RNAME_MAIL_DOMAIN_INVALID`, `RNAME_MAIL_DOMAIN_LOCALHOST`, and `RNAME_MAIL_ILLEGAL_CNAME` as `WARNING`; Gonemaster profile still maps `RNAME_MAIL_DOMAIN_INVALID` to `NOTICE`.
   - Upstream: requires a message for results ignored because a transport is disabled, without naming a tag. Gonemaster: emits `IPV4_DISABLED` / `IPV6_DISABLED`.
+  - Upstream: step 3 emits `RNAME_RFC822_INVALID` and the MX-stage `RNAME_MAIL_DOMAIN_INVALID` once per name server IP, so a shared RNAME repeats the same entry. Gonemaster: emits each once per distinct converted `RNAME` (`DIV-SYN06-RNAME-ONCE`).
 - Potential upstream report:
   - `yes`
 - If yes, include:

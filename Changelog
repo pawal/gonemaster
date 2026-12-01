@@ -2,6 +2,12 @@
 
 All notable changes to all gonemaster components will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- syntax06: an RNAME shared by several nameservers is reported and scored once, not once per nameserver
+
 ## [v1.7.31] - 2026-12-01
 
 ### Changed

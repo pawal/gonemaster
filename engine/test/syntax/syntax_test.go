@@ -251,6 +251,44 @@ func TestSyntax06RnameSingleLabelDomainInvalid(t *testing.T) {
 	tctest.RequireNoTag(t, entries, "RNAME_RFC822_VALID")
 }
 
+func TestSyntax06SharedRnameReportedOnce(t *testing.T) {
+	cases := []struct {
+		name  string
+		rname string
+		tag   string
+	}{
+		{name: "mail domain without MX answer", rname: "hostmaster.example.com.", tag: "RNAME_MAIL_DOMAIN_INVALID"},
+		{name: "invalid mailbox", rname: "dnsadmin.mo.", tag: "RNAME_RFC822_INVALID"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := testContext(t)
+			r := tctest.Recursor(t, map[string]map[string][]string{
+				".": {"a.root": {"192.0.2.1"}, "b.root": {"192.0.2.2"}},
+			})
+			handler := func(q tctest.Query) packet.Packet {
+				switch {
+				case q.Name == "." && q.Type == "NS":
+					return tctest.Response(tctest.NotAuthoritative(),
+						tctest.Answers(tctest.NSRR(".", "a.root."), tctest.NSRR(".", "b.root.")))
+				case q.Name == "." && q.Type == "SOA":
+					return soaPacket(".", "a.root.", tc.rname)
+				default:
+					return tctest.Response(tctest.NXDOMAIN())
+				}
+			}
+			tctest.NSOn(t, ctx, r, "a.root", "192.0.2.1", handler)
+			tctest.NSOn(t, ctx, r, "b.root", "192.0.2.2", handler)
+
+			entries, err := Syntax06(ctx, tctest.Zone(t, ".", r))
+			if err != nil {
+				t.Fatalf("syntax06: %v", err)
+			}
+			tctest.RequireCount(t, entries, tc.tag, 1)
+		})
+	}
+}
+
 func TestSyntax06NoResponseArgsSplit(t *testing.T) {
 	ctx := testContext(t)
 	z := tctest.RootZone(t, ctx, func(q tctest.Query) packet.Packet {

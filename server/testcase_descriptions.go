@@ -7,8 +7,8 @@ import "strings"
 var testcaseDescriptions = map[string]string{
 	// ADDRESS
 	"ADDRESS01": "Name server address must be globally routable",
-	"ADDRESS02": "Reverse DNS entry exists for name server IP address",
-	"ADDRESS03": "Reverse DNS entry matches name server name",
+	"ADDRESS02": "Reverse DNS for name server addresses",
+	"ADDRESS03": "Reverse DNS name match for name servers",
 
 	// BASIC
 	"BASIC01": "The domain must have a parent domain",

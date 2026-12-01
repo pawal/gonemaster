@@ -4,8 +4,8 @@
 
 const TESTCASE_TITLES: Record<string, string> = {
   address01: "Name server address must be globally routable",
-  address02: "Reverse DNS entry exists for name server IP address",
-  address03: "Reverse DNS entry matches name server name",
+  address02: "Reverse DNS for name server addresses",
+  address03: "Reverse DNS name match for name servers",
   basic01: "The domain must have a parent domain",
   basic02: "The domain must have at least one working name server",
   basic03: "The Broken but functional test",

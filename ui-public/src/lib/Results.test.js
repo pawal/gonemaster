@@ -140,7 +140,7 @@ describe("Results", () => {
     // The title appears both in the testcase <summary> and as a small
     // per-row caption above each finding, so use getAllByText.
     expect(screen.getAllByText(/globally routable/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Reverse DNS entry/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Reverse DNS for name server addresses/).length).toBeGreaterThan(0);
   });
 
   it("testcase groups default closed for INFO/NOTICE, open for WARNING+", async () => {

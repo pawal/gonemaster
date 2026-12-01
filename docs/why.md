@@ -132,8 +132,8 @@ the other 73, and adds fourteen testcases that have no upstream counterpart:
 
 Upstream ships roughly two feature releases a year: v2024.1 (July 2024), v2024.2
 (December 2024), v2025.1 (June 2025), v2025.2 (December 2025), v2026.1 (June
-2026). gonemaster releases continuously from CI: 92 tags, most recently v1.7.30
-on 28 November 2026.
+2026). gonemaster releases continuously from CI: 93 tags, most recently v1.7.31
+on 1 December 2026.
 
 ### Side by side
 
@@ -141,7 +141,7 @@ on 28 November 2026.
 |---|---|---|
 | Testcases | 87 implemented, 9 modules | 74 documented specifications, one of them a placeholder |
 | Specification corpus | own corpus under CC BY 4.0, derived from upstream's | upstream corpus under CC BY 4.0 |
-| Release cadence | continuous from CI, 92 tags, v1.7.30 | about two feature releases a year |
+| Release cadence | continuous from CI, 93 tags, v1.7.31 | about two feature releases a year |
 | Language and runtime | Go, one static binary | Perl |
 | Deployment shape | one binary with the web UIs embedded, on SQLite, PostgreSQL, or MariaDB | Engine, CLI, Backend, and GUI installed separately |
 | Numeric score and letter grade | 0-100 and A+ to F | not available |

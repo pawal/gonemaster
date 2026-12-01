@@ -1848,7 +1848,7 @@
         {
           "tag": "prefix + \"_DISCOURAGED_DOUBLE_DASH\"",
           "file": "engine/test/syntax/syntax.go",
-          "line": 876,
+          "line": 881,
           "shape": "unknown"
         }
       ]
@@ -1903,13 +1903,13 @@
         {
           "tag": "RNAME_MAIL_DOMAIN_LOCALHOST",
           "file": "engine/test/syntax/syntax.go",
-          "line": 471,
+          "line": 472,
           "shape": "string"
         },
         {
           "tag": "RNAME_MAIL_DOMAIN_LOCALHOST",
           "file": "engine/test/syntax/syntax.go",
-          "line": 495,
+          "line": 496,
           "shape": "string"
         }
       ]
@@ -3185,19 +3185,19 @@
         {
           "tag": "RNAME_RFC822_INVALID",
           "file": "engine/test/syntax/syntax.go",
-          "line": 557,
+          "line": 562,
           "shape": "unknown"
         },
         {
           "tag": "RNAME_RFC822_INVALID",
           "file": "engine/test/syntax/syntax.go",
-          "line": 565,
+          "line": 570,
           "shape": "unknown"
         },
         {
           "tag": "RNAME_RFC822_VALID",
           "file": "engine/test/syntax/syntax.go",
-          "line": 664,
+          "line": 669,
           "shape": "unknown"
         },
         {
@@ -3540,7 +3540,7 @@
         {
           "tag": "prefix + \"_NUMERIC_TLD\"",
           "file": "engine/test/syntax/syntax.go",
-          "line": 890,
+          "line": 895,
           "shape": "unknown"
         }
       ]
@@ -3969,7 +3969,7 @@
     {
       "tag": "IPV4_DISABLED",
       "file": "engine/test/syntax/syntax.go",
-      "line": 783,
+      "line": 788,
       "args_expr": "withNameserverArgs(ns, map[string]any{\n\t\"query_type\": rrtype,\n})"
     },
     {
@@ -4059,7 +4059,7 @@
     {
       "tag": "IPV6_DISABLED",
       "file": "engine/test/syntax/syntax.go",
-      "line": 791,
+      "line": 796,
       "args_expr": "withNameserverArgs(ns, map[string]any{\n\t\"query_type\": rrtype,\n})"
     },
     {
@@ -4239,7 +4239,7 @@
     {
       "tag": "NO_RESPONSE",
       "file": "engine/test/syntax/syntax.go",
-      "line": 532,
+      "line": 533,
       "args_expr": "withNameserverArgs(ns, map[string]any{\n\t\"domain\": z.Name.String(),\n})"
     },
     {

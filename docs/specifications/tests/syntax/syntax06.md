@@ -25,6 +25,7 @@ Status: Final
    - If no response, emit `NO_RESPONSE` and continue.
    - If no SOA answer, emit `NO_RESPONSE_SOA_QUERY` and continue.
    - Convert SOA `RNAME` to email-like form (`rnameToEmail`, RFC 1035 section 8).
+   - If an earlier nameserver returned the same converted `RNAME`, continue without emitting.
    - If not a valid mailbox (`addr-spec`, RFC 5322 section 3.4.1), emit `RNAME_RFC822_INVALID` and continue.
    - Resolve MX for mailbox domain (with CNAME-follow behavior from packet/question chain).
    - If MX lookup is not `NOERROR`, emit `RNAME_MAIL_DOMAIN_INVALID` and continue.
@@ -103,6 +104,7 @@ Status: Final
 
 ## Edge Cases And Limitations
 - `RNAME_RFC822_VALID` is emitted only when at least one candidate survives and zero invalid exchange outcomes were recorded.
+- Each distinct converted `RNAME` is checked once, so nameservers serving the same SOA yield one `RNAME_RFC822_INVALID` or MX-stage `RNAME_MAIL_DOMAIN_INVALID`.
 - Mail-server checks are deduplicated globally across all nameservers (`seenMailServers`), so repeated targets are checked once.
 - A/AAAA CNAME detection emits warning-style tags even when another address family later yields a valid exchange.
 - When running through `syntax.All`, this testcase is skipped if `syntax01` did not emit `ONLY_ALLOWED_CHARS`.

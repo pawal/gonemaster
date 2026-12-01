@@ -440,6 +440,7 @@ func Syntax06(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 	}
 
 	rnameCandidates := map[string]bool{}
+	seenRnames := map[string]bool{}
 	seenMailServers := map[string]bool{}
 	invalidExchanges := -1
 	parentLog := util.LoggerFromContext(ctx)
@@ -553,6 +554,10 @@ func Syntax06(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 
 		rawRname := soa.Mbox
 		rname := rnameToEmail(rawRname)
+		if seenRnames[rname] {
+			continue
+		}
+		seenRnames[rname] = true
 		if !validEmailAddress(rname) {
 			if err := appendLog(ctx, &results, testcase, "RNAME_RFC822_INVALID", map[string]any{"rname": rname}); err != nil {
 				return results, err

@@ -5,7 +5,7 @@ Status: Final
 ## Purpose
 - Verify that the NSEC or NSEC3 records a nameserver returns in one denial of
   existence response are consistent with each other, and that the NSEC3 chain
-  serving the proof is published in the NSEC3PARAM RRset at the apex.
+  of the proof is published in the NSEC3PARAM RRset at the apex.
 - A chain in which the interval of one record covers the owner name of
   another record asserts that a name both does not exist and exists. Every
   signature verifies and every record is well formed, so the zone passes the
@@ -13,9 +13,9 @@ Status: Final
   resolver that synthesizes negative answers from cached records (RFC 8198,
   RFC 9077) returns NXDOMAIN for existing names inside the interval.
 - DNSSEC10 checks the apex NODATA proof returned for `NSEC` and `NSEC3PARAM`
-  queries, which carries exactly one NSEC3 record. DNSSEC23 checks the denial
-  of a name that does not exist, which is the only response in a run that
-  carries more than one denial record.
+  queries, which contains exactly one NSEC3 record. DNSSEC23 checks the denial
+  of a name that does not exist, the only response in a run that contains
+  more than one denial record.
 
 ## Preconditions And Inputs
 - Preconditions:
@@ -51,9 +51,19 @@ Status: Final
    3. Query `P A` at X with DNSSEC enabled (UDP, retry over TCP on `TC`).
       Skip X with no finding on no response, a response that is not `AA`, a
       response with the `TC` flag set, or an RCODE other than `NOERROR` and
-      `NXDOMAIN`. An `AA` `NOERROR` response is a wildcard expansion or a
-      NODATA at an existing name; it carries a proof and is evaluated as an
-      `NXDOMAIN` response is.
+      `NXDOMAIN`. The answer is an exact match when the answer section
+      contains at least one RRSIG RR with owner name P and the Labels field
+      of every such RRSIG RR equals the number of labels in P (RFC 4034
+      section 3.1.3). A compact denial of existence signer signs a wildcard
+      answer as an exact match (RFC 9824 section 3.3). Skip X with no
+      finding on a `NOERROR` response whose answer is an exact match. A
+      DNAME RR with the zone name as owner name redirects P (RFC 6672
+      section 2.1). Skip X with no finding on a response whose answer
+      section contains that DNAME RR, with RCODE `NOERROR` or `NXDOMAIN`
+      (RFC 6604 section 3). Any other `NOERROR` response is a wildcard
+      expansion or a NODATA at an existing name. Its authority section
+      contains a proof (RFC 4035 section 3.1.3.3, RFC 5155 section 7.2.6),
+      and it is evaluated as an `NXDOMAIN` response is.
    4. Collect the proof from the authority section: the NSEC3 records whose
       owner name is exactly one label below the zone name, and the NSEC
       records whose owner name is at or below the zone name. Other records
@@ -79,7 +89,7 @@ Status: Final
          or a response that is not `AA` `NOERROR`, steps 3.6.5 and 3.6.6 are
          skipped. Otherwise take the NSEC3PARAM RRset at the apex from the
          answer section.
-      5. R4. No NSEC3PARAM record carries the triple of the proof:
+      5. R4. No NSEC3PARAM record has the triple of the proof:
          `DS23_NSEC3_CHAIN_NOT_PUBLISHED` on X. An empty NSEC3PARAM RRset
          satisfies this condition.
       6. R5. More than one NSEC3PARAM record: `DS23_MULTIPLE_NSEC3PARAM` on X.
@@ -132,6 +142,9 @@ For each unique child NS IP X (parallel; fan-out = resolver.defaults.parallel):
     +- no resp / not AA NOERROR / no DNSKEY -> skip X
    P A at X, DNSSEC=on (TC -> retry over TCP)
     +- no resp / not AA / TC / RCODE not NOERROR|NXDOMAIN -> skip X
+    +- NOERROR, every answer RRSIG with owner P
+       has Labels = labels in P             -> skip X (exact match)
+    +- answer has a DNAME with owner zone   -> skip X (redirection)
    nsec3 = authority NSEC3 owned one label below zone
    nsec  = authority NSEC owned at or below zone
     +- both empty                          -> DS23_NO_DENIAL_PROOF
@@ -160,10 +173,10 @@ no ERROR DS23 tag and a consistent proof  -> DS23_DENIAL_PROOF_CONSISTENT
 ## Emitted Tags (Possible Set)
 | Tag | Emitted when |
 | --- | --- |
-| `DS23_DENIAL_PROOF_CONSISTENT` | No ERROR-level `DS23_*` tag was emitted and at least one nameserver served a proof that passed every rule. |
+| `DS23_DENIAL_PROOF_CONSISTENT` | No ERROR-level `DS23_*` tag was emitted and at least one nameserver returned a proof that passed every rule. |
 | `DS23_MULTIPLE_NSEC3PARAM` | The apex NSEC3PARAM RRset on a nameserver has more than one record. |
-| `DS23_NO_DENIAL_PROOF` | A nameserver that serves an apex DNSKEY RRset answered the probe authoritatively with neither NSEC nor NSEC3 records (RFC 4035 section 3.1.3, RFC 5155 section 7.2). |
-| `DS23_NSEC3_CHAIN_NOT_PUBLISHED` | No NSEC3PARAM record at the apex carries the hash algorithm, iterations and salt of the NSEC3 records in the proof (RFC 5155 section 7.3). |
+| `DS23_NO_DENIAL_PROOF` | A nameserver that serves an apex DNSKEY RRset answered the probe authoritatively with neither NSEC nor NSEC3 records, and the answer is neither an exact match nor a DNAME redirection (RFC 4035 section 3.1.3, RFC 5155 section 7.2). |
+| `DS23_NSEC3_CHAIN_NOT_PUBLISHED` | No NSEC3PARAM record at the apex has the hash algorithm, iterations and salt of the NSEC3 records in the proof (RFC 5155 section 7.3). |
 | `DS23_NSEC3_DUPLICATE_NEXT` | Two NSEC3 records in one response have distinct owner names and the same Next Hashed Owner Name (RFC 5155 section 3.1.7). |
 | `DS23_NSEC3_MIXED_PARAMETERS` | The NSEC3 records in one response do not share hash algorithm, iterations and salt (RFC 5155 section 7.2). |
 | `DS23_NSEC3_RANGES_OVERLAP` | The owner name of one NSEC3 record lies strictly inside the interval of another, and the pair is not reported as a duplicate next field (RFC 5155 section 3.1.7). |
@@ -183,16 +196,16 @@ no ERROR DS23 tag and a consistent proof  -> DS23_DENIAL_PROOF_CONSISTENT
 | `DS23_NSEC3_DUPLICATE_NEXT` | `owner` | `string` | Owner name of the record earlier in hash order, lowercased. |
 | `DS23_NSEC3_DUPLICATE_NEXT` | `covered` | `string` | Owner name of the other record, lowercased. |
 | `DS23_NSEC3_DUPLICATE_NEXT` | `next` | `string` | The shared Next Hashed Owner Name, base32hex as the record presents it. |
-| `DS23_NSEC3_DUPLICATE_NEXT` | `servers` | `array<object>` | Nameservers serving the pair. |
+| `DS23_NSEC3_DUPLICATE_NEXT` | `servers` | `array<object>` | Nameservers that returned the pair. |
 | `DS23_NSEC3_MIXED_PARAMETERS` | `servers` | `array<object>` | Nameservers whose proof mixes parameters. |
 | `DS23_NSEC3_RANGES_OVERLAP` | `owner` | `string` | Owner name of the covering record, lowercased. |
 | `DS23_NSEC3_RANGES_OVERLAP` | `next` | `string` | Next Hashed Owner Name of the covering record, base32hex as the record presents it. |
 | `DS23_NSEC3_RANGES_OVERLAP` | `covered` | `string` | Owner name of the record inside the interval, lowercased. |
-| `DS23_NSEC3_RANGES_OVERLAP` | `servers` | `array<object>` | Nameservers serving the pair. |
+| `DS23_NSEC3_RANGES_OVERLAP` | `servers` | `array<object>` | Nameservers that returned the pair. |
 | `DS23_NSEC_RANGES_OVERLAP` | `owner` | `string` | Owner name of the covering record, lowercased. |
 | `DS23_NSEC_RANGES_OVERLAP` | `next` | `string` | Next Domain Name of the covering record, lowercased. |
 | `DS23_NSEC_RANGES_OVERLAP` | `covered` | `string` | Owner name of the record inside the interval, lowercased. |
-| `DS23_NSEC_RANGES_OVERLAP` | `servers` | `array<object>` | Nameservers serving the pair. |
+| `DS23_NSEC_RANGES_OVERLAP` | `servers` | `array<object>` | Nameservers that returned the pair. |
 | `IPV4_DISABLED` | `ns` | `string` | Nameserver identity (`ns` name only; use `address` for IP) skipped on IPv4. |
 | `IPV4_DISABLED` | `address` | `string` | Nameserver IP address for the same endpoint. |
 | `IPV4_DISABLED` | `query_type` | `string` | Query type skipped (`A`). |
@@ -221,13 +234,13 @@ no ERROR DS23 tag and a consistent proof  -> DS23_DENIAL_PROOF_CONSISTENT
 ## Differences From Upstream
 - Upstream reference: no upstream Zonemaster equivalent. DNSSEC23 is a new
   testcase unique to gonemaster. Upstream DNSSEC10 queries the apex only, so
-  no upstream testcase holds a response with more than one denial record.
+  no upstream testcase reads a response with more than one denial record.
 - Potential upstream report:
   - `yes`
   - Upstream expected behavior: a negative response whose NSEC3 records
     cover each other's owner names is reported.
   - Gonemaster observed behavior: DNSSEC23 reports it; the apex NODATA proof
-    DNSSEC10 reads carries one record and cannot show the fault, in gonemaster
+    DNSSEC10 reads contains one record and cannot show the fault, in gonemaster
     as upstream.
   - evidence: `engine/test/dnssec/dnssec23_test.go`.
   - report status: `not filed`.
@@ -236,16 +249,38 @@ no ERROR DS23 tag and a consistent proof  -> DS23_DENIAL_PROOF_CONSISTENT
 - Opt-out needs no special case. An opt-out interval may cover names that
   exist, but those names have no NSEC3 record (RFC 5155 section 7.1), so no
   owner name in the response lies inside it.
-- Minimally covering NSEC records (RFC 4470) and compact denial of existence
-  (RFC 9824) synthesize one or two records around the queried name and the
-  wildcard, whose intervals are disjoint. The rules find nothing and the proof
-  is consistent. DNSSEC10 reports the shape as
-  `DS10_NONSTANDARD_NSEC_RESPONSE`; DNSSEC23 does not report it again.
-- A wildcard at the apex turns the probe response into a wildcard expansion.
-  The authority section still carries the record proving that no closer name
-  exists (RFC 4035 section 3.1.3.3, RFC 5155 section 7.2.6) and is evaluated.
-- A NODATA response at an existing name, which arises only when the zone
-  holds the probe name, carries one record per kind and is consistent.
+- A signer using minimally covering NSEC records (RFC 4470) or compact
+  denial of existence (RFC 9824) synthesizes one or two records around the
+  query name and the wildcard, with disjoint intervals. The rules find
+  nothing and the proof is consistent. DNSSEC10 reports this response form
+  as `DS10_NONSTANDARD_NSEC_RESPONSE`; DNSSEC23 does not report it again.
+- With a wildcard at the apex, the probe response is a wildcard expansion.
+  The name server MUST include in the authority section the record proving
+  that no closer name exists (RFC 4035 section 3.1.3.3, RFC 5155 section
+  7.2.6), and that record is evaluated. A validator rejects an expansion
+  without it (RFC 4035 section 5.3.4), and the response is
+  `DS23_NO_DENIAL_PROOF`.
+- When a wildcard covers P, a compact denial of existence signer returns
+  the synthesized RRset with an RRSIG RR whose Labels field equals the
+  number of labels in P, and no NSEC record (RFC 9824 section 3.3). A
+  validator treats the answer as an exact match, and step 3.3 skips X. A
+  wildcard `CNAME` answers the `A` probe in the same form, with the `CNAME`
+  RR at owner name P.
+- For a wildcard NODATA, a compact denial of existence signer returns one
+  NSEC record with owner name P (RFC 9824 section 3.3). The proof is
+  evaluated and is consistent.
+- The answer is not an exact match when an RRSIG RR with owner name P has a
+  Labels field greater than the number of labels in P, which is invalid
+  (RFC 4035 section 5.3.1), or when no RRSIG RR has owner name P.
+- A DNAME RR at the zone apex redirects every name below the apex (RFC 6672
+  sections 2.1 and 2.3). The answer section contains the DNAME RR, its RRSIG
+  RR and a CNAME RR synthesized at P (RFC 6672 section 3.2). The synthesized
+  CNAME RR is not signed, and a validator verifies the DNAME RR and the
+  synthesis without a denial (RFC 6672 section 5.3.1). Step 3.3 skips X.
+  When the server also answers for a target that does not exist, the RCODE
+  is `NXDOMAIN` (RFC 6604 section 3), and step 3.3 skips X as well.
+- A NODATA response at an existing name occurs only when the zone contains
+  the probe name. It contains one record per kind and is consistent.
 - A referral for the probe name, a non-authoritative answer, or an error RCODE
   yields no finding. Other testcases report a lame or broken nameserver.
 - `DS23_NO_DENIAL_PROOF` and the DNSSEC10 tags for a missing apex proof can
@@ -260,10 +295,11 @@ no ERROR DS23 tag and a consistent proof  -> DS23_DENIAL_PROOF_CONSISTENT
   RFC 5155 section 10.4 steps 2 and 3 forbid, and during a transition away
   from a chain when the NSEC3PARAM record is removed before the server stops
   serving the chain.
-- Records are not verified cryptographically and signatures are not read.
-  DNSSEC10 owns NSEC and NSEC3 signature checks.
+- Records are not verified cryptographically. Step 3.3 reads only the
+  Labels field of the answer RRSIG RRs. DNSSEC10 owns NSEC and NSEC3
+  signature checks.
 - Several nameserver names sharing one IP are evaluated once; the `servers`
-  argument carries the `{ns,address}` endpoints.
+  argument lists the `{ns,address}` endpoints.
 - Running `--testcase dnssec23` alone makes the `DNSKEY` and `NSEC3PARAM`
   queries itself; nothing is assumed cached.
 - Undelegated runs (`hasFakeAddresses` is true) use the fake addresses.
@@ -272,7 +308,7 @@ no ERROR DS23 tag and a consistent proof  -> DS23_DENIAL_PROOF_CONSISTENT
 Implementation-defined choices, none of them mandated by the protocol:
 
 - The probe label `xn--gonemaster-dnssec23` and the query type `A`. Any
-  non-existent name with any type draws the same proof.
+  non-existent name and query type returns an equivalent proof.
 - Child nameservers are deduplicated by IP, and one task runs per unique IP.
 - A duplicate next field suppresses the overlap finding for the same pair, so
   one fault yields one finding.
@@ -290,10 +326,16 @@ Implementation-defined choices, none of them mandated by the protocol:
 - References:
   - RFC 4034 sections 4.1.1 (NSEC Next Domain Name and the last record of the
     zone) and 6.1 (canonical name order).
-  - RFC 4035 section 3.1.3 (denial of existence in authoritative responses).
+  - RFC 4034 section 3.1.3 (the RRSIG Labels field).
+  - RFC 4035 sections 3.1.3 (denial of existence in authoritative responses),
+    5.3.1 (Labels field bound) and 5.3.4 (wildcard expansion proof).
   - RFC 4470 section 3 (minimally covering NSEC records).
   - RFC 5155 sections 1.3 (hash order), 3.1.7 (Next Hashed Owner Name), 7.1
     (NSEC3 chain construction), 7.2 (one chain per response), 7.3 (NSEC3PARAM
     as the chain indication), 7.5 (dynamic update) and 10.4 (transition
     order).
-  - RFC 9824 (compact denial of existence).
+  - RFC 6604 section 3 (RCODE of a response that follows a CNAME or DNAME
+    chain).
+  - RFC 6672 sections 2.1 (DNAME substitution), 2.3 (DNAME at the zone
+    apex), 3.2 (CNAME synthesis) and 5.3.1 (unsigned synthesized CNAME).
+  - RFC 9824 section 3.3 (compact denial of existence, wildcard answers).

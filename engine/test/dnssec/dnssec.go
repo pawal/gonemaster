@@ -10347,6 +10347,19 @@ func dnssec23EvaluateNSEC3(ctx context.Context, ns nameserver.Nameserver, apex d
 }
 
 // dnssec23Evaluate reads one nameserver's proof; ok is false without a usable response.
+// dnssec23ExactMatch reports whether every answer RRSIG with owner probe has Labels equal to the labels in probe.
+func dnssec23ExactMatch(resp packet.Packet, probe dnsname.Name) bool {
+	sigs := resp.GetRecordsForName("RRSIG", probe, "answer")
+	want := len(probe.Labels())
+	for _, rr := range sigs {
+		sig, ok := rr.(*dns.RRSIG)
+		if !ok || int(sig.Labels) != want {
+			return false
+		}
+	}
+	return len(sigs) > 0
+}
+
 func dnssec23Evaluate(ctx context.Context, ns nameserver.Nameserver, apex dnsname.Name, probe string) (outcome dnssec23Outcome, ok bool) {
 	dnssecOn := true
 	opts := &nameserver.QueryOptions{DNSSEC: &dnssecOn}
@@ -10357,6 +10370,13 @@ func dnssec23Evaluate(ctx context.Context, ns nameserver.Nameserver, apex dnsnam
 	}
 	resp, _ := ns.QueryWithOptions(ctx, probe, "A", opts)
 	if resp.Msg == nil || !resp.AA() || resp.TC() || (resp.Rcode() != "NOERROR" && resp.Rcode() != "NXDOMAIN") {
+		return outcome, false
+	}
+	if resp.Rcode() == "NOERROR" && dnssec23ExactMatch(resp, dnsname.New(probe)) {
+		return outcome, false
+	}
+	// A DNAME at the apex redirects the probe (RFC 6672 section 2.1).
+	if resp.HasRRsOfTypeForName("DNAME", apex, "answer") {
 		return outcome, false
 	}
 

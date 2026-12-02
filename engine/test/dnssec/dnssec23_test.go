@@ -347,6 +347,106 @@ func TestDNSSEC23WildcardExpansion(t *testing.T) {
 	}
 }
 
+// An answer signed as an exact match denies nothing; any other answer still needs a proof.
+func TestDNSSEC23ExactMatchAnswer(t *testing.T) {
+	key, signer := tctest.SignedKey(t, "example", dns.ECDSAP256SHA256)
+	addr := []dns.RR{tctest.ARR(ds23Probe, "192.0.2.1")}
+	alias := []dns.RR{tctest.CNAMERR(ds23Probe, "proxy.example")}
+	target := []dns.RR{tctest.ARR("proxy.example", "192.0.2.1")}
+	cases := []struct {
+		name    string
+		answers []dns.RR
+		want    []string
+	}{
+		{"compact A", slices.Concat(addr, []dns.RR{tctest.Sign(t, key, signer, dns.TypeA, addr)}), []string{}},
+		{"compact CNAME", slices.Concat(alias, []dns.RR{tctest.Sign(t, key, signer, dns.TypeCNAME, alias)},
+			target, []dns.RR{tctest.SignWildcard(t, key, signer, dns.TypeA, target, 1)}), []string{}},
+		{"wildcard expansion", slices.Concat(addr, []dns.RR{tctest.SignWildcard(t, key, signer, dns.TypeA, addr, 1)}),
+			[]string{"DS23_NO_DENIAL_PROOF"}},
+		{"exact and expanded", slices.Concat(addr, []dns.RR{tctest.Sign(t, key, signer, dns.TypeA, addr),
+			tctest.SignWildcard(t, key, signer, dns.TypeA, addr, 1)}), []string{"DS23_NO_DENIAL_PROOF"}},
+		{"labels above the owner", slices.Concat(addr, []dns.RR{tctest.RRSIGRR(ds23Probe, dns.TypeA,
+			func(sig *dns.RRSIG) { sig.Labels = 3 })}), []string{"DS23_NO_DENIAL_PROOF"}},
+		{"unsigned answer", addr, []string{"DS23_NO_DENIAL_PROOF"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := tctest.Context(t)
+			f := newDS23Fixture(t)
+			f.answers[ds22Key("example", "DNSKEY")] = dnskeyPacket("example", key)
+			f.answers[ds22Key(ds23Probe, "A")] = tctest.Response(tctest.Question(ds23Probe, dns.TypeA), tctest.Secure(),
+				tctest.Answers(tc.answers...))
+			ds22Server(t, ctx, "ns1.example", "192.0.2.10", f.answers, f.counts)
+
+			entries := f.run(t, ctx, "ns1.example/192.0.2.10")
+			if got := tctest.TagsWithPrefix(entries, "DS23_"); !slices.Equal(got, tc.want) {
+				t.Fatalf("DS23 tags = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// The exact match check counts the labels of the probe below the root.
+func TestDNSSEC23ExactMatchLabels(t *testing.T) {
+	cases := []struct {
+		name   string
+		probe  string
+		labels uint8
+		want   bool
+	}{
+		{"zone label count", "xn--gonemaster-dnssec23.example", 2, true},
+		{"zone wildcard", "xn--gonemaster-dnssec23.example", 1, false},
+		{"root label count", "xn--gonemaster-dnssec23", 1, true},
+		{"root wildcard", "xn--gonemaster-dnssec23", 0, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			sig := tctest.RRSIGRR(tc.probe, dns.TypeA, func(sig *dns.RRSIG) { sig.Labels = tc.labels })
+			resp := tctest.Wire(t, tctest.Response(tctest.Question(tc.probe, dns.TypeA),
+				tctest.Answers(tctest.ARR(tc.probe, "192.0.2.1"), sig)))
+			if got := dnssec23ExactMatch(resp, dnsname.New(tc.probe)); got != tc.want {
+				t.Fatalf("dnssec23ExactMatch = %t, want %t", got, tc.want)
+			}
+		})
+	}
+}
+
+// A DNAME at the apex redirects the probe; a DNAME of another owner does not.
+func TestDNSSEC23ApexDNAME(t *testing.T) {
+	key, signer := tctest.SignedKey(t, "example", dns.ECDSAP256SHA256)
+	synth := tctest.CNAMERR(ds23Probe, "xn--gonemaster-dnssec23.example2")
+	redirect := func(owner string, target string) []dns.RR {
+		dname := []dns.RR{tctest.DNAMERR(owner, target)}
+		return slices.Concat(dname, []dns.RR{tctest.Sign(t, key, signer, dns.TypeDNAME, dname), synth})
+	}
+	cases := []struct {
+		name string
+		opts []tctest.MsgOpt
+		want []string
+	}{
+		{"redirection", []tctest.MsgOpt{tctest.Answers(redirect("example", "example2")...)}, []string{}},
+		{"target does not exist", []tctest.MsgOpt{tctest.NXDOMAIN(), tctest.Answers(redirect("example", "example2")...),
+			tctest.Authority(tctest.SOARR("example2"), ds23NSEC("example2", "a.example2"))}, []string{}},
+		{"DNAME of another owner", []tctest.MsgOpt{tctest.Answers(redirect("other", "example2")...)},
+			[]string{"DS23_NO_DENIAL_PROOF"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := tctest.Context(t)
+			f := newDS23Fixture(t)
+			f.answers[ds22Key("example", "DNSKEY")] = dnskeyPacket("example", key)
+			opts := append([]tctest.MsgOpt{tctest.Question(ds23Probe, dns.TypeA), tctest.Secure()}, tc.opts...)
+			f.answers[ds22Key(ds23Probe, "A")] = tctest.Response(opts...)
+			ds22Server(t, ctx, "ns1.example", "192.0.2.10", f.answers, f.counts)
+
+			entries := f.run(t, ctx, "ns1.example/192.0.2.10")
+			if got := tctest.TagsWithPrefix(entries, "DS23_"); !slices.Equal(got, tc.want) {
+				t.Fatalf("DS23 tags = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestDNSSEC23UnsignedZoneIsSilent(t *testing.T) {
 	ctx := tctest.Context(t)
 	f := newDS23Fixture(t)

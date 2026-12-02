@@ -56,11 +56,14 @@ Status: Final
       of every such RRSIG RR equals the number of labels in P (RFC 4034
       section 3.1.3). A compact denial of existence signer signs a wildcard
       answer as an exact match (RFC 9824 section 3.3). Skip X with no
-      finding on a `NOERROR` response whose answer is an exact match. Any
-      other `NOERROR` response is a wildcard expansion or a NODATA at an
-      existing name. Its authority section contains a proof (RFC 4035
-      section 3.1.3.3, RFC 5155 section 7.2.6), and it is evaluated as an
-      `NXDOMAIN` response is.
+      finding on a `NOERROR` response whose answer is an exact match. A
+      DNAME RR with the zone name as owner name redirects P (RFC 6672
+      section 2.1). Skip X with no finding on a response whose answer
+      section contains that DNAME RR, with RCODE `NOERROR` or `NXDOMAIN`
+      (RFC 6604 section 3). Any other `NOERROR` response is a wildcard
+      expansion or a NODATA at an existing name. Its authority section
+      contains a proof (RFC 4035 section 3.1.3.3, RFC 5155 section 7.2.6),
+      and it is evaluated as an `NXDOMAIN` response is.
    4. Collect the proof from the authority section: the NSEC3 records whose
       owner name is exactly one label below the zone name, and the NSEC
       records whose owner name is at or below the zone name. Other records
@@ -141,6 +144,7 @@ For each unique child NS IP X (parallel; fan-out = resolver.defaults.parallel):
     +- no resp / not AA / TC / RCODE not NOERROR|NXDOMAIN -> skip X
     +- NOERROR, every answer RRSIG with owner P
        has Labels = labels in P             -> skip X (exact match)
+    +- answer has a DNAME with owner zone   -> skip X (redirection)
    nsec3 = authority NSEC3 owned one label below zone
    nsec  = authority NSEC owned at or below zone
     +- both empty                          -> DS23_NO_DENIAL_PROOF
@@ -171,7 +175,7 @@ no ERROR DS23 tag and a consistent proof  -> DS23_DENIAL_PROOF_CONSISTENT
 | --- | --- |
 | `DS23_DENIAL_PROOF_CONSISTENT` | No ERROR-level `DS23_*` tag was emitted and at least one nameserver returned a proof that passed every rule. |
 | `DS23_MULTIPLE_NSEC3PARAM` | The apex NSEC3PARAM RRset on a nameserver has more than one record. |
-| `DS23_NO_DENIAL_PROOF` | A nameserver that serves an apex DNSKEY RRset answered the probe authoritatively with neither NSEC nor NSEC3 records, and the answer is not an exact match (RFC 4035 section 3.1.3, RFC 5155 section 7.2). |
+| `DS23_NO_DENIAL_PROOF` | A nameserver that serves an apex DNSKEY RRset answered the probe authoritatively with neither NSEC nor NSEC3 records, and the answer is neither an exact match nor a DNAME redirection (RFC 4035 section 3.1.3, RFC 5155 section 7.2). |
 | `DS23_NSEC3_CHAIN_NOT_PUBLISHED` | No NSEC3PARAM record at the apex has the hash algorithm, iterations and salt of the NSEC3 records in the proof (RFC 5155 section 7.3). |
 | `DS23_NSEC3_DUPLICATE_NEXT` | Two NSEC3 records in one response have distinct owner names and the same Next Hashed Owner Name (RFC 5155 section 3.1.7). |
 | `DS23_NSEC3_MIXED_PARAMETERS` | The NSEC3 records in one response do not share hash algorithm, iterations and salt (RFC 5155 section 7.2). |
@@ -268,6 +272,13 @@ no ERROR DS23 tag and a consistent proof  -> DS23_DENIAL_PROOF_CONSISTENT
 - The answer is not an exact match when an RRSIG RR with owner name P has a
   Labels field greater than the number of labels in P, which is invalid
   (RFC 4035 section 5.3.1), or when no RRSIG RR has owner name P.
+- A DNAME RR at the zone apex redirects every name below the apex (RFC 6672
+  sections 2.1 and 2.3). The answer section contains the DNAME RR, its RRSIG
+  RR and a CNAME RR synthesized at P (RFC 6672 section 3.2). The synthesized
+  CNAME RR is not signed, and a validator verifies the DNAME RR and the
+  synthesis without a denial (RFC 6672 section 5.3.1). Step 3.3 skips X.
+  When the server also answers for a target that does not exist, the RCODE
+  is `NXDOMAIN` (RFC 6604 section 3), and step 3.3 skips X as well.
 - A NODATA response at an existing name occurs only when the zone contains
   the probe name. It contains one record per kind and is consistent.
 - A referral for the probe name, a non-authoritative answer, or an error RCODE
@@ -323,4 +334,8 @@ Implementation-defined choices, none of them mandated by the protocol:
     (NSEC3 chain construction), 7.2 (one chain per response), 7.3 (NSEC3PARAM
     as the chain indication), 7.5 (dynamic update) and 10.4 (transition
     order).
+  - RFC 6604 section 3 (RCODE of a response that follows a CNAME or DNAME
+    chain).
+  - RFC 6672 sections 2.1 (DNAME substitution), 2.3 (DNAME at the zone
+    apex), 3.2 (CNAME synthesis) and 5.3.1 (unsigned synthesized CNAME).
   - RFC 9824 section 3.3 (compact denial of existence, wildcard answers).

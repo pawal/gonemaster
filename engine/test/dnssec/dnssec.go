@@ -10375,6 +10375,10 @@ func dnssec23Evaluate(ctx context.Context, ns nameserver.Nameserver, apex dnsnam
 	if resp.Rcode() == "NOERROR" && dnssec23ExactMatch(resp, dnsname.New(probe)) {
 		return outcome, false
 	}
+	// A DNAME at the apex redirects the probe (RFC 6672 section 2.1).
+	if resp.HasRRsOfTypeForName("DNAME", apex, "answer") {
+		return outcome, false
+	}
 
 	nsec3s := dnssec23NSEC3Records(resp, apex)
 	nsecs := dnssec23NSECRecords(resp, apex)

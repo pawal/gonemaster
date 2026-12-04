@@ -196,8 +196,7 @@ gonemaster also tests groups of domains and tracks how they change over time.
 
 ## Project facts
 
-- License: code under a BSD-style license; the testcase specifications under
-  `docs/specifications/` under CC BY 4.0.
+- License: code under a BSD-style license, documentation under CC BY 4.0.
 - Development: <https://codeberg.org/pawal/gonemaster>. Issues, patches, CI,
   releases, and this documentation site all live there.
 - Releases: continuous, built by CI for Linux, macOS, and Windows, with

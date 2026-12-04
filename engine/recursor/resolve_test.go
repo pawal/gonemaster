@@ -606,6 +606,39 @@ func TestGetNSFromIgnoresOutOfBailiwickAndUnrelatedGlue(t *testing.T) {
 	}
 }
 
+func TestGetNSFromTakesOnlyTheReferralZoneNS(t *testing.T) {
+	ctx, _, _ := testhelpers.Context(t)
+	resp := dnstest.Response(dnstest.NotAuthoritative(),
+		dnstest.Authority(dnstest.NSRR("example", "ns1.example"), dnstest.NSRR("other", "ns.other")),
+		dnstest.Additional(
+			dnstest.NSRR(".", "."),
+			dnstest.ARR("ns1.example", "192.0.2.53"),
+			dnstest.ARR("ns.other", "198.51.100.7"),
+			dnstest.ARR(".", "198.51.100.8"),
+		))
+	r := &Recursor{client: &transport.Client{}}
+	state := &recurseState{}
+
+	queryers, err := r.getNSFrom(ctx, resp, state)
+	if err != nil {
+		t.Fatalf("getNSFrom: %v", err)
+	}
+	if len(queryers) != 1 {
+		t.Fatalf("got %d queryers, want 1: %#v", len(queryers), queryers)
+	}
+	ns, ok := queryers[0].(nameserver.Nameserver)
+	if !ok || ns.Name.String() != "ns1.example" || ns.Address.String() != "192.0.2.53" {
+		t.Fatalf("queryer = %#v, want ns1.example at 192.0.2.53", queryers[0])
+	}
+	state.lock()
+	defer state.unlock()
+	for _, name := range []string{"ns.other", "."} {
+		if _, ok := state.glue[name]; ok {
+			t.Fatalf("glue for %s, from an NS RR of another owner, was trusted", name)
+		}
+	}
+}
+
 func TestLazyNameserverMissingRecursor(t *testing.T) {
 	lns := lazyNameserver{name: "ns1.example"}
 	if _, err := lns.QueryWithClass(context.Background(), "example", "A", "IN"); err == nil {
@@ -929,6 +962,27 @@ func TestCollectCNAMEsAndAddresses(t *testing.T) {
 	}
 	if !got["192.0.2.55"] || !got["2001:db8::55"] {
 		t.Fatalf("unexpected addresses: %#v", got)
+	}
+}
+
+func TestCollectAddressesReadsOnlyTheAnswerSection(t *testing.T) {
+	resp := dnstest.Response(
+		dnstest.Authority(dnstest.SOARR("example")),
+		dnstest.Additional(
+			dnstest.CNAMERR("www.example", "alias.other"),
+			dnstest.ARR("www.example", "198.51.100.1"),
+			dnstest.ARR("alias.other", "198.51.100.2"),
+			dnstest.AAAARR("www.example", "2001:db8:bad::1"),
+		))
+	target := dnsname.New("www.example")
+	cnames := map[string]bool{}
+
+	collectCNAMEs(resp, target, cnames)
+	if len(cnames) != 0 {
+		t.Fatalf("CNAME targets from the additional section: %v", cnames)
+	}
+	if addrs := collectAddresses(resp, target, map[string]bool{"alias.other": true}); len(addrs) != 0 {
+		t.Fatalf("addresses from the additional section: %v", addrs)
 	}
 }
 

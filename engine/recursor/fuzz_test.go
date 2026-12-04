@@ -14,6 +14,7 @@ import (
 
 	"codeberg.org/pawal/gonemaster/engine/internal/dnstest"
 	"codeberg.org/pawal/gonemaster/engine/internal/testhelpers"
+	"codeberg.org/pawal/gonemaster/engine/logger"
 	"codeberg.org/pawal/gonemaster/engine/nameserver"
 	"codeberg.org/pawal/gonemaster/engine/packet"
 )
@@ -255,8 +256,28 @@ func (s fuzzServer) response(qname string, qtype string) (packet.Packet, error) 
 	return packet.New(msg), nil
 }
 
+// nestingWorld made 135,042 recursion steps over ten names before the query budget.
+var nestingWorld = fuzzWorld{
+	ops: [2]fuzzOp{{op: opRecurse, name: nameX}, {op: opRecurse, name: nameNSX}},
+	servers: [5]fuzzServer{
+		{sections: [3][]fuzzRR{
+			nil,
+			{{kind: kindNS, atQname: true, target: nameNSCBA}, {kind: kindNS, atQname: true, target: nameWBA}},
+			{{kind: kindA, atQname: true, target: 4}, {kind: kindSOA, owner: nameRoot, target: nameCBA}, {kind: kindQtype, owner: nameRoot, target: nameCBA}},
+		}},
+		{sections: [3][]fuzzRR{
+			{{kind: kindSOA, owner: nameNSBA, target: nameBA}, {kind: kindCNAME, atQname: true, target: nameBA}, {kind: kindCNAME, atQname: true, target: nameBA}},
+			{{kind: kindCNAME, atQname: true, target: nameBA}, {kind: kindAAAA, owner: nameX, target: 6}},
+			{{kind: kindQtype, owner: nameA, target: 4}, {kind: kindQtype, owner: nameA, target: 4}, {kind: kindQtype, owner: nameA, target: 4}},
+		}},
+		{sections: [3][]fuzzRR{{{kind: kindQtype, owner: nameA, target: 4}}, nil, nil}},
+		{sections: [3][]fuzzRR{{{kind: kindQtype, owner: nameRoot}}, nil, nil}},
+	},
+}
+
 // recursorSeeds are worlds that reach the referral, glue, CNAME and negative answer paths.
 var recursorSeeds = []fuzzWorld{
+	nestingWorld,
 	// Root refers to a. with glue, a. to b.a. with glue, b.a. answers.
 	{
 		ops: [2]fuzzOp{{op: opRecurse, name: nameCBA}, {op: opAddresses, name: nameNSBA}},
@@ -352,7 +373,7 @@ func FuzzRecursorResponses(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, data []byte) {
 		synctest.Test(t, func(t *testing.T) {
-			runWorld(t, decodeWorld(data))
+			_ = runWorld(t, decodeWorld(data))
 		})
 	})
 }
@@ -376,8 +397,8 @@ func worldsEqual(a, b fuzzWorld) bool {
 	return true
 }
 
-// runWorld runs the two lookups of w and checks the recursor after each.
-func runWorld(t *testing.T, w fuzzWorld) {
+// runWorld runs the two lookups of w, checks the recursor after each and returns the run log.
+func runWorld(t *testing.T, w fuzzWorld) *logger.Logger {
 	ctx, p, log := testhelpers.Context(t)
 	p.Net.AllowNonGlobalTargets = false
 	p.Resolver.Defaults.Parallel = 1
@@ -412,6 +433,7 @@ func runWorld(t *testing.T, w fuzzWorld) {
 	start := time.Now()
 	for _, op := range w.ops {
 		name, qtype := fuzzNames[op.name], fuzzQtypes[op.qtype]
+		sent := dnstest.CountTag(log.Entries(), "QUERY")
 		var err error
 		switch op.op {
 		case opRecurse:
@@ -427,6 +449,9 @@ func runWorld(t *testing.T, w fuzzWorld) {
 		if err != nil && !errors.As(err, &cnameErr) {
 			t.Fatalf("lookup %d %s %s: error %v, want nil or a CNAMEError", op.op, name, qtype, err)
 		}
+		if sent = dnstest.CountTag(log.Entries(), "QUERY") - sent; sent > nameserver.MaxLookupQueries {
+			t.Fatalf("lookup %d %s %s sent %d queries, budget is %d", op.op, name, qtype, sent, nameserver.MaxLookupQueries)
+		}
 		checkRecursorDrained(t, r)
 	}
 	if waited := time.Since(start); waited != 0 {
@@ -437,6 +462,7 @@ func runWorld(t *testing.T, w fuzzWorld) {
 			t.Fatalf("%d %s entries: a query bypassed the hooks", n, tag)
 		}
 	}
+	return log
 }
 
 // checkRecursorDrained checks that no lookup is left in flight and the cache count matches the cache.

@@ -7,12 +7,15 @@ All notable changes to all gonemaster components will be documented in this file
 ### Added
 
 - docs: the documentation outside `docs/specifications/` is licensed under CC BY 4.0
-- build: `make fuzz` runs the fuzz target for `engine/packet` for `FUZZTIME`, 60 seconds by default
+- build: `make fuzz` runs the fuzz targets for `engine/packet` and `engine/recursor` for `FUZZTIME` each, 60 seconds by default
 
 ### Fixed
 
 - syntax06: an RNAME shared by several nameservers is reported and scored once, not once per nameserver
 - dnssec23: no `DS23_NO_DENIAL_PROOF` for RFC 9824 wildcard and apex DNAME answers
+- engine: the recursor follows only the NS RRs of the referral zone in the authority section, and only glue within that zone
+- engine: the recursor reads nameserver addresses and their CNAMEs from the answer section only
+- engine: a CNAME cycle through nameserver names stops at the CNAME chain limit instead of overflowing the stack
 
 ## [v1.7.31] - 2026-12-01
 

@@ -312,6 +312,7 @@ FUZZTIME ?= 60s
 # One go test call per fuzz target.
 fuzz:
 	$(GO) test -run '^$$' -fuzz '^FuzzPacketAccessors$$' -fuzztime $(FUZZTIME) ./engine/packet/
+	$(GO) test -run '^$$' -fuzz '^FuzzRecursorResponses$$' -fuzztime $(FUZZTIME) ./engine/recursor/
 
 spec-export-implemented:
 	GOOS= GOARCH= $(GO) run ./tools/specifications/export-implemented > docs/specifications/implemented-testcases.json

@@ -213,4 +213,5 @@ Metrics view:
 
 ## License
 
-gonemaster is released under a BSD-style license. See [LICENSE](LICENSE).
+The code is released under a BSD-style license and the documentation under
+CC BY 4.0. See [LICENSE](LICENSE).

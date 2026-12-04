@@ -27,3 +27,17 @@ LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
 ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+### Documentation license
+
+Copyright (c) 2026 Patrik Wallström
+
+Copyright belongs to external contributors where applicable.
+
+`README.md`, `Changelog`, and the files under `docs/` and `site/content/` are
+licensed under the Creative Commons Attribution 4.0 International License
+(CC BY 4.0). See <https://creativecommons.org/licenses/by/4.0/> for the license
+conditions.
+
+The testcase specifications under `docs/specifications/` list their copyright
+holders in `docs/specifications/README.md`.

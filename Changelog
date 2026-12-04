@@ -4,6 +4,10 @@ All notable changes to all gonemaster components will be documented in this file
 
 ## [Unreleased]
 
+### Added
+
+- docs: the documentation outside `docs/specifications/` is licensed under CC BY 4.0
+
 ### Fixed
 
 - syntax06: an RNAME shared by several nameservers is reported and scored once, not once per nameserver

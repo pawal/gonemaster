@@ -179,7 +179,7 @@ Source: `engine/nsdiscovery/parent.go`.
 ## Fan-out Limits
 
 A run bounds the nameserver names and addresses it takes from DNS
-responses, after RFC 1034 section 5.3.3, which requires a resolver to bound
+responses and the queries of one recursor lookup, after RFC 1034 section 5.3.3, which requires a resolver to bound
 the packets it sends even when the data it follows is misconfigured. The
 bounds have no protocol counterpart; their values are implementation
 defined.
@@ -189,6 +189,7 @@ defined.
 | `ns_names_per_zone` | 32 | The NS names of one zone: [GlueNames](#gluenames), [ApexNSNames](#apexnsnames), the apex NS names of `Zone.NS`, a referral the recursor follows, an NS RRset of the parent walk, and the names of [DelegationNameservers](#delegationnameservers) and [ZoneNameservers](#zonenameservers). |
 | `addresses_per_ns` | 16 | The addresses of one NS name, from glue or from address resolution. |
 | `addresses_per_run` | 512 | The distinct nameserver addresses one run queries. |
+| `queries_per_lookup` | 2000 | The queries one recursor lookup sends, including the lookups it starts for the addresses of NS names and for CNAME targets. |
 
 A set of names is lowercased and a set of addresses is taken as is; either
 set is deduplicated, sorted in byte order of the presentation form, and cut
@@ -200,6 +201,11 @@ cache is read. A query to a further address is not sent and reads as no
 response. When the run queries in parallel, which addresses fall past this
 bound depends on the order of the queries.
 
+The lookup bound counts a query when the recursor sends it, before any
+cache is read. A further query of the lookup is not sent and reads as no
+response. The recursor does not cache the result of a lookup that reached
+the bound.
+
 When a bound cuts a set, the run logs `LIMIT_REACHED` in module `SYSTEM` at
 level `NOTICE`. The entry does not change the score. It is logged at most
 once per testcase, bound and name, in the testcase whose work first cuts the
@@ -209,10 +215,10 @@ set; a set computed once per run reports its cut once.
 |---|---|---|
 | `bound` | `string` | The bound, as named in the table above or in [DNSSEC Limits](#dnssec-limits). |
 | `limit` | `int` | The value of the bound. |
-| `count` | `int` | The size of the set before the cut; for `addresses_per_run`, the bound plus one; for `nsec3_iterations`, the iteration count; for `keys_per_tag`, the DNSKEYs with the key tag and algorithm of the RRSIG; for `rrsigs_per_rrset`, the RRSIGs over the RRset. |
-| `domain` | `string` | The zone whose names, or the NS name whose addresses, the bound cut; for `addresses_per_run`, the NS name of the first query not sent; for a DNSSEC bound, the zone under test. |
+| `count` | `int` | The size of the set before the cut; for `addresses_per_run` and `queries_per_lookup`, the bound plus one; for `nsec3_iterations`, the iteration count; for `keys_per_tag`, the DNSKEYs with the key tag and algorithm of the RRSIG; for `rrsigs_per_rrset`, the RRSIGs over the RRset. |
+| `domain` | `string` | The zone whose names, or the NS name whose addresses, the bound cut; for `addresses_per_run`, the NS name of the first query not sent; for `queries_per_lookup`, the name the lookup resolves; for a DNSSEC bound, the zone under test. |
 
-Source: `engine/nameserver/limits.go`.
+Source: `engine/nameserver/limits.go`, `engine/recursor/budget.go`.
 
 ### DNSSEC Limits
 

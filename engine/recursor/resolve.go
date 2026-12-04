@@ -193,6 +193,8 @@ func (r *Recursor) getAddressesFor(ctx context.Context, name string, state *recu
 	if state.glue == nil {
 		state.glue = map[string]map[netip.Addr]bool{}
 	}
+	// CNAME hops so far, carried into the nested lookups.
+	tcount := state.tcount
 	state.unlock()
 
 	var pa, paaaa packet.Packet
@@ -206,6 +208,7 @@ func (r *Recursor) getAddressesFor(ctx context.Context, name string, state *recu
 		pa, _, err = r.recurseFromRoot(ctx, name, "A", "IN", func() *recurseState {
 			return &recurseState{
 				count:      state.count,
+				tcount:     tcount,
 				seen:       map[string]bool{},
 				inProgress: state.inProgress,
 				glue:       state.glue,
@@ -221,6 +224,7 @@ func (r *Recursor) getAddressesFor(ctx context.Context, name string, state *recu
 		paaaa, _, err = r.recurseFromRoot(ctx, name, "AAAA", "IN", func() *recurseState {
 			return &recurseState{
 				count:      state.count,
+				tcount:     tcount,
 				seen:       map[string]bool{},
 				inProgress: state.inProgress,
 				glue:       state.glue,
@@ -242,6 +246,7 @@ func (r *Recursor) getAddressesFor(ctx context.Context, name string, state *recu
 				resp, nextState, err := r.recurseFromRoot(ctx, name, "A", "IN", func() *recurseState {
 					return &recurseState{
 						count:      state.count,
+						tcount:     tcount,
 						seen:       map[string]bool{},
 						inProgress: cloneInProgressMap(baseInProgress),
 						glue:       cloneGlueMap(baseGlue),
@@ -253,6 +258,7 @@ func (r *Recursor) getAddressesFor(ctx context.Context, name string, state *recu
 				resp, nextState, err := r.recurseFromRoot(ctx, name, "AAAA", "IN", func() *recurseState {
 					return &recurseState{
 						count:      state.count,
+						tcount:     tcount,
 						seen:       map[string]bool{},
 						inProgress: cloneInProgressMap(baseInProgress),
 						glue:       cloneGlueMap(baseGlue),
@@ -580,10 +586,11 @@ func (r *Recursor) storeEntryLocked(name string, qtype string, qclass string, en
 }
 
 func (r *Recursor) getNSFrom(ctx context.Context, resp packet.Packet, state *recurseState) ([]queryer, error) {
-	nsRecords := resp.GetRecords("NS")
+	nsRecords := resp.GetRecords("NS", "authority")
 	if len(nsRecords) == 0 {
 		return nil, nil
 	}
+	owner := strings.ToLower(dnsname.New(nsRecords[0].Header().Name).String())
 
 	if state == nil {
 		state = &recurseState{}
@@ -597,20 +604,20 @@ func (r *Recursor) getNSFrom(ctx context.Context, resp packet.Packet, state *rec
 
 	byKey := map[string]string{}
 	glueAllowed := map[string]bool{}
-	owner := ""
 	for _, rr := range nsRecords {
 		nsRR, ok := rr.(*dns.NS)
 		if !ok {
+			continue
+		}
+		zoneName := dnsname.New(nsRR.Hdr.Name)
+		// An NS RR of another owner is not part of the referral.
+		if strings.ToLower(zoneName.String()) != owner {
 			continue
 		}
 		nsName := dnsname.New(nsRR.Ns)
 		key := strings.ToLower(nsName.String())
 		if _, ok := byKey[key]; !ok {
 			byKey[key] = nsName.String()
-		}
-		zoneName := dnsname.New(nsRR.Hdr.Name)
-		if owner == "" {
-			owner = strings.ToLower(zoneName.String())
 		}
 		if zoneName.IsInBailiwick(nsName) {
 			glueAllowed[key] = true
@@ -807,7 +814,7 @@ func collectCNAMEs(resp packet.Packet, target dnsname.Name, out map[string]bool)
 	if resp.Msg == nil {
 		return
 	}
-	for _, rr := range resp.GetRecordsForName("CNAME", target) {
+	for _, rr := range resp.GetRecordsForName("CNAME", target, "answer") {
 		if cname, ok := rr.(*dns.CNAME); ok {
 			targetName := dnsname.New(cname.Target)
 			key := strings.ToLower(targetName.String())
@@ -823,7 +830,7 @@ func collectAddresses(resp packet.Packet, target dnsname.Name, cnames map[string
 
 	var out []netip.Addr
 	targetKey := strings.ToLower(target.String())
-	for _, rr := range resp.GetRecords("A") {
+	for _, rr := range resp.GetRecords("A", "answer") {
 		if a, ok := rr.(*dns.A); ok {
 			ownerName := dnsname.New(rr.Header().Name)
 			owner := strings.ToLower(ownerName.String())
@@ -834,7 +841,7 @@ func collectAddresses(resp packet.Packet, target dnsname.Name, cnames map[string
 			}
 		}
 	}
-	for _, rr := range resp.GetRecords("AAAA") {
+	for _, rr := range resp.GetRecords("AAAA", "answer") {
 		if aaaa, ok := rr.(*dns.AAAA); ok {
 			ownerName := dnsname.New(rr.Header().Name)
 			owner := strings.ToLower(ownerName.String())

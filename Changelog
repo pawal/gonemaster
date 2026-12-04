@@ -17,6 +17,10 @@ All notable changes to all gonemaster components will be documented in this file
 - engine: the recursor reads nameserver addresses and their CNAMEs from the answer section only
 - engine: a CNAME cycle through nameserver names stops at the CNAME chain limit instead of overflowing the stack
 
+### Security
+
+- engine: one recursor lookup sends at most 2000 queries, its nested address and CNAME lookups included, and logs `LIMIT_REACHED` with bound `queries_per_lookup` when it stops
+
 ## [v1.7.31] - 2026-12-01
 
 ### Changed

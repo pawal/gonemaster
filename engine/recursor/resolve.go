@@ -24,16 +24,17 @@ var recurseCacheMaxEntries = 10000
 
 // Recurse performs a recursive lookup using root servers.
 func (r *Recursor) Recurse(ctx context.Context, name string, qtype string, qclass string) (packet.Packet, error) {
-	return r.recurseWithNameservers(ctx, name, qtype, qclass, nil)
+	return r.recurseWithNameservers(withBudget(ctx, name), name, qtype, qclass, nil)
 }
 
 // RecurseWithNameservers performs a recursive lookup using a specific nameserver set.
 func (r *Recursor) RecurseWithNameservers(ctx context.Context, name string, qtype string, qclass string, ns []nameserver.Nameserver) (packet.Packet, error) {
-	return r.recurseWithNameservers(ctx, name, qtype, qclass, ns)
+	return r.recurseWithNameservers(withBudget(ctx, name), name, qtype, qclass, ns)
 }
 
 // Parent resolves the parent zone name for a domain.
 func (r *Recursor) Parent(ctx context.Context, name string) (string, packet.Packet, error) {
+	ctx = withBudget(ctx, name)
 	nameObj := dnsname.New(name)
 	if nameObj.String() == "." {
 		return ".", packet.Packet{}, nil
@@ -97,7 +98,7 @@ func (r *Recursor) Parent(ctx context.Context, name string) (string, packet.Pack
 				source = state.trace[0].source
 			}
 			if source != nil {
-				pp, err := source.QueryWithClass(ctx, nextHigher.String(), "SOA", "IN")
+				pp, err := ask(ctx, source, nextHigher.String(), "SOA", "IN")
 				if err == nil && pp.Msg != nil && pp.AA() {
 					if soa := firstSOAOwner(pp); soa != "" {
 						pname = soa
@@ -112,7 +113,7 @@ func (r *Recursor) Parent(ctx context.Context, name string) (string, packet.Pack
 
 // GetAddressesFor resolves A and AAAA addresses for a nameserver name.
 func (r *Recursor) GetAddressesFor(ctx context.Context, name string) ([]netip.Addr, error) {
-	return r.getAddressesFor(ctx, name, nil)
+	return r.getAddressesFor(withBudget(ctx, name), name, nil)
 }
 
 func cloneInProgressMap(src map[string]map[string]bool) map[string]map[string]bool {
@@ -387,6 +388,14 @@ func (r *Recursor) recurseWithNameservers(ctx context.Context, name string, qtyp
 			queryers = append(queryers, server)
 		}
 		resp, _, err = r.recurse(ctx, name, qtype, qclass, &recurseState{ns: queryers})
+	}
+	// A result cut short by the query budget is not cached.
+	if budgetSpent(ctx) {
+		if err != nil {
+			return packet.Packet{}, err
+		}
+		resp.Log = runLog
+		return resp, nil
 	}
 	if err != nil {
 		if ctx == nil || ctx.Err() == nil {
@@ -734,6 +743,9 @@ func (l lazyNameserver) QueryWithClass(ctx context.Context, qname string, qtype 
 		}
 		if parallelism <= 1 || len(addrs) == 1 {
 			for _, addr := range addrs {
+				if !spendQuery(ctx) {
+					return packet.Packet{}, nil
+				}
 				ns, err := nameserver.NewWithContext(ctx, l.name, addr.String(), l.recursor.client)
 				if err != nil {
 					continue
@@ -749,6 +761,9 @@ func (l lazyNameserver) QueryWithClass(ctx context.Context, qname string, qtype 
 		tasks := make([]parallel.Task[packet.Packet], len(addrs))
 		for i, addr := range addrs {
 			tasks[i] = func(ctx context.Context) (packet.Packet, error) {
+				if !spendQuery(ctx) {
+					return packet.Packet{}, nil
+				}
 				ns, err := nameserver.NewWithContext(ctx, l.name, addr.String(), l.recursor.client)
 				if err != nil {
 					return packet.Packet{}, err

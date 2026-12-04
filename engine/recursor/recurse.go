@@ -185,7 +185,7 @@ func (r *Recursor) recurseOrdered(ctx context.Context, name string, qtype string
 
 		if len(batch) == 1 {
 			logRecursorSystem(ctx, "RECURSE_QUERY", recurseQueryArgs(batch[0], nameObj, qtype, qclass))
-			resp, err := batch[0].QueryWithClass(ctx, name, qtype, qclass)
+			resp, err := ask(ctx, batch[0], name, qtype, qclass)
 			out, nextState, action, actionErr := r.processOrderedResponse(ctx, nameObj, qtype, qclass, state, batch[0], resp, err)
 			state = nextState
 			if actionErr != nil {
@@ -218,7 +218,7 @@ func (r *Recursor) recurseOrdered(ctx context.Context, name string, qtype string
 					queryCtx = logger.WithContext(queryCtx, taskLogger)
 				}
 				logRecursorSystem(queryCtx, "RECURSE_QUERY", recurseQueryArgs(ns, nameObj, qtype, qclass))
-				resp, err := ns.QueryWithClass(queryCtx, name, qtype, qclass)
+				resp, err := ask(queryCtx, ns, name, qtype, qclass)
 				result := orderedQueryResult{
 					ns:   ns,
 					resp: resp,
@@ -434,7 +434,7 @@ func (r *Recursor) recurseUnordered(ctx context.Context, name string, qtype stri
 				defer caught.Capture()
 				for ns := range jobs {
 					logRecursorSystem(ctxBatch, "RECURSE_QUERY", recurseQueryArgs(ns, nameObj, qtype, qclass))
-					resp, err := ns.QueryWithClass(ctxBatch, name, qtype, qclass)
+					resp, err := ask(ctxBatch, ns, name, qtype, qclass)
 					select {
 					case results <- unorderedResult{ns: ns, resp: resp, err: err}:
 					case <-ctxBatch.Done():

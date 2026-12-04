@@ -11,18 +11,20 @@ import (
 	"codeberg.org/pawal/gonemaster/engine/logger"
 )
 
-// Fan-out bounds of one run.
+// Fan-out bounds of one run and of one recursor lookup.
 const (
-	MaxNSNames      = 32
-	MaxNSAddresses  = 16
-	MaxRunAddresses = 512
+	MaxNSNames       = 32
+	MaxNSAddresses   = 16
+	MaxRunAddresses  = 512
+	MaxLookupQueries = 2000
 )
 
 // Bound names in LIMIT_REACHED.
 const (
-	BoundNSNames      = "ns_names_per_zone"
-	BoundNSAddresses  = "addresses_per_ns"
-	BoundRunAddresses = "addresses_per_run"
+	BoundNSNames       = "ns_names_per_zone"
+	BoundNSAddresses   = "addresses_per_ns"
+	BoundRunAddresses  = "addresses_per_run"
+	BoundLookupQueries = "queries_per_lookup"
 )
 
 // runLimits holds the fan-out state of one run.

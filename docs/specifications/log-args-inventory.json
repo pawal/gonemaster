@@ -8,7 +8,7 @@
     "logSystem(tag, args), logSystemWithLogger(..., tag, args)"
   ],
   "summary": {
-    "file_count": 148,
+    "file_count": 149,
     "log_call_count": 773,
     "unique_tag_count": 558,
     "unique_key_count": 93,
@@ -467,7 +467,7 @@
         {
           "tag": "LIMIT_REACHED",
           "file": "engine/nameserver/limits.go",
-          "line": 94,
+          "line": 96,
           "shape": "unknown"
         },
         {
@@ -863,7 +863,7 @@
         {
           "tag": "LIMIT_REACHED",
           "file": "engine/nameserver/limits.go",
-          "line": 94,
+          "line": 96,
           "shape": "unknown"
         },
         {
@@ -1073,7 +1073,7 @@
         {
           "tag": "LIMIT_REACHED",
           "file": "engine/nameserver/limits.go",
-          "line": 94,
+          "line": 96,
           "shape": "unknown"
         },
         {
@@ -1871,7 +1871,7 @@
         {
           "tag": "LIMIT_REACHED",
           "file": "engine/nameserver/limits.go",
-          "line": 94,
+          "line": 96,
           "shape": "unknown"
         },
         {

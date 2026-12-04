@@ -24,7 +24,7 @@ CMD ?= all
 	build-gonemaster build-gonemaster-badkeys-embed build-gonemaster-server build-gonemaster-server-noui \
 	build-gonemaster-server-badkeys-embed build-gonemaster-server-noui-badkeys-embed build-gonemaster-client \
 	build-gonemaster-nagios build-gonemaster-mcp install-gonemaster install-gonemaster-badkeys-embed install-gonemaster-server install-gonemaster-client \
-	install-gonemaster-nagios install-gonemaster-mcp ui-check test-go test-integration vet fmt-check race race-ci \
+	install-gonemaster-nagios install-gonemaster-mcp ui-check test-go test-integration vet fmt-check race race-ci fuzz \
 	spec-export-implemented spec-export-tags spec-export spec-validate spec-validate-scan spec-check \
 	spec-export-testcase-descriptions spec-check-testcase-descriptions spec-check-possible-tags \
 	spec-generate-tags spec-check-tags spec-export-log-args spec-check-coherency spec-check-log-args spec-check-i18n-placeholders \
@@ -41,6 +41,7 @@ help:
 	@echo "  test-integration Run Go tests against SQLite + PostgreSQL + MariaDB (requires Docker)"
 	@echo "  vet              Run go vet"
 	@echo "  race             Run Go tests with -race"
+	@echo "  fuzz             Run each fuzz target for FUZZTIME (default 60s)"
 	@echo "  install          Install all commands (override CMD=gonemaster-server)"
 	@echo "  ui-check              Verify the node and npm versions"
 	@echo "  ui-install            Install admin UI dependencies"
@@ -305,6 +306,12 @@ race:
 race-ci:
 	$(GO) test -race -count=1 -timeout 900s ./engine/... ./scoring/...
 	$(GO) test -race -count=1 -timeout 900s -short -run 'HotCache|Queue|Concurren' ./server/
+
+FUZZTIME ?= 60s
+
+# One go test call per fuzz target.
+fuzz:
+	$(GO) test -run '^$$' -fuzz '^FuzzPacketAccessors$$' -fuzztime $(FUZZTIME) ./engine/packet/
 
 spec-export-implemented:
 	GOOS= GOARCH= $(GO) run ./tools/specifications/export-implemented > docs/specifications/implemented-testcases.json

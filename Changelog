@@ -4,11 +4,17 @@ All notable changes to all gonemaster components will be documented in this file
 
 ## [Unreleased]
 
+### Added
+
+- build: `make fuzz` also runs the fuzz targets for RRSIG verification and for the DNSSEC denial proof readers
+
 ### Fixed
 
 - engine: the recursor follows a referral only to a zone that contains the query name
 - engine: the recursor takes nameserver addresses only from a NOERROR response
 - engine: root hint and undelegated glue addresses are sorted in byte order of the presentation form
+- engine: RRSIG verification uses the Signer's Name in canonical form
+- engine: an RSA key with an exponent above 2^31 - 1 or a modulus below 1024 bits no longer verifies an RRSIG whose Labels field counts the asterisk of a wildcard owner
 - cli: `--save` writes each response as received, so a dot octet in a label no longer fails `--save` and an OPT RR with only an EDNS version no longer fails `--restore`
 
 ## [v1.7.32] - 2026-12-04

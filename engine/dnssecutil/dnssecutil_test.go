@@ -262,10 +262,12 @@ func TestVerifyRRSIGDoesNotMutateCallerRecords(t *testing.T) {
 	sig.Inception = uint32(now.Add(-time.Hour).Unix())
 	sig.Expiration = uint32(now.Add(24 * time.Hour).Unix())
 	sig.KeyTag = key.KeyTag()
-	sig.SignerName = key.Hdr.Name
+	sig.SignerName = dnsutil.Canonical(key.Hdr.Name)
 	if err := sig.Sign(signer, rrset, &dns.SignOption{}); err != nil {
 		t.Fatalf("sign RRset: %v", err)
 	}
+	// The signed data has the canonical Signer's Name; the RRSIG gives it as the zone spells it.
+	sig.SignerName = key.Hdr.Name
 
 	// Signing canonicalizes as well, so put the records back into the shape a
 	// cached response holds: wire TTLs, mixed-case owner names, answer order.
@@ -281,6 +283,7 @@ func TestVerifyRRSIGDoesNotMutateCallerRecords(t *testing.T) {
 	wantNames := []string{rrset[0].Header().Name, rrset[1].Header().Name}
 	wantTTLs := []uint32{rrset[0].Header().TTL, rrset[1].Header().TTL}
 	wantSigName := sig.Hdr.Name
+	wantSigner := sig.SignerName
 	wantSignature := sig.Signature
 
 	if err := dnssecutil.VerifyRRSIG(sig, rrset, key, now); err != nil {
@@ -300,6 +303,9 @@ func TestVerifyRRSIGDoesNotMutateCallerRecords(t *testing.T) {
 	}
 	if sig.Hdr.Name != wantSigName {
 		t.Errorf("RRSIG owner name changed to %q, want %q", sig.Hdr.Name, wantSigName)
+	}
+	if sig.SignerName != wantSigner {
+		t.Errorf("RRSIG Signer's Name changed to %q, want %q", sig.SignerName, wantSigner)
 	}
 	if sig.Signature != wantSignature {
 		t.Error("RRSIG signature field was rewritten")

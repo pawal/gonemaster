@@ -211,18 +211,19 @@ func (s fuzzServer) response(qname string, qtype string) (packet.Packet, error) 
 				}
 				kind = []byte{kindA, kindAAAA, kindNS, kindSOA}[i]
 			}
-			glue := sec == 2 && zone != ""
+			// Glue outside the referral zone, or in a referral to a zone without the query name, is poison.
+			poison := sec == 2 && zone != "" && (!inZone(owner, zone) || !inZone(qname, zone))
 			var rr dns.RR
 			switch kind {
 			case kindA:
 				addr := fuzzServers[fr.target%3]
-				if glue && !inZone(owner, zone) {
+				if poison {
 					addr = fuzzPoison[0]
 				}
 				rr = dnstest.ARR(owner, addr)
 			case kindAAAA:
 				addr := fuzzServers[3+fr.target%2]
-				if glue && !inZone(owner, zone) {
+				if poison {
 					addr = fuzzPoison[1]
 				}
 				rr = dnstest.AAAARR(owner, addr)
@@ -416,7 +417,7 @@ func runWorld(t *testing.T, w fuzzWorld) *logger.Logger {
 	}
 	for _, addr := range fuzzPoison {
 		hooks[addr] = func(_ context.Context, qname string, qtype string, _ string, _ *nameserver.QueryOptions) (packet.Packet, error) {
-			t.Errorf("query %s %s sent to %s, from glue outside the referral zone", qname, qtype, addr)
+			t.Errorf("query %s %s sent to %s, from poison glue", qname, qtype, addr)
 			return packet.Packet{}, nil
 		}
 	}

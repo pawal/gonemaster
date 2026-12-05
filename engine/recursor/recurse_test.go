@@ -256,6 +256,39 @@ func TestRecurseFollowsDownwardReferral(t *testing.T) {
 	}
 }
 
+func TestRecurseSkipsReferralOutsideTheQueryName(t *testing.T) {
+	for _, unordered := range []bool{false, true} {
+		t.Run(fmt.Sprintf("unordered=%t", unordered), func(t *testing.T) {
+			ctx, p, _ := dnstest.Context(t)
+			p.Resolver.Defaults.Unordered = unordered
+			p.Resolver.Defaults.Parallel = 1
+			root := fakeQueryer{resp: referralPacket("example", "203.0.113.31")}
+			parent := fakeQueryer{resp: referralPacket("other.example", "203.0.113.32")}
+			sibling := fakeQueryer{resp: answerPacket("www.child.example", "203.0.113.33")}
+
+			next := map[string][]queryer{
+				"203.0.113.31": {parent},
+				"203.0.113.32": {sibling},
+			}
+			state := &recurseState{
+				ns: []queryer{root},
+				nsFrom: func(_ context.Context, resp packet.Packet, _ *recurseState) ([]queryer, error) {
+					return next[resp.AnswerFrom], nil
+				},
+			}
+
+			r := &Recursor{}
+			resp, _, err := r.recurse(ctx, "www.child.example", "A", "IN", state)
+			if err != nil {
+				t.Fatalf("recurse: %v", err)
+			}
+			if resp.Msg != nil {
+				t.Fatalf("followed the referral to other.example: got %s from %s", resp.Type(), resp.AnswerFrom)
+			}
+		})
+	}
+}
+
 func TestRecurseIgnoresRootReferral(t *testing.T) {
 	root := fakeQueryer{resp: referralPacket(".", "203.0.113.21")}
 
@@ -668,7 +701,7 @@ func TestRecurseLogsLoopProtection(t *testing.T) {
 	}
 
 	r := &Recursor{}
-	if _, _, err := r.recurse(ctx, "www.example", "A", "IN", state); err != nil {
+	if _, _, err := r.recurse(ctx, strings.Repeat("a.", 30)+"example", "A", "IN", state); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -713,6 +746,6 @@ type incrementingReferralQueryer struct {
 
 func (q *incrementingReferralQueryer) QueryWithClass(_ context.Context, _ string, _ string, _ string) (packet.Packet, error) {
 	q.count++
-	zone := fmt.Sprintf("z%d.example", q.count)
+	zone := strings.Repeat("a.", q.count) + "example"
 	return referralPacket(zone, fmt.Sprintf("203.0.113.%d", q.count)), nil
 }

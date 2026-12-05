@@ -1096,9 +1096,9 @@ func TestRecurseOrderedParallelPreservesRedirectPriority(t *testing.T) {
 	r := &Recursor{}
 	redirectResp := packetWithReferral("child.example", "ns.child.example")
 	redirectResp.AnswerFrom = "redirect"
-	speculativeResp := packetWithA("example", netip.MustParseAddr("192.0.2.80"))
+	speculativeResp := packetWithA("www.child.example", netip.MustParseAddr("192.0.2.80"))
 	speculativeResp.AnswerFrom = "speculative"
-	childResp := packetWithA("example", netip.MustParseAddr("192.0.2.81"))
+	childResp := packetWithA("www.child.example", netip.MustParseAddr("192.0.2.81"))
 	childResp.AnswerFrom = "child"
 
 	state := &recurseState{
@@ -1114,7 +1114,7 @@ func TestRecurseOrderedParallelPreservesRedirectPriority(t *testing.T) {
 		},
 	}
 
-	out, nextState, err := r.recurse(ctx, "example", "A", "IN", state)
+	out, nextState, err := r.recurse(ctx, "www.child.example", "A", "IN", state)
 	if err != nil {
 		t.Fatalf("recurse: %v", err)
 	}
@@ -1182,7 +1182,7 @@ func TestRecurseOrderedParallelDropsSpeculativeLogs(t *testing.T) {
 
 	redirectResp := packetWithReferral("child.example", "ns.child.example")
 	redirectResp.AnswerFrom = "redirect"
-	childResp := packetWithA("example", netip.MustParseAddr("192.0.2.91"))
+	childResp := packetWithA("www.child.example", netip.MustParseAddr("192.0.2.91"))
 	childResp.AnswerFrom = "child"
 
 	state := &recurseState{
@@ -1191,7 +1191,7 @@ func TestRecurseOrderedParallelDropsSpeculativeLogs(t *testing.T) {
 				id:      "spec",
 				startCh: specStarted,
 				waitCh:  specBlocked,
-				resp:    packetWithA("example", netip.MustParseAddr("192.0.2.90")),
+				resp:    packetWithA("www.child.example", netip.MustParseAddr("192.0.2.90")),
 			},
 			loggingQueryer{
 				id:        "redirect",
@@ -1207,7 +1207,7 @@ func TestRecurseOrderedParallelDropsSpeculativeLogs(t *testing.T) {
 	ctx, cancel := context.WithTimeout(baseCtx, time.Second)
 	defer cancel()
 
-	out, _, err := r.recurse(ctx, "example", "A", "IN", state)
+	out, _, err := r.recurse(ctx, "www.child.example", "A", "IN", state)
 	if err != nil {
 		t.Fatalf("recurse: %v", err)
 	}

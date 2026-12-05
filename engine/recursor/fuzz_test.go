@@ -181,7 +181,7 @@ func inZone(name string, zone string) bool {
 	return zone == "." || name == zone || strings.HasSuffix(name, "."+zone)
 }
 
-// response builds the answer s gives to qname and qtype as the transport delivers it, with poison addresses for glue outside the zone.
+// response builds the answer s gives to qname and qtype as the transport delivers it, with poison addresses the recursor must not query.
 func (s fuzzServer) response(qname string, qtype string) (packet.Packet, error) {
 	ownerOf := func(rr fuzzRR) string {
 		if rr.atQname {
@@ -211,8 +211,8 @@ func (s fuzzServer) response(qname string, qtype string) (packet.Packet, error) 
 				}
 				kind = []byte{kindA, kindAAAA, kindNS, kindSOA}[i]
 			}
-			// Glue outside the referral zone, or in a referral to a zone without the query name, is poison.
-			poison := sec == 2 && zone != "" && (!inZone(owner, zone) || !inZone(qname, zone))
+			// An address in a response other than NOERROR is poison, as is glue outside the referral zone or in a referral away from the query name.
+			poison := s.rcode != 0 || sec == 2 && zone != "" && (!inZone(owner, zone) || !inZone(qname, zone))
 			var rr dns.RR
 			switch kind {
 			case kindA:
@@ -349,6 +349,24 @@ var recursorSeeds = []fuzzWorld{
 			{aa: true, sections: [3][]fuzzRR{{{kind: kindCNAME, atQname: true, target: nameX}}, nil, nil}},
 		},
 	},
+	// NXDOMAIN with an address for the AAAA lookup of c.b.a., the lazy NS name of a.
+	{
+		ops: [2]fuzzOp{{op: opRecurse, name: nameNSA}, {op: opAddresses, name: nameCBA}},
+		servers: [5]fuzzServer{
+			{sections: [3][]fuzzRR{nil, {{kind: kindNS, owner: nameA, target: nameCBA}}, {{kind: kindQtype, atQname: true, target: 4}}}},
+			{},
+			{},
+			{rcode: 1, sections: [3][]fuzzRR{{{kind: kindQtype, owner: nameCBA, target: 4}}, nil, nil}},
+		},
+	},
+	// REFUSED with an address for the lookup of ns.x., the NS name of every query name.
+	{
+		ops: [2]fuzzOp{{op: opRecurse, name: nameNSA}, {op: opAddresses, name: nameNSX}},
+		servers: [5]fuzzServer{
+			{sections: [3][]fuzzRR{nil, {{kind: kindNS, atQname: true, target: nameNSX}}, {{kind: kindQtype, atQname: true, target: 1}}}},
+			{rcode: 3, sections: [3][]fuzzRR{{{kind: kindQtype, atQname: true, target: 2}}, nil, nil}},
+		},
+	},
 	// NXDOMAIN from the root, SERVFAIL and REFUSED from the others.
 	{
 		ops: [2]fuzzOp{{op: opParent, name: nameCBA}, {op: opRecurse, name: nameNSX, qtype: 3}},
@@ -417,7 +435,7 @@ func runWorld(t *testing.T, w fuzzWorld) *logger.Logger {
 	}
 	for _, addr := range fuzzPoison {
 		hooks[addr] = func(_ context.Context, qname string, qtype string, _ string, _ *nameserver.QueryOptions) (packet.Packet, error) {
-			t.Errorf("query %s %s sent to %s, from poison glue", qname, qtype, addr)
+			t.Errorf("query %s %s sent to poison address %s", qname, qtype, addr)
 			return packet.Packet{}, nil
 		}
 	}

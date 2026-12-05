@@ -826,7 +826,7 @@ func (l lazyNameserver) QueryWithClass(ctx context.Context, qname string, qtype 
 }
 
 func collectCNAMEs(resp packet.Packet, target dnsname.Name, out map[string]bool) {
-	if resp.Msg == nil {
+	if !answers(resp) {
 		return
 	}
 	for _, rr := range resp.GetRecordsForName("CNAME", target, "answer") {
@@ -839,7 +839,7 @@ func collectCNAMEs(resp packet.Packet, target dnsname.Name, out map[string]bool)
 }
 
 func collectAddresses(resp packet.Packet, target dnsname.Name, cnames map[string]bool) []netip.Addr {
-	if resp.Msg == nil {
+	if !answers(resp) {
 		return nil
 	}
 
@@ -868,6 +868,11 @@ func collectAddresses(resp packet.Packet, target dnsname.Name, cnames map[string
 		}
 	}
 	return out
+}
+
+// answers reports whether resp has RCODE NOERROR; a name error or a server failure gives no addresses (RFC 1034 section 5.3.3).
+func answers(resp packet.Packet) bool {
+	return resp.Rcode() == "NOERROR"
 }
 
 func firstSOAOwner(resp packet.Packet) string {

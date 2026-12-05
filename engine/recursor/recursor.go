@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/netip"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -94,18 +95,17 @@ func (r *Recursor) AddFakeAddresses(domain string, data map[string][]string) err
 		if _, ok := r.fakeAddresses[domain][name]; !ok {
 			r.fakeAddresses[domain][name] = []netip.Addr{}
 		}
-		unique := map[netip.Addr]bool{}
+		addrs := r.fakeAddresses[domain][name]
 		for _, ip := range ips {
 			addr, err := netip.ParseAddr(ip)
 			if err != nil {
 				return fmt.Errorf("invalid IP %q for %s: %w", ip, name, err)
 			}
-			unique[addr] = true
+			addrs = append(addrs, addr)
 		}
-
-		for addr := range unique {
-			r.fakeAddresses[domain][name] = append(r.fakeAddresses[domain][name], addr)
-		}
+		// Sorted in byte order of the presentation form, as nameserver.CapAddresses sorts.
+		slices.SortFunc(addrs, func(a, b netip.Addr) int { return strings.Compare(a.String(), b.String()) })
+		r.fakeAddresses[domain][name] = slices.Compact(addrs)
 	}
 
 	return nil

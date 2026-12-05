@@ -187,14 +187,6 @@ func GenRSAKeyWithExponent(t testing.TB, owner string, e *big.Int, bits int, sep
 	if e.Bit(0) == 0 {
 		t.Fatalf("RSA exponent %s is even", e)
 	}
-	key := &dns.DNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn(owner), Class: dns.ClassINET, TTL: 3600}}
-	key.Flags = dns.FlagZONE
-	if sep {
-		key.Flags |= dns.FlagSEP
-	}
-	key.Protocol = 3
-	key.Algorithm = dns.RSASHA256
-	one := big.NewInt(1)
 	for {
 		p, err := rand.Prime(rand.Reader, bits/2)
 		if err != nil {
@@ -204,18 +196,33 @@ func GenRSAKeyWithExponent(t testing.TB, owner string, e *big.Int, bits int, sep
 		if err != nil {
 			t.Fatalf("generate prime: %v", err)
 		}
-		phi := new(big.Int).Mul(new(big.Int).Sub(p, one), new(big.Int).Sub(q, one))
-		d := new(big.Int).ModInverse(e, phi)
-		if d == nil {
-			continue // e shares a factor with phi, draw again
+		if kp, ok := RSAKeyFromPrimes(owner, e, p, q, sep); ok {
+			return kp
 		}
-		n := new(big.Int).Mul(p, q)
-		key.PublicKey = RSAPublicKey(e, n)
-		if dnssecutil.KeyTag(key) == 0 {
-			continue // a zero key tag cannot sign, draw again
-		}
-		return Keypair{Key: key, Priv: &bigRSASigner{n: n, d: d}}
 	}
+}
+
+// RSAKeyFromPrimes builds an RSASHA256 zone key with exponent e from primes p and q, signing in math/big; false when e has no inverse or the key tag is zero.
+func RSAKeyFromPrimes(owner string, e, p, q *big.Int, sep bool) (Keypair, bool) {
+	key := &dns.DNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn(owner), Class: dns.ClassINET, TTL: 3600}}
+	key.Flags = dns.FlagZONE
+	if sep {
+		key.Flags |= dns.FlagSEP
+	}
+	key.Protocol = 3
+	key.Algorithm = dns.RSASHA256
+	one := big.NewInt(1)
+	phi := new(big.Int).Mul(new(big.Int).Sub(p, one), new(big.Int).Sub(q, one))
+	d := new(big.Int).ModInverse(e, phi)
+	if d == nil {
+		return Keypair{}, false
+	}
+	n := new(big.Int).Mul(p, q)
+	key.PublicKey = RSAPublicKey(e, n)
+	if dnssecutil.KeyTag(key) == 0 {
+		return Keypair{}, false
+	}
+	return Keypair{Key: key, Priv: &bigRSASigner{n: n, d: d}}, true
 }
 
 // RSAPublicKey encodes e and n per RFC 3110.

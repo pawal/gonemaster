@@ -141,6 +141,20 @@ func TestLargeExponentPathRejects(t *testing.T) {
 	}
 }
 
+// A Labels field that counts the asterisk of a wildcard owner fails, as it does in the library.
+func TestLargeExponentPathKeepsTheLabelsField(t *testing.T) {
+	key, signer := rsaKey(t, "example.test")
+	rrset := []dns.RR{aRR("*.w.example.test", 300, "192.0.2.1")}
+	sig := sign(t, key, signer, rrset)
+	if err := verifyLocal(sig, rrset, key); err != nil {
+		t.Fatalf("unmodified signature: %v", err)
+	}
+	sig.Labels++
+	if err := verifyLocal(sig, rrset, key); !errors.Is(err, dns.ErrSig) {
+		t.Errorf("err = %v, want %v", err, dns.ErrSig)
+	}
+}
+
 // wildcardOwner trims whole labels, down to the root.
 func TestWildcardOwner(t *testing.T) {
 	for _, tc := range []struct {

@@ -161,6 +161,12 @@ A cached empty (nil) response is encoded with `"no_message": true` and no
 | `protocol`    | string  | no                               | Transport that carried the reply: `"udp"` or `"tcp"`.  |
 | `no_message`  | boolean | no                               | `true` for a cached empty/nil response.                |
 
+The `message` field contains the response octet for octet as the nameserver
+sent it, so `--restore` reads the same message the run read. A response the
+engine synthesizes for undelegated input (a fake delegation or fake DS
+records) is that message in wire format. Saving a restored cache writes the
+same octets again.
+
 ### `kind: "recursor"`
 
 ```json
@@ -187,6 +193,9 @@ from the root servers.
 | `qclass`      | string                 | no       | DNS class (defaults to `IN`).                             |
 | `nameservers` | array of `{name,address}` | no    | Nameserver set consulted. Empty ⇒ started from root.      |
 | `message`     | string                 | yes      | Base64 (std) of the wire-format DNS response packet.      |
+
+As for a nameserver entry, the `message` field contains the response as the
+nameserver sent it.
 
 The recursor cache only stores non-empty responses; there is no
 `no_message` form for recursor entries.

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"math/big"
+	"strings"
 
 	dns "codeberg.org/miekg/dns"
 	"codeberg.org/miekg/dns/dnsutil"
@@ -117,6 +118,15 @@ func signedDataDigest(sig *dns.RRSIG, rrset []dns.RR) ([]byte, error) {
 		if skip > 0 {
 			hdr.Name = wildcardOwner(hdr.Name, skip) // RFC 4035 5.3.2 wildcard expansion
 		}
+	}
+	// Sign takes the Labels field from the owner; the signed data has the RRSIG's own (RFC 4035 section 5.3.2).
+	owner := rrset[0].Header().Name
+	labels := dnsutil.Labels(owner)
+	if strings.HasPrefix(owner, "*.") {
+		labels--
+	}
+	if labels != int(sig.Labels) {
+		return nil, dns.ErrSig
 	}
 	local := *sig
 	c := &digestCapture{}

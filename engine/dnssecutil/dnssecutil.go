@@ -11,6 +11,7 @@ import (
 	"time"
 
 	dns "codeberg.org/miekg/dns"
+	"codeberg.org/miekg/dns/dnsutil"
 )
 
 // AlgorithmSupported reports whether the signing algorithm can be verified.
@@ -207,6 +208,8 @@ func verifyCopy(sig *dns.RRSIG, copies []dns.RR, key *dns.DNSKEY) (err error) {
 		}
 	}()
 	local := *sig
+	// The signed data has the Signer's Name in canonical form (RFC 4034 section 3.1.8.1); the library packs it as given.
+	local.SignerName = dnsutil.Canonical(sig.SignerName)
 	keyCopy, ok := key.Clone().(*dns.DNSKEY)
 	if !ok {
 		return errors.New("dnskey copy changed type")

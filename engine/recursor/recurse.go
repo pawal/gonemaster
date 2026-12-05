@@ -337,7 +337,7 @@ func (r *Recursor) processOrderedResponse(ctx context.Context, nameObj dnsname.N
 		if !ok {
 			return packet.Packet{}, state, orderedActionContinue, nil
 		}
-		if zname == "." {
+		if zname == "." || !followsTowards(zname, state.qname) {
 			return packet.Packet{}, state, orderedActionContinue, nil
 		}
 		zkey := strings.ToLower(zname)
@@ -515,7 +515,7 @@ func (r *Recursor) recurseUnordered(ctx context.Context, name string, qtype stri
 
 				if resp.IsRedirect() {
 					zname, ok := redirectName(resp)
-					if !ok || zname == "." {
+					if !ok || zname == "." || !followsTowards(zname, state.qname) {
 						continue
 					}
 					zkey := strings.ToLower(zname)
@@ -633,6 +633,11 @@ func logRecursorSystem(ctx context.Context, tag string, args map[string]any) {
 		return
 	}
 	_, _ = log.Add(tag, args, "System", "")
+}
+
+// followsTowards reports whether a referral to zone leads towards qname, the zone at or above it (RFC 1034 section 5.3.3).
+func followsTowards(zone string, qname dnsname.Name) bool {
+	return dnsname.New(zone).IsInBailiwick(qname)
 }
 
 func redirectName(resp packet.Packet) (string, bool) {

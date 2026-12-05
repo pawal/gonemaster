@@ -176,6 +176,29 @@ downstream tests would be empty; Basic01 names the same condition with
 
 Source: `engine/nsdiscovery/parent.go`.
 
+## Recursor Referrals
+
+The recursor walks from the root, or from given nameservers, towards the
+query name (RFC 1034 section 5.3.3). A NOERROR response with an empty answer
+section, NS RRs in the authority section and no SOA RR there is a referral.
+
+- The referral zone is the owner of the first NS RR in the authority section.
+  NS RRs of another owner, and NS RRs in other sections, are not part of the
+  referral.
+- The walk follows a referral only when the referral zone contains the query
+  name and is deeper than the last zone the walk followed. A referral to the
+  root, to a zone the walk has followed, or to a zone that does not contain
+  the query name is skipped, and the walk asks its next server.
+- An A or AAAA RR of an NS name is glue when the NS name is at or below the
+  referral zone (RFC 1034 section 4.3.2). The recursor resolves an NS name
+  without glue in a lookup of its own.
+- The addresses of an NS name, and the CNAME RRs that lead to them, come from
+  the answer section of that lookup only (RFC 2181 section 5.4.1).
+- The walk follows at most 20 referrals; the next one ends it and logs
+  `LOOP_PROTECTION` in module `SYSTEM`.
+
+Source: `engine/recursor/recurse.go`, `engine/recursor/resolve.go`.
+
 ## Fan-out Limits
 
 A run bounds the nameserver names and addresses it takes from DNS

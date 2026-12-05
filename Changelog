@@ -2,6 +2,12 @@
 
 All notable changes to all gonemaster components will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- engine: the recursor follows a referral only to a zone that contains the query name
+
 ## [v1.7.32] - 2026-12-04
 
 ### Added

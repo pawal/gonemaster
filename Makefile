@@ -313,6 +313,8 @@ FUZZTIME ?= 60s
 fuzz:
 	$(GO) test -run '^$$' -fuzz '^FuzzPacketAccessors$$' -fuzztime $(FUZZTIME) ./engine/packet/
 	$(GO) test -run '^$$' -fuzz '^FuzzRecursorResponses$$' -fuzztime $(FUZZTIME) ./engine/recursor/
+	$(GO) test -run '^$$' -fuzz '^FuzzRRSIGVerify$$' -fuzztime $(FUZZTIME) ./engine/dnssecutil/
+	$(GO) test -run '^$$' -fuzz '^FuzzDNSSECProof$$' -fuzztime $(FUZZTIME) ./engine/test/dnssec/
 
 spec-export-implemented:
 	GOOS= GOARCH= $(GO) run ./tools/specifications/export-implemented > docs/specifications/implemented-testcases.json

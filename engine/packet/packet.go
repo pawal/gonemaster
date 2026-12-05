@@ -1,6 +1,8 @@
 package packet
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -67,17 +69,20 @@ func (p Packet) String() string {
 	return p.Msg.String()
 }
 
-// Data serializes the message to wire format.
-func (p Packet) Data() []byte {
+// Data returns the message in wire format: the octets it was unpacked from, else the packed message.
+func (p Packet) Data() ([]byte, error) {
 	if p.Msg == nil {
-		return nil
+		return nil, errors.New("no message")
 	}
-	if err := p.Msg.Pack(); err != nil {
-		return nil
+	if len(p.Msg.Data) > 0 {
+		return bytes.Clone(p.Msg.Data), nil
 	}
-	b := make([]byte, len(p.Msg.Data))
-	copy(b, p.Msg.Data)
-	return b
+	packed := p.Msg.Copy()
+	packed.Data = nil // Copy shares Data with p.Msg.
+	if err := packed.Pack(); err != nil {
+		return nil, err
+	}
+	return packed.Data, nil
 }
 
 // AA reports whether the authoritative answer flag is set.

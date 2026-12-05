@@ -303,8 +303,8 @@ func TestPacketBasicHelpers(t *testing.T) {
 	if !pkt.AA() || !pkt.RA() || !pkt.TC() {
 		t.Fatalf("expected AA, RA, and TC flags set")
 	}
-	if len(pkt.Data()) == 0 {
-		t.Fatalf("expected packet data")
+	if data, err := pkt.Data(); err != nil || len(data) == 0 {
+		t.Fatalf("Data() = %d octets, %v", len(data), err)
 	}
 	if pkt.AnswerFromString() != "<unknown>" {
 		t.Fatalf("unexpected answer from string %q", pkt.AnswerFromString())

@@ -1,6 +1,7 @@
 package nameserver
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"net/netip"
@@ -9,6 +10,7 @@ import (
 	dns "codeberg.org/miekg/dns"
 	"codeberg.org/miekg/dns/dnsutil"
 
+	"codeberg.org/pawal/gonemaster/engine/internal/dnstest"
 	"codeberg.org/pawal/gonemaster/engine/packet"
 )
 
@@ -58,6 +60,33 @@ func TestCacheStoreExportImportRoundTrip(t *testing.T) {
 	}
 	if loadedEmpty != nil {
 		t.Fatalf("expected nil packet for empty entry")
+	}
+}
+
+func TestCacheStoreExportsResponsesAsReceived(t *testing.T) {
+	tests := []struct {
+		name string
+		wire []byte
+	}{
+		{"OPT RR with only an EDNS version before a TSIG RR", dnstest.VersionOnlyOPT()},
+		{"question label with a dot octet", []byte{0, 0, 0x84, 0, 0, 1, 0, 0, 0, 0, 0, 0, 2, '.', '0', 0, 0, 1, 0, 1}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resp := dnstest.Received(t, tt.wire)
+			cache := NewCacheStore()
+			cache.cacheForAddress("192.0.2.53").set("k.response", &resp)
+			entries, err := cache.ExportEntries()
+			if err != nil {
+				t.Fatalf("export entries: %v", err)
+			}
+			if len(entries) != 1 || !bytes.Equal(entries[0].Message, tt.wire) {
+				t.Fatalf("entries %+v, want one with the octets received", entries)
+			}
+			if err := NewCacheStore().ImportEntries(entries); err != nil {
+				t.Fatalf("import entries: %v", err)
+			}
+		})
 	}
 }
 

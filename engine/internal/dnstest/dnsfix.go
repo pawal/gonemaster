@@ -2,6 +2,8 @@ package dnstest
 
 import (
 	"net/netip"
+	"slices"
+	"testing"
 
 	dns "codeberg.org/miekg/dns"
 	"codeberg.org/miekg/dns/dnsutil"
@@ -83,6 +85,27 @@ func Secure() MsgOpt {
 // AnswerFrom records which address answered.
 func AnswerFrom(address string) MsgOpt {
 	return func(p *packet.Packet) { p.AnswerFrom = address }
+}
+
+// Received unpacks wire as the transport does, so the message keeps the octets it was unpacked from.
+func Received(tb testing.TB, wire []byte) packet.Packet {
+	tb.Helper()
+	msg := new(dns.Msg)
+	msg.Data = slices.Clone(wire)
+	if err := msg.Unpack(); err != nil {
+		tb.Fatalf("unpack: %v", err)
+	}
+	return packet.Packet{Msg: msg}
+}
+
+// VersionOnlyOPT returns a response to "a. IN A" whose OPT RR has only EDNS version 1, before a TSIG RR.
+func VersionOnlyOPT() []byte {
+	return []byte{
+		0, 0, 0x84, 0, 0, 1, 0, 0, 0, 0, 0, 2, // header, ARCOUNT 2
+		1, 'a', 0, 0, 1, 0, 1, // question
+		0, 0, 41, 2, 0, 0, 1, 0, 0, 0, 0, // OPT, payload 512, version 1
+		0, 0, 250, 0, 255, 0, 0, 0, 0, 0, 0, // TSIG, empty RDATA
+	}
 }
 
 // Referral builds a non-authoritative referral delegating zone to nsNames.

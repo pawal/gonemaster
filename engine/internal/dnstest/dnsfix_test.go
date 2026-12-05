@@ -1,6 +1,7 @@
 package dnstest
 
 import (
+	"bytes"
 	"testing"
 
 	dns "codeberg.org/miekg/dns"
@@ -151,5 +152,16 @@ func TestTTLOverridesRecords(t *testing.T) {
 		if rr.Header().TTL != 300 {
 			t.Fatalf("expected TTL 300, got %d", rr.Header().TTL)
 		}
+	}
+}
+
+func TestReceivedKeepsTheOctets(t *testing.T) {
+	wire := VersionOnlyOPT()
+	p := Received(t, wire)
+	if !bytes.Equal(p.Msg.Data, wire) {
+		t.Fatalf("Msg.Data = %x, want %x", p.Msg.Data, wire)
+	}
+	if p.Msg.Version != 1 || len(p.Msg.Pseudo) != 1 {
+		t.Fatalf("version %d with %d pseudo RRs, want 1 and the TSIG RR", p.Msg.Version, len(p.Msg.Pseudo))
 	}
 }

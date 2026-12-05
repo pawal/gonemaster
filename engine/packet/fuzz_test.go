@@ -8,6 +8,7 @@ import (
 	dns "codeberg.org/miekg/dns"
 
 	"codeberg.org/pawal/gonemaster/engine/dnsname"
+	"codeberg.org/pawal/gonemaster/engine/internal/dnstest"
 	"codeberg.org/pawal/gonemaster/engine/logger"
 	"codeberg.org/pawal/gonemaster/engine/packet"
 )
@@ -39,6 +40,8 @@ var malformedSeeds = [][]byte{
 	header(0, 255, 0, 0),
 	// Question label ".0" with a dot octet, which unpacks but does not pack.
 	slices.Concat(header(1, 0, 0, 0), []byte{2, '.', '0', 0, 0, 1, 0, 1}),
+	// An OPT RR with only an EDNS version before a TSIG RR, which packs with ARCOUNT one short.
+	dnstest.VersionOnlyOPT(),
 }
 
 // FuzzPacketAccessors runs every Packet accessor and the save and restore round trip on wire bytes.
@@ -55,7 +58,7 @@ func FuzzPacketAccessors(f *testing.F) {
 		p := packet.New(msg)
 		p.Log = logger.New()
 		checkAccessors(t, p)
-		checkRoundTrip(t, p)
+		checkRoundTrip(t, p, data)
 		checkUniquePush(t, p)
 	})
 }
@@ -103,21 +106,20 @@ func checkAccessors(t *testing.T, p packet.Packet) {
 	}
 }
 
-// checkRoundTrip unpacks what --save packs, as --restore does, and packs it again.
-func checkRoundTrip(t *testing.T, p packet.Packet) {
+// checkRoundTrip unpacks what --save writes, as --restore does, and saves it again.
+func checkRoundTrip(t *testing.T, p packet.Packet, data []byte) {
 	t.Helper()
-	saved := p.Data()
-	if saved == nil {
-		// The library unpacks a dot octet in a label unescaped, and such a name does not pack.
-		return
+	saved, err := p.Data()
+	if err != nil || !bytes.Equal(saved, data) {
+		t.Fatalf("Data() = %d octets, %v; want the %d octets received", len(saved), err, len(data))
 	}
 	restored := new(dns.Msg)
 	restored.Data = bytes.Clone(saved)
 	if err := restored.Unpack(); err != nil {
-		t.Fatalf("packed message does not unpack: %v", err)
+		t.Fatalf("saved message does not unpack: %v", err)
 	}
-	if again := packet.New(restored).Data(); !bytes.Equal(again, saved) {
-		t.Fatalf("second pack has %d octets, first %d", len(again), len(saved))
+	if again, err := packet.New(restored).Data(); err != nil || !bytes.Equal(again, saved) {
+		t.Fatalf("second save has %d octets, first %d: %v", len(again), len(saved), err)
 	}
 }
 

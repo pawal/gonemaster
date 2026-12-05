@@ -15,7 +15,6 @@ import (
 	"time"
 
 	dns "codeberg.org/miekg/dns"
-	"codeberg.org/miekg/dns/dnsutil"
 
 	"codeberg.org/pawal/gonemaster/engine/badkeys"
 	"codeberg.org/pawal/gonemaster/engine/dnsname"
@@ -3603,9 +3602,10 @@ func DNSSEC10(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 						outcome.erroneousMultipleNSEC3 = true
 					} else if len(nsec3RRs) == 1 {
 						nsec3RR := nsec3RRs[0]
-						if !nsec3OwnerMatchesApex(nsec3RR, z.Name) {
+						match, hashed := nsec3OwnerMatchesApex(ctx, nsec3RR, z.Name)
+						if hashed && !match {
 							outcome.nsec3MismatchesApex = true
-						} else {
+						} else if hashed {
 							mandatory := []string{"SOA", "NS", "DNSKEY", "NSEC3PARAM", "RRSIG"}
 							forbidden := []string{"NSEC", "NSEC3"}
 							if typeListIncorrect(typeMapFromBitmap(nsec3RR.TypeBitMap), mandatory, forbidden) {
@@ -7291,28 +7291,22 @@ func signedByOtherZone(resp packet.Packet, owner string, rrtype uint16, section 
 	return true
 }
 
-// nsec3OwnerMatchesApex reports whether rr is the NSEC3 owned by the apex hash.
-func nsec3OwnerMatchesApex(rr *dns.NSEC3, apex dnsname.Name) bool {
-	return nsec3OwnerMatchesName(rr, apex)
+// nsec3OwnerMatchesApex reports whether rr is the NSEC3 owned by the apex hash; hashed is false past the iteration bound.
+func nsec3OwnerMatchesApex(ctx context.Context, rr *dns.NSEC3, apex dnsname.Name) (match, hashed bool) {
+	return nsec3OwnerMatchesName(ctx, rr, apex)
 }
 
-// nsec3OwnerMatchesName reports whether rr is the NSEC3 owned by the hash of name.
-// The owner hash is computed with SHA-1, the only NSEC3 hash algorithm IANA
-// defines; rr.Hash is not consulted, so a record declaring another algorithm is
-// compared against a SHA-1 hash and, in practice, fails to match.
-func nsec3OwnerMatchesName(rr *dns.NSEC3, name dnsname.Name) bool {
+// nsec3OwnerMatchesName reports whether rr is the NSEC3 owned by the SHA-1 hash of name; rr.Hash is not consulted.
+func nsec3OwnerMatchesName(ctx context.Context, rr *dns.NSEC3, name dnsname.Name) (match, hashed bool) {
 	if rr == nil {
-		return false
+		return false, true
 	}
-	hash := dnsutil.NSEC3Name(name.FQDN(), rr.Salt, rr.Iterations)
-	if hash == "" {
-		return false
+	hash, ok := nsec3Hash(ctx, rr, name)
+	if !ok {
+		return false, false
 	}
 	labels := dnsname.New(rr.Hdr.Name).Labels()
-	if len(labels) == 0 {
-		return false
-	}
-	return strings.EqualFold(hash, labels[0])
+	return hash != "" && len(labels) > 0 && strings.EqualFold(hash, labels[0]), true
 }
 
 // nsec3FlagOptOut is the Opt-Out bit of the NSEC3 flags field (RFC 5155 section 3.1.2.1).

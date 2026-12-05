@@ -7298,42 +7298,42 @@ func (f dnssec21Fixture) signedDSResponseForcedKeytag(t *testing.T, sigKey *dns.
 		tctest.Answers(&ds, sig))
 }
 
-// The apex NSEC3 is owned by the hash of the apex name, not by the apex name
-// itself, so the match is a hash comparison against the first owner label.
+// The apex NSEC3 is owned by the hash of the apex name in canonical form, compared with the first owner label.
 func TestNSEC3OwnerMatchesApex(t *testing.T) {
 	const apex = "example.com"
-	apexName := dnsname.New(apex)
-
-	hashed := dnsutil.NSEC3Name(apexName.FQDN(), "", 0)
-	if hashed == "" {
+	apexHash := dnsutil.NSEC3Name(dnsutil.Fqdn(apex), "", 0)
+	if apexHash == "" {
 		t.Fatal("could not hash the apex name")
 	}
-
-	if !nsec3OwnerMatchesApex(nsec3At(hashed+"."+apex, "", 0), apexName) {
-		t.Error("the apex hash owner did not match")
+	cases := []struct {
+		name   string
+		rr     *dns.NSEC3
+		apex   string
+		match  bool
+		hashed bool
+	}{
+		{"apex hash owner", nsec3At(apexHash+"."+apex, "", 0), apex, true, true},
+		{"upper-case owner label", nsec3At(strings.ToUpper(apexHash)+"."+apex, "", 0), apex, true, true},
+		{"upper-case apex name", nsec3At(apexHash+"."+apex, "", 0), "EXAMPLE.com", true, true},
+		{"nil record", nil, apex, false, true},
+		{"unhashed owner", nsec3At(apex, "", 0), apex, false, true},
+		{"different salt", nsec3At(apexHash+"."+apex, "AABB", 0), apex, false, true},
+		{"different iteration count", nsec3At(apexHash+"."+apex, "", 5), apex, false, true},
+		{"iteration count past the bound", nsec3At(apexHash+"."+apex, "", 51), apex, false, false},
 	}
-	// The comparison is case-insensitive on the base32 label.
-	if !nsec3OwnerMatchesApex(nsec3At(strings.ToUpper(hashed)+"."+apex, "", 0), apexName) {
-		t.Error("an upper-case owner label did not match")
-	}
-	if nsec3OwnerMatchesApex(nil, apexName) {
-		t.Error("a nil record matched")
-	}
-	if nsec3OwnerMatchesApex(nsec3At(apex, "", 0), apexName) {
-		t.Error("an unhashed owner matched")
-	}
-	// Salt and iterations feed the hash, so a record using different parameters
-	// owns a different name.
-	if nsec3OwnerMatchesApex(nsec3At(hashed+"."+apex, "AABB", 0), apexName) {
-		t.Error("a record with a different salt matched")
-	}
-	if nsec3OwnerMatchesApex(nsec3At(hashed+"."+apex, "", 5), apexName) {
-		t.Error("a record with a different iteration count matched")
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			match, hashed := nsec3OwnerMatchesApex(tctest.Context(t), tc.rr, dnsname.New(tc.apex))
+			if match != tc.match || hashed != tc.hashed {
+				t.Fatalf("match %t, hashed %t; want %t, %t", match, hashed, tc.match, tc.hashed)
+			}
+		})
 	}
 }
 
 // The generalised form hashes any name, not only the apex.
 func TestNSEC3OwnerMatchesName(t *testing.T) {
+	ctx := tctest.Context(t)
 	name := dnsname.New("a.ns.example.com")
 	hashed := dnsutil.NSEC3Name(name.FQDN(), "AB", 3)
 	if hashed == "" {
@@ -7341,12 +7341,46 @@ func TestNSEC3OwnerMatchesName(t *testing.T) {
 	}
 	rr := nsec3At(hashed+".ns.example.com", "AB", 3)
 
-	if !nsec3OwnerMatchesName(rr, name) {
+	if match, _ := nsec3OwnerMatchesName(ctx, rr, name); !match {
 		t.Error("the hash owner of a non-apex name did not match")
 	}
-	if nsec3OwnerMatchesName(rr, dnsname.New("b.ns.example.com")) {
+	if match, _ := nsec3OwnerMatchesName(ctx, rr, dnsname.New("b.ns.example.com")); match {
 		t.Error("the hash of another name matched")
 	}
+}
+
+// An NSEC3 record past the iteration bound is not hashed, so its owner is not compared with the apex hash.
+func TestDNSSEC10NSEC3PastBoundNotCompared(t *testing.T) {
+	log := logger.New()
+	ctx := logger.WithContext(tctest.Context(t), log)
+	tctest.NS(t, ctx, "ns1.example", "192.0.2.203", func(q tctest.Query) packet.Packet {
+		switch q.Type {
+		case "DNSKEY":
+			return dnskeyPacket(q.Name, dnssec19P256Key(q.Name))
+		case "NSEC":
+			return nsec3Packet(q.Name, nsec3For("other.example", "example", "", 51))
+		}
+		return packet.Packet{}
+	})
+	tctest.Stub(t, &delegationNameservers, func(_ context.Context, _ *zone.Zone) ([]nsdiscovery.NSItem, error) {
+		return []nsdiscovery.NSItem{tctest.NSItem("ns1.example", "192.0.2.203")}, nil
+	})
+	tctest.Stub(t, &zoneNameservers, func(_ context.Context, _ *zone.Zone) ([]nsdiscovery.NSItem, error) {
+		return nil, nil
+	})
+
+	z, err := zone.New("example")
+	if err != nil {
+		t.Fatalf("zone new: %v", err)
+	}
+	entries, err := DNSSEC10(ctx, &z)
+	if err != nil {
+		t.Fatalf("dnssec10: %v", err)
+	}
+	tctest.RequireTags(t, entries, "DS10_NSEC3_MISSING_SIGNATURE")
+	tctest.RequireNoTag(t, entries, "DS10_NSEC3_MISMATCHES_APEX")
+	tctest.RequireNoTag(t, entries, "DS10_NSEC3_ERR_TYPE_LIST")
+	tctest.RequireLimit(t, log.Entries(), "DNSSEC10", "nsec3_iterations", 50, 51)
 }
 
 // An unsupported digest type proves nothing, so it must not read as a mismatch.

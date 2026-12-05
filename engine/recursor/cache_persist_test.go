@@ -1,6 +1,7 @@
 package recursor
 
 import (
+	"bytes"
 	"net/netip"
 	"testing"
 
@@ -8,6 +9,7 @@ import (
 	"codeberg.org/miekg/dns/dnsutil"
 
 	"codeberg.org/pawal/gonemaster/engine/dnsname"
+	"codeberg.org/pawal/gonemaster/engine/internal/dnstest"
 	"codeberg.org/pawal/gonemaster/engine/nameserver"
 	"codeberg.org/pawal/gonemaster/engine/packet"
 )
@@ -54,6 +56,23 @@ func TestRecursorExportImportRootEntry(t *testing.T) {
 	}
 	if len(cached.Msg.Answer) != 1 {
 		t.Fatalf("expected answer section in restored packet")
+	}
+}
+
+func TestRecursorExportsResponseAsReceived(t *testing.T) {
+	r := &Recursor{}
+	wire := dnstest.VersionOnlyOPT()
+	r.cacheStore(cacheNameKey(dnsname.New("a."), nil), "A", "IN", dnstest.Received(t, wire))
+
+	entries, err := r.ExportCacheEntries()
+	if err != nil {
+		t.Fatalf("export: %v", err)
+	}
+	if len(entries) != 1 || !bytes.Equal(entries[0].Message, wire) {
+		t.Fatalf("entries %+v, want one with the octets received", entries)
+	}
+	if err := (&Recursor{}).ImportCacheEntries(entries); err != nil {
+		t.Fatalf("import: %v", err)
 	}
 }
 

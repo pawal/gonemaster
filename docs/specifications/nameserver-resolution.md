@@ -32,7 +32,8 @@ Equivalent to `z.Glue(ctx)` with a nil-zone guard. Returns an error if
 The names come from `GlueNames`. The recursor resolves each name's A
 and AAAA records from the root. For the root zone the addresses come
 from the bundled root hints, and in an undelegated test from the
-supplied data.
+supplied data; the addresses of each name are deduplicated and sorted in
+byte order of the presentation form.
 
 Source: `engine/nsdiscovery/nsdiscovery.go`.
 
@@ -189,11 +190,15 @@ section, NS RRs in the authority section and no SOA RR there is a referral.
   name and is deeper than the last zone the walk followed. A referral to the
   root, to a zone the walk has followed, or to a zone that does not contain
   the query name is skipped, and the walk asks its next server.
+- A response with RCODE REFUSED or SERVFAIL shows a server failure (RFC 1034
+  section 5.3.3, step 4d), and the walk asks its next server. When the walk
+  has no server left, the lookup returns one of these responses.
 - An A or AAAA RR of an NS name is glue when the NS name is at or below the
   referral zone (RFC 1034 section 4.3.2). The recursor resolves an NS name
   without glue in a lookup of its own.
 - The addresses of an NS name, and the CNAME RRs that lead to them, come from
-  the answer section of that lookup only (RFC 2181 section 5.4.1).
+  the answer section of a NOERROR response to that lookup only (RFC 2181
+  section 5.4.1). A response with another RCODE gives no addresses.
 - The walk follows at most 20 referrals; the next one ends it and logs
   `LOOP_PROTECTION` in module `SYSTEM`.
 

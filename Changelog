@@ -7,6 +7,8 @@ All notable changes to all gonemaster components will be documented in this file
 ### Fixed
 
 - engine: the recursor follows a referral only to a zone that contains the query name
+- engine: the recursor takes nameserver addresses only from a NOERROR response
+- engine: root hint and undelegated glue addresses are sorted in byte order of the presentation form
 
 ## [v1.7.32] - 2026-12-04
 

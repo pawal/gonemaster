@@ -90,6 +90,27 @@ func TestAddFakeAddressesDedupAndRemove(t *testing.T) {
 	}
 }
 
+func TestAddFakeAddressesSortsAddresses(t *testing.T) {
+	r := &Recursor{}
+	if err := r.AddFakeAddresses("example", map[string][]string{
+		"ns.example": {"2001:db8::1", "192.0.2.10", "192.0.2.9", "192.0.2.10"},
+	}); err != nil {
+		t.Fatalf("add fake addresses: %v", err)
+	}
+	if err := r.AddFakeAddresses("example", map[string][]string{"ns.example": {"192.0.2.1", "192.0.2.9"}}); err != nil {
+		t.Fatalf("add more fake addresses: %v", err)
+	}
+	want := []netip.Addr{
+		netip.MustParseAddr("192.0.2.1"),
+		netip.MustParseAddr("192.0.2.10"),
+		netip.MustParseAddr("192.0.2.9"),
+		netip.MustParseAddr("2001:db8::1"),
+	}
+	if got := r.GetFakeAddresses("example", "ns.example"); !slices.Equal(got, want) {
+		t.Fatalf("addresses = %v, want %v", got, want)
+	}
+}
+
 // A name is found with or without its trailing dot, whichever form stored it.
 func TestFakeAddressesTrailingDot(t *testing.T) {
 	tests := []struct{ name, stored, asked string }{
@@ -983,6 +1004,42 @@ func TestCollectAddressesReadsOnlyTheAnswerSection(t *testing.T) {
 	}
 	if addrs := collectAddresses(resp, target, map[string]bool{"alias.other": true}); len(addrs) != 0 {
 		t.Fatalf("addresses from the additional section: %v", addrs)
+	}
+}
+
+func TestGetAddressesForTakesOnlyNOERRORAnswers(t *testing.T) {
+	tests := []struct {
+		name      string
+		rcodeA    uint16
+		rcodeAAAA uint16
+		want      []netip.Addr
+	}{
+		{"REFUSED", dns.RcodeRefused, dns.RcodeRefused, nil},
+		{"SERVFAIL", dns.RcodeServerFailure, dns.RcodeServerFailure, nil},
+		{"NXDOMAIN for AAAA", dns.RcodeSuccess, dns.RcodeNameError, []netip.Addr{netip.MustParseAddr("198.51.100.1")}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, _, _ := testhelpers.Context(t)
+			r := fakeRootRecursor(t, "root.test", "192.0.2.53")
+			hookedNS(t, ctx, r, "root.test", "192.0.2.53", func(context.Context, string, string, string, *nameserver.QueryOptions) (packet.Packet, error) {
+				return dnstest.From(dnstest.Referral("example", "ns1.example."), dnstest.Additional(dnstest.ARR("ns1.example", "192.0.2.54"))), nil
+			})
+			hookedNS(t, ctx, r, "ns1.example", "192.0.2.54", func(_ context.Context, _ string, qtype string, _ string, _ *nameserver.QueryOptions) (packet.Packet, error) {
+				if strings.ToUpper(qtype) == "AAAA" {
+					return dnstest.Response(dnstest.Rcode(tt.rcodeAAAA), dnstest.Answers(dnstest.AAAARR("ns.example", "2001:db8:bad::1"))), nil
+				}
+				return dnstest.Response(dnstest.Rcode(tt.rcodeA), dnstest.Answers(dnstest.ARR("ns.example", "198.51.100.1"))), nil
+			})
+
+			addrs, err := r.GetAddressesFor(ctx, "ns.example")
+			if err != nil {
+				t.Fatalf("get addresses: %v", err)
+			}
+			if !slices.Equal(addrs, tt.want) {
+				t.Fatalf("addresses = %v, want %v", addrs, tt.want)
+			}
+		})
 	}
 }
 

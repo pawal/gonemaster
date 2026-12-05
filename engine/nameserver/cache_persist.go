@@ -65,11 +65,12 @@ func (c *CacheStore) ExportEntries() ([]Entry, error) {
 				entries = append(entries, entry)
 				continue
 			}
-			if err := value.Msg.Pack(); err != nil {
+			wire, err := value.Data()
+			if err != nil {
 				cache.mu.Unlock()
 				return nil, fmt.Errorf("pack nameserver cache entry (%s, %s): %w", address, key, err)
 			}
-			entry.Message = append([]byte(nil), value.Msg.Data...)
+			entry.Message = wire
 			entry.AnswerFrom = value.AnswerFrom
 			entry.Protocol = value.Protocol
 			entries = append(entries, entry)

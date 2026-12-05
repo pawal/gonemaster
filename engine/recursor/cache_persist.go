@@ -73,7 +73,8 @@ func (r *Recursor) ExportCacheEntries() ([]CacheEntry, error) {
 		if err != nil {
 			return nil, fmt.Errorf("export recursor cache: %w", err)
 		}
-		if err := f.pkt.Msg.Pack(); err != nil {
+		wire, err := f.pkt.Data()
+		if err != nil {
 			return nil, fmt.Errorf("pack recursor cache entry (%s %s %s): %w", name, f.qtype, f.qclass, err)
 		}
 		entries = append(entries, CacheEntry{
@@ -81,7 +82,7 @@ func (r *Recursor) ExportCacheEntries() ([]CacheEntry, error) {
 			QType:       f.qtype,
 			QClass:      f.qclass,
 			Nameservers: refs,
-			Message:     append([]byte(nil), f.pkt.Msg.Data...),
+			Message:     wire,
 		})
 	}
 	return entries, nil

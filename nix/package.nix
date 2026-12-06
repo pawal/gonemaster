@@ -14,7 +14,7 @@
 }:
 
 let
-  version = "1.7.32";
+  version = "1.7.33";
 
   source =
     if src != null then

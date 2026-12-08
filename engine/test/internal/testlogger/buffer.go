@@ -50,11 +50,3 @@ func (b *Buffer) Append(results *[]*logger.Entry, tag string, args map[string]an
 	}
 	return nil
 }
-
-// Entries returns the buffered log entries.
-func (b *Buffer) Entries() []*logger.Entry {
-	if b == nil || b.log == nil {
-		return nil
-	}
-	return b.log.Entries()
-}

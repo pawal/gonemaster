@@ -127,18 +127,6 @@ func ServersFromValues(values []string) map[string]any {
 	return Servers(servers)
 }
 
-// QueryIdentity returns canonical query identity fields.
-//
-// Output keys:
-// - "query_name"
-// - "query_type"
-// - "query_class"
-func QueryIdentity(name string, qtype string, qclass string) map[string]any {
-	args := map[string]any{}
-	SetQueryIdentity(args, name, qtype, qclass)
-	return args
-}
-
 // SetQueryIdentity writes canonical query identity fields into args.
 func SetQueryIdentity(args map[string]any, name string, qtype string, qclass string) {
 	if args == nil {

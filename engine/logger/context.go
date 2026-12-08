@@ -22,15 +22,3 @@ func FromContext(ctx context.Context) *Logger {
 	}
 	return nil
 }
-
-// MustFromContext returns the logger stored in ctx or panics.
-func MustFromContext(ctx context.Context) *Logger {
-	if ctx == nil {
-		panic("logger: missing Logger in context")
-	}
-	l, ok := ctx.Value(loggerKey{}).(*Logger)
-	if !ok || l == nil {
-		panic("logger: missing Logger in context")
-	}
-	return l
-}

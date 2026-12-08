@@ -146,15 +146,6 @@ func (c *nameserverHotCache) SetTTL(ttl time.Duration) {
 	c.mu.Unlock()
 }
 
-func (c *nameserverHotCache) Close() {
-	if c == nil {
-		return
-	}
-	c.mu.Lock()
-	c.entries = map[string]nameserverHotCacheEntry{}
-	c.mu.Unlock()
-}
-
 func nameserverHotCacheKey(req engine.RunRequest) string {
 	hash := sha256.New()
 	writeHotCacheKeyField(hash, "profile", strings.TrimSpace(req.Profile))

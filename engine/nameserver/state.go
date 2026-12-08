@@ -28,10 +28,9 @@ type queryCache struct {
 }
 
 type errorCache struct {
-	mu        sync.Mutex
-	data      map[string]time.Time
-	met       *cacheMetrics
-	observers map[*cacheMetrics]struct{}
+	mu   sync.Mutex
+	data map[string]time.Time
+	met  *cacheMetrics
 }
 
 type cacheMetrics struct {
@@ -273,33 +272,9 @@ func (c *queryCache) observeEvictLocked(n int) {
 	}
 }
 
-func (c *errorCache) addObserver(observer *cacheMetrics) {
-	if c == nil || observer == nil {
-		return
-	}
-	c.mu.Lock()
-	if c.observers == nil {
-		c.observers = map[*cacheMetrics]struct{}{}
-	}
-	c.observers[observer] = struct{}{}
-	c.mu.Unlock()
-}
-
-func (c *errorCache) removeObserver(observer *cacheMetrics) {
-	if c == nil || observer == nil {
-		return
-	}
-	c.mu.Lock()
-	delete(c.observers, observer)
-	c.mu.Unlock()
-}
-
 func (c *errorCache) observeHitLocked() {
 	if c.met != nil {
 		c.met.hit()
-	}
-	for observer := range c.observers {
-		observer.hit()
 	}
 }
 
@@ -307,17 +282,11 @@ func (c *errorCache) observeMissLocked() {
 	if c.met != nil {
 		c.met.miss()
 	}
-	for observer := range c.observers {
-		observer.miss()
-	}
 }
 
 func (c *errorCache) observeEvictLocked(n int) {
 	if c.met != nil {
 		c.met.evict(n)
-	}
-	for observer := range c.observers {
-		observer.evict(n)
 	}
 }
 
@@ -418,7 +387,6 @@ type CacheStore struct {
 	errorCacheByAddr  map[string]*errorCache
 	concurrencyByAddr map[string]*nameserverConcurrencyCap
 	observedQueries   map[string]*queryCache
-	observedErrors    map[string]*errorCache
 	addrLastAccess    map[string]time.Time // when each address was last used
 	warmAddrTTL       time.Duration        // evict addresses idle longer than this
 	sharedParent      *CacheStore
@@ -441,7 +409,6 @@ func NewCacheStore() *CacheStore {
 		errorCacheByAddr:  map[string]*errorCache{},
 		concurrencyByAddr: map[string]*nameserverConcurrencyCap{},
 		observedQueries:   map[string]*queryCache{},
-		observedErrors:    map[string]*errorCache{},
 		addrLastAccess:    map[string]time.Time{},
 		reachability:      newReachabilityCache(),
 		queryTimes:        map[string][]time.Duration{},
@@ -683,7 +650,6 @@ func (c *CacheStore) SnapshotForRun() *CacheStore {
 		errorCacheByAddr:  map[string]*errorCache{},
 		concurrencyByAddr: make(map[string]*nameserverConcurrencyCap, len(c.concurrencyByAddr)),
 		observedQueries:   map[string]*queryCache{},
-		observedErrors:    map[string]*errorCache{},
 		addrLastAccess:    map[string]time.Time{},
 		sharedParent:      c,
 		// Deliberately a fresh cache, not the parent's: a hard network error
@@ -710,19 +676,11 @@ func (c *CacheStore) DetachSharedMetricObservers() {
 	for _, cache := range c.observedQueries {
 		queryObservers = append(queryObservers, cache)
 	}
-	errorObservers := make([]*errorCache, 0, len(c.observedErrors))
-	for _, cache := range c.observedErrors {
-		errorObservers = append(errorObservers, cache)
-	}
 	c.observedQueries = map[string]*queryCache{}
-	c.observedErrors = map[string]*errorCache{}
 	c.mu.Unlock()
 
 	for _, cache := range queryObservers {
 		cache.removeObserver(&c.queryMetrics)
-	}
-	for _, cache := range errorObservers {
-		cache.removeObserver(&c.errorMetrics)
 	}
 }
 

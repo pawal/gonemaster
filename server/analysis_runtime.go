@@ -23,8 +23,3 @@ type AnalysisController interface {
 func (s *Server) SetAnalysisController(ctrl AnalysisController) {
 	s.analysis = ctrl
 }
-
-// AnalysisController returns the configured runtime analysis controller.
-func (s *Server) AnalysisController() AnalysisController {
-	return s.analysis
-}

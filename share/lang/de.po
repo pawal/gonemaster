@@ -3349,10 +3349,6 @@ msgctxt "SYSTEM:MODULE_ERROR"
 msgid "Fatal error in {module}: {msg}"
 msgstr "Schwerwiegender Fehler in {module}: {msg}."
 
-msgctxt "SYSTEM:MODULE_VERSION"
-msgid "Using module {module} version {version}."
-msgstr "Modul {module} in Version {version} wird verwendet."
-
 msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."
 msgstr "Modul {module} wurde abgeschlossen."

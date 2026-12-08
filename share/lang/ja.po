@@ -1560,10 +1560,6 @@ msgctxt "SYSTEM:MODULE_ERROR"
 msgid "Fatal error in {module}: {msg}"
 msgstr "{module} で致命的エラーが発生しました: {msg}"
 
-msgctxt "SYSTEM:MODULE_VERSION"
-msgid "Using module {module} version {version}."
-msgstr "モジュール {module} のバージョン {version} を使用します。"
-
 msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."
 msgstr "モジュール {module} の実行が完了しました。"

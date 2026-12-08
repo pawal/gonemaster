@@ -3957,10 +3957,6 @@ msgctxt "SYSTEM:MODULE_ERROR"
 msgid "Fatal error in {module}: {msg}"
 msgstr "Vakava virhe kohteessa {module}: {msg}"
 
-msgctxt "SYSTEM:MODULE_VERSION"
-msgid "Using module {module} version {version}."
-msgstr "Käytetään moduulin {module} versiota {version}."
-
 msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."
 msgstr "Moduulin {module} ajo päättyi."

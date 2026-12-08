@@ -2258,10 +2258,6 @@ msgctxt "SYSTEM:MODULE_ERROR"
 msgid "Fatal error in {module}: {msg}"
 msgstr "Fatální chyba v modulu {module}: {msg}"
 
-msgctxt "SYSTEM:MODULE_VERSION"
-msgid "Using module {module} version {version}."
-msgstr "Používá se modul {module} verze {version}."
-
 msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."
 msgstr "Modul {module} dokončil běh."

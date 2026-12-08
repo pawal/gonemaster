@@ -182,10 +182,9 @@ type srvOpt func(*testServerSetup)
 // testServerSetup collects what newTestServer applies, in order: config
 // mutations, then construction, then the post-construction field swaps.
 type testServerSetup struct {
-	cfg   []func(*Config)
-	db    JobStore
-	queue Queue
-	post  []func(*Server)
+	cfg  []func(*Config)
+	db   JobStore
+	post []func(*Server)
 }
 
 // withConfig mutates the config before construction. The named options below
@@ -198,11 +197,6 @@ func withConfig(fn func(*Config)) srvOpt {
 // so the scoring and analysis config land in the store the test reads.
 func withDB(store JobStore) srvOpt {
 	return func(s *testServerSetup) { s.db = store }
-}
-
-// withQueue constructs the server around queue.
-func withQueue(q Queue) srvOpt {
-	return func(s *testServerSetup) { s.queue = q }
 }
 
 // withStore replaces the store after construction, which is what the tests
@@ -287,16 +281,8 @@ func newTestServer(t testing.TB, opts ...srvOpt) *Server {
 		mutate(&cfg)
 	}
 	var srv *Server
-	if setup.db != nil || setup.queue != nil {
-		queue := setup.queue
-		if queue == nil {
-			queue = NewInMemoryQueue()
-		}
-		store := setup.db
-		if store == nil {
-			store = NewInMemoryJobStore()
-		}
-		srv = newServer(cfg, store, queue)
+	if setup.db != nil {
+		srv = newServer(cfg, setup.db, NewInMemoryQueue())
 	} else {
 		srv = New(cfg)
 	}

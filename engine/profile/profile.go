@@ -236,11 +236,6 @@ func ResetEffective() {
 	effective = mustDefault()
 }
 
-// AllProperties returns the list of recognized property names.
-func AllProperties() []string {
-	return propertyNames()
-}
-
 // Get returns the value of a property when set, or nil otherwise.
 func (p *Profile) Get(path string) (any, error) {
 	def, ok := propertyDefs[path]

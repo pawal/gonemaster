@@ -122,15 +122,6 @@ func Levels() map[string]int {
 	return out
 }
 
-// StartTimeNow resets the log start timestamp.
-func StartTimeNow() {
-	defaultStartTime = time.Now()
-}
-
-// ResetConfig is kept for compatibility; per-run loggers hold their own config.
-func ResetConfig() {
-}
-
 // String formats the entry in the raw logger textual style.
 func (e *Entry) String() string {
 	if e == nil {

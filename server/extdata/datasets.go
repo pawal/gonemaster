@@ -239,10 +239,3 @@ func (p *Provider) ReferenceList(name string) (names []string, version string, o
 	}
 	return list.Names(), list.Version, true
 }
-
-// Bootstrap returns the cached RDAP bootstrap table and its state.
-func (p *Provider) Bootstrap() (*RDAPBootstrap, State) {
-	item, state := p.Lookup(datasetKey(datasetRDAPBootstrap))
-	bs, _ := item.Value.(*RDAPBootstrap)
-	return bs, state
-}

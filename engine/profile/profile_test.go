@@ -118,7 +118,6 @@ func TestSystemSeverityParity(t *testing.T) {
 		"IS_BLACKLISTED":                "DEBUG",
 		"LOGGER_CALLBACK_ERROR":         "DEBUG",
 		"MODULE_END":                    "DEBUG",
-		"MODULE_VERSION":                "DEBUG",
 		"PACKET_BIG":                    "DEBUG",
 		"SKIP_IPV4_DISABLED":            "DEBUG",
 		"SKIP_IPV6_DISABLED":            "DEBUG",

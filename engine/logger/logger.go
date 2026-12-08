@@ -144,14 +144,6 @@ func (l *Logger) CopyStartTimeFrom(other *Logger) {
 	l.startTime = other.startTime
 }
 
-// ResetStartTime resets the timestamp base for this logger.
-func (l *Logger) ResetStartTime() {
-	if l == nil {
-		return
-	}
-	l.startTime = time.Now()
-}
-
 // Entries returns the current log entries.
 func (l *Logger) Entries() []*Entry {
 	if l == nil {
@@ -278,42 +270,6 @@ func (l *Logger) appendExisting(entry *Entry) {
 	l.callbackRunning = true
 	l.mu.Unlock()
 	l.runCallbacks(entry)
-}
-
-// ClearHistory clears all stored entries.
-func (l *Logger) ClearHistory() {
-	if l == nil {
-		return
-	}
-	l.mu.Lock()
-	l.entries = []*Entry{}
-	l.mu.Unlock()
-}
-
-// GetMaxLevel returns the maximum log level seen.
-func (l *Logger) GetMaxLevel() string {
-	if l == nil {
-		return ""
-	}
-	entries := l.Entries()
-	maxLevel := 0
-	for _, entry := range entries {
-		if entry == nil {
-			continue
-		}
-		if entry.NumericLevel() > maxLevel {
-			maxLevel = entry.NumericLevel()
-		}
-	}
-
-	reverse := map[int]string{}
-	for key, value := range Levels() {
-		reverse[value] = key
-	}
-	if level, ok := reverse[maxLevel]; ok {
-		return level
-	}
-	return ""
 }
 
 // JSON returns a JSON representation of log entries.

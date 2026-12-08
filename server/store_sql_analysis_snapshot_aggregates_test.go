@@ -96,6 +96,74 @@ func TestComputeSnapshotOverviewSeverityAndGrade(t *testing.T) {
 	})
 }
 
+// TestComputeSnapshotOverviewCountsADomainInEachOfItsKeys checks that a domain with two DNSKEY algorithms counts once in each.
+func TestComputeSnapshotOverviewCountsADomainInEachOfItsKeys(t *testing.T) {
+	forEachBackend(t, func(t *testing.T, s *SQLJobStore) {
+		now := time.Date(2026, 4, 20, 10, 0, 0, 0, time.UTC)
+
+		cohort, err := s.UpsertAnalysisCohort(AnalysisCohort{
+			SourceType:      "tag",
+			SourceTag:       "tld",
+			AnalysisEnabled: true,
+		})
+		if err != nil {
+			t.Fatalf("seed cohort: %v", err)
+		}
+		if err := s.CreateBatch(Batch{
+			ID:             "batch-x",
+			Tag:            "tld",
+			CreatedAt:      now,
+			DomainCount:    2,
+			SnapshotIntent: true,
+		}); err != nil {
+			t.Fatalf("CreateBatch: %v", err)
+		}
+
+		one := int64(1)
+		for i, rec := range []struct {
+			runID    string
+			domainID int64
+			algos    []string
+		}{
+			{"run-1", 100, []string{"13", "8"}},
+			{"run-2", 101, []string{"13"}},
+		} {
+			if _, err := s.GetOrCreateDomain(rec.runID + ".example"); err != nil {
+				t.Fatalf("seed domain %d: %v", i, err)
+			}
+			createAndGraduate(t, s, Job{
+				ID:         rec.runID,
+				DomainID:   rec.domainID,
+				Domain:     rec.runID + ".example",
+				BatchID:    "batch-x",
+				Status:     JobSucceeded,
+				CreatedAt:  now,
+				StartedAt:  now,
+				FinishedAt: now.Add(time.Duration(i) * time.Minute),
+			}, nil)
+			facts := make([]AnalysisRunDomainFact, 0, len(rec.algos))
+			for _, algo := range rec.algos {
+				facts = append(facts, AnalysisRunDomainFact{
+					CohortID: cohort.ID, RunID: rec.runID, DomainID: rec.domainID,
+					Category: FactCategoryDNSKEYAlgorithm, Key: algo, ValueNum: &one,
+				})
+			}
+			if err := s.ReplaceAnalysisRunDomainFacts(cohort.ID, rec.runID, facts); err != nil {
+				t.Fatalf("replace facts %d: %v", i, err)
+			}
+		}
+
+		overview, err := s.ComputeSnapshotOverview(cohort.ID, "batch-x")
+		if err != nil {
+			t.Fatalf("ComputeSnapshotOverview: %v", err)
+		}
+		algos := bucketsToCounts(overview.FactDistributions[FactCategoryDNSKEYAlgorithm].Buckets)
+		if len(algos) != 2 || algos["13"] != 2 || algos["8"] != 1 {
+			t.Fatalf("algorithm counts = %v, want 13:2 8:1", algos)
+		}
+	})
+}
+
 // TestComputeSnapshotOverviewTopTagsExcludesInfoAndNotice pins the
 // "Top issues" filter: the overview panel advertises WARNING-and-worse
 // only, so INFO / NOTICE / blank-level tag rows must not surface even

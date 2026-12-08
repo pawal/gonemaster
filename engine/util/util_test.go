@@ -3,7 +3,6 @@ package util
 import (
 	"context"
 	"math/rand"
-	"net/netip"
 	"strings"
 	"testing"
 
@@ -12,45 +11,6 @@ import (
 	"codeberg.org/pawal/gonemaster/engine/logger"
 	"codeberg.org/pawal/gonemaster/engine/profile"
 )
-
-func TestParseHints(t *testing.T) {
-	hintsText := strings.Join([]string{
-		". 3600 IN NS a.root.",
-		"a.root. 3600 IN A 192.0.2.1",
-		"a.root. 3600 IN AAAA 2001:db8::1",
-	}, "\n")
-
-	hints, err := ParseHints(hintsText)
-	if err != nil {
-		t.Fatalf("parse hints: %v", err)
-	}
-	addrs := hints["a.root."]
-	if len(addrs) != 2 {
-		t.Fatalf("expected 2 addresses, got %d", len(addrs))
-	}
-}
-
-func TestParseHintsRejectsDirective(t *testing.T) {
-	if _, err := ParseHints("$TTL 3600\n."); err == nil {
-		t.Fatalf("expected error for forbidden directive")
-	}
-}
-
-func TestParseHintsMissingGlue(t *testing.T) {
-	_, err := ParseHints(". 3600 IN NS a.root.")
-	if err == nil {
-		t.Fatalf("expected error for missing glue")
-	}
-}
-
-func TestIPVersion(t *testing.T) {
-	if IPVersion(netip.MustParseAddr("192.0.2.1")) != 4 {
-		t.Fatalf("expected IPv4 version")
-	}
-	if IPVersion(netip.MustParseAddr("2001:db8::1")) != 6 {
-		t.Fatalf("expected IPv6 version")
-	}
-}
 
 func TestSerialGT(t *testing.T) {
 	if SerialGT(1, 2) {
@@ -93,21 +53,6 @@ func TestInfoAddsEntry(t *testing.T) {
 	}
 }
 
-func TestNameAndZoneHelpers(t *testing.T) {
-	name := Name("Example.COM.")
-	if name.String() != "Example.COM" {
-		t.Fatalf("unexpected name %q", name.String())
-	}
-
-	z, err := Zone("example")
-	if err != nil {
-		t.Fatalf("zone helper: %v", err)
-	}
-	if z.Name.String() != "example" {
-		t.Fatalf("unexpected zone name %q", z.Name.String())
-	}
-}
-
 func TestShouldRunTest(t *testing.T) {
 	prof := testhelpers.DefaultProfile(t)
 	prof.TestCases = []any{"alpha", "beta"}
@@ -138,23 +83,5 @@ func TestIPVersionOK(t *testing.T) {
 	}
 	if IPVersionOK(ctx, 0) {
 		t.Fatalf("expected unknown version to be disabled")
-	}
-}
-
-func TestTestLevelsReturnsCopy(t *testing.T) {
-	prof := testhelpers.DefaultProfile(t)
-	prof.TestLevels = map[string]map[string]string{
-		"MODULE": {"TAG": "WARNING"},
-	}
-	ctx := profile.WithContext(context.Background(), prof)
-
-	levels := TestLevels(ctx)
-	if levels == nil || levels["MODULE"]["TAG"] != "WARNING" {
-		t.Fatalf("unexpected test levels: %#v", levels)
-	}
-
-	levels["MODULE"]["TAG"] = "INFO"
-	if prof.TestLevels["MODULE"]["TAG"] != "WARNING" {
-		t.Fatalf("expected effective profile to remain unchanged")
 	}
 }

@@ -172,7 +172,7 @@ func TestLookupCymruSelectsMostSpecificPrefix(t *testing.T) {
 	}
 }
 
-func TestGetReturnsNilOnEmpty(t *testing.T) {
+func TestGetWithPrefixReturnsNilOnEmpty(t *testing.T) {
 	ctx, prof, _ := testhelpers.Context(t)
 	prof.ASNDB.Style = "cymru"
 	prof.ASNDB.Sources = map[string][]string{"cymru": {"asnlookup.zonemaster.net"}}
@@ -184,12 +184,12 @@ func TestGetReturnsNilOnEmpty(t *testing.T) {
 	}
 
 	ip := netip.MustParseAddr("192.0.2.1")
-	asns, err := Get(ctx, resolver, ip)
+	result, err := GetWithPrefix(ctx, resolver, ip)
 	if err != nil {
-		t.Fatalf("Get error: %v", err)
+		t.Fatalf("GetWithPrefix error: %v", err)
 	}
-	if asns != nil {
-		t.Fatalf("expected nil ASN list, got %v", asns)
+	if result.ASNs != nil {
+		t.Fatalf("expected nil ASN list, got %v", result.ASNs)
 	}
 }
 

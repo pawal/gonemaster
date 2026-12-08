@@ -8,7 +8,7 @@
     "logSystem(tag, args), logSystemWithLogger(..., tag, args)"
   ],
   "summary": {
-    "file_count": 149,
+    "file_count": 147,
     "log_call_count": 773,
     "unique_tag_count": 558,
     "unique_key_count": 93,
@@ -3374,7 +3374,7 @@
         {
           "tag": "ASN_LOOKUP_SOURCE",
           "file": "engine/asnlookup/asnlookup.go",
-          "line": 146,
+          "line": 134,
           "shape": "unknown"
         }
       ]

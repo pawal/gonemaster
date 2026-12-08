@@ -761,7 +761,7 @@ func TestRunOutputsLocalizedHeaderByLocale(t *testing.T) {
 
 func TestWriteHumanHeaderAlignsDisplayWidthForJapanese(t *testing.T) {
 	var out bytes.Buffer
-	if err := writeHumanHeader(&out, "ja"); err != nil {
+	if err := writeHumanHeaderWithLayout(&out, newHumanLayout("ja")); err != nil {
 		t.Fatalf("write header: %v", err)
 	}
 

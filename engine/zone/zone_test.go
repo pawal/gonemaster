@@ -468,39 +468,6 @@ func TestZoneQueryAuthOrFirstReusesCache(t *testing.T) {
 	}
 }
 
-func TestZoneIsInZone(t *testing.T) {
-	ctx, _, _ := testhelpers.Context(t)
-	ns := nstest.HookedNS(t, ctx, nil, "ns1.example", "192.0.2.30", func(_ context.Context, _ string, _ string, _ string, _ *nameserver.QueryOptions) (packet.Packet, error) {
-		msg := new(dns.Msg)
-		msg.Rcode = dns.RcodeSuccess
-		msg.Authoritative = true
-		soaRR := &dns.SOA{Hdr: dns.Header{Name: "example.", Class: dns.ClassINET}}
-		soaRR.Ns = "ns1.example."
-		soaRR.Mbox = "hostmaster.example."
-		soaRR.Serial = 1
-		soaRR.Refresh = 3600
-		soaRR.Retry = 600
-		soaRR.Expire = 86400
-		soaRR.Minttl = 300
-		msg.Answer = []dns.RR{soaRR}
-		return packet.Packet{Msg: msg}, nil
-	})
-
-	z := Zone{
-		Name:  dnsname.New("example"),
-		ns:    []nameserver.Nameserver{ns},
-		nsSet: true,
-	}
-
-	inZone, err := z.IsInZone(ctx, "www.example")
-	if err != nil {
-		t.Fatalf("is in zone: %v", err)
-	}
-	if !inZone {
-		t.Fatalf("expected name to be in zone")
-	}
-}
-
 // TestZoneApexNSNamesUnionsAcrossServers verifies that ApexNSNames queries
 // every authoritative server and unions the NS RRsets (deduplicated,
 // case-folded, sorted), unlike NSNames which stops at the first answer.

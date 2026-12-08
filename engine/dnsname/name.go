@@ -8,23 +8,6 @@ type Name struct {
 	cached *string
 }
 
-// FromString parses a domain string into a Name, preserving a single trailing dot when present.
-func FromString(domain string) (Name, error) {
-	if domain == "" {
-		empty := ""
-		return Name{labels: []string{}, cached: &empty}, nil
-	}
-
-	labels := splitDomain(domain)
-	cache := domain
-	if strings.HasSuffix(cache, ".") && len(cache) > 1 {
-		cache = strings.TrimSuffix(cache, ".")
-	}
-
-	cached := cache
-	return Name{labels: labels, cached: &cached}, nil
-}
-
 // New builds a Name from a domain string by splitting it into labels.
 func New(domain string) Name {
 	if domain == "" {

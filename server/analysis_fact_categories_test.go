@@ -4,24 +4,11 @@ import (
 	"testing"
 )
 
-func TestBuildFactDistributionsGroupsByCategoryAndCounts(t *testing.T) {
-	v := int64(1)
-	facts := []AnalysisRunDomainFact{
-		// Two domains sign with algo 13.
-		{CohortID: 1, RunID: "r1", DomainID: 10, Category: FactCategoryDNSKEYAlgorithm, Key: "13", ValueNum: &v},
-		{CohortID: 1, RunID: "r2", DomainID: 11, Category: FactCategoryDNSKEYAlgorithm, Key: "13", ValueNum: &v},
-		// One of them also publishes algo 8 (dual-algo).
-		{CohortID: 1, RunID: "r1", DomainID: 10, Category: FactCategoryDNSKEYAlgorithm, Key: "8", ValueNum: &v},
-		// Domain 11 publishes NSEC3, domain 12 is unsigned.
-		{CohortID: 1, RunID: "r2", DomainID: 11, Category: FactCategoryDNSSECPosture, Key: FactKeyNSEC3},
-		{CohortID: 1, RunID: "r3", DomainID: 12, Category: FactCategoryDNSSECPosture, Key: FactKeyUnsigned},
-	}
-	out := buildFactDistributions(facts)
-
-	postureDist, ok := out[FactCategoryDNSSECPosture]
-	if !ok {
-		t.Fatalf("expected %q distribution, got %+v", FactCategoryDNSSECPosture, out)
-	}
+func TestFactDistributionFromCountsLabelsAndOrdersBuckets(t *testing.T) {
+	postureDist := factDistributionFromCounts(FactCategoryDNSSECPosture, map[string]int{
+		FactKeyNSEC3:    1,
+		FactKeyUnsigned: 1,
+	})
 	if postureDist.Label != "DNSSEC posture" {
 		t.Fatalf("unexpected posture label: %q", postureDist.Label)
 	}
@@ -39,10 +26,7 @@ func TestBuildFactDistributionsGroupsByCategoryAndCounts(t *testing.T) {
 		t.Fatalf("expected unsigned tone=warning, got %q", postureDist.Buckets[0].Tone)
 	}
 
-	algoDist, ok := out[FactCategoryDNSKEYAlgorithm]
-	if !ok {
-		t.Fatalf("expected dnskey_algo distribution, got %+v", out)
-	}
+	algoDist := factDistributionFromCounts(FactCategoryDNSKEYAlgorithm, map[string]int{"13": 2, "8": 1})
 	if len(algoDist.Buckets) != 2 {
 		t.Fatalf("expected 2 algo buckets, got %+v", algoDist.Buckets)
 	}
@@ -50,26 +34,16 @@ func TestBuildFactDistributionsGroupsByCategoryAndCounts(t *testing.T) {
 	if algoDist.Buckets[0].Key != "8" || algoDist.Buckets[1].Key != "13" {
 		t.Fatalf("expected numeric ordering, got %+v", algoDist.Buckets)
 	}
-	if algoDist.Buckets[0].Count != 1 {
-		t.Fatalf("algo=8 should count 1 domain, got %d", algoDist.Buckets[0].Count)
-	}
-	if algoDist.Buckets[1].Count != 2 {
-		t.Fatalf("algo=13 should count 2 domains, got %d", algoDist.Buckets[1].Count)
+	if algoDist.Buckets[0].Count != 1 || algoDist.Buckets[1].Count != 2 {
+		t.Fatalf("expected counts 1 and 2, got %+v", algoDist.Buckets)
 	}
 	if algoDist.Buckets[0].Label != "RSASHA256" || algoDist.Buckets[1].Label != "ECDSAP256SHA256" {
 		t.Fatalf("unexpected labels: %+v", algoDist.Buckets)
 	}
 }
 
-func TestBuildFactDistributionsUnknownCategoryGetsSafeDefaults(t *testing.T) {
-	facts := []AnalysisRunDomainFact{
-		{CohortID: 1, RunID: "r1", DomainID: 1, Category: "unregistered", Key: "x"},
-	}
-	out := buildFactDistributions(facts)
-	got, ok := out["unregistered"]
-	if !ok {
-		t.Fatalf("expected unregistered category to pass through, got %+v", out)
-	}
+func TestFactDistributionFromCountsUnknownCategoryGetsSafeDefaults(t *testing.T) {
+	got := factDistributionFromCounts("unregistered", map[string]int{"x": 1})
 	if got.Label != "unregistered" {
 		t.Fatalf("fallback label should be category, got %q", got.Label)
 	}
@@ -78,25 +52,10 @@ func TestBuildFactDistributionsUnknownCategoryGetsSafeDefaults(t *testing.T) {
 	}
 }
 
-func TestBuildFactDistributionsEmpty(t *testing.T) {
-	if out := buildFactDistributions(nil); out != nil {
-		t.Fatalf("empty facts should return nil, got %+v", out)
-	}
-}
-
 func TestGradeDistributionKnownLettersUseSeverityTones(t *testing.T) {
-	facts := []AnalysisRunDomainFact{
-		{CohortID: 1, RunID: "r1", DomainID: 1, Category: FactCategoryGrade, Key: "A+"},
-		{CohortID: 1, RunID: "r2", DomainID: 2, Category: FactCategoryGrade, Key: "A"},
-		{CohortID: 1, RunID: "r3", DomainID: 3, Category: FactCategoryGrade, Key: "B"},
-		{CohortID: 1, RunID: "r4", DomainID: 4, Category: FactCategoryGrade, Key: "C"},
-		{CohortID: 1, RunID: "r5", DomainID: 5, Category: FactCategoryGrade, Key: "D"},
-		{CohortID: 1, RunID: "r6", DomainID: 6, Category: FactCategoryGrade, Key: "F"},
-	}
-	dist, ok := buildFactDistributions(facts)[FactCategoryGrade]
-	if !ok {
-		t.Fatalf("expected grade distribution, got %+v", buildFactDistributions(facts))
-	}
+	dist := factDistributionFromCounts(FactCategoryGrade, map[string]int{
+		"A+": 1, "A": 1, "B": 1, "C": 1, "D": 1, "F": 1,
+	})
 	if len(dist.Buckets) != 6 {
 		t.Fatalf("expected 6 buckets, got %+v", dist.Buckets)
 	}
@@ -119,11 +78,7 @@ func TestGradeDistributionKnownLettersUseSeverityTones(t *testing.T) {
 }
 
 func TestGradeDistributionUnknownLabelFallsBackToNeutral(t *testing.T) {
-	facts := []AnalysisRunDomainFact{
-		{CohortID: 1, RunID: "r1", DomainID: 1, Category: FactCategoryGrade, Key: "Gold"},
-		{CohortID: 1, RunID: "r2", DomainID: 2, Category: FactCategoryGrade, Key: "A"},
-	}
-	dist := buildFactDistributions(facts)[FactCategoryGrade]
+	dist := factDistributionFromCounts(FactCategoryGrade, map[string]int{"Gold": 1, "A": 1})
 	byKey := map[string]PublicAnalysisFactBucket{}
 	for _, b := range dist.Buckets {
 		byKey[b.Key] = b

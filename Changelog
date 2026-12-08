@@ -2,6 +2,12 @@
 
 All notable changes to all gonemaster components will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- docs: the OpenAPI `DomainList` schema no longer lists `next_cursor` and `prev_cursor`, which the server never set
+
 ## [v1.7.33] - 2026-12-06
 
 ### Added

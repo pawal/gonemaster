@@ -981,12 +981,10 @@ type JobList struct {
 
 // DomainList represents paginated domain results.
 type DomainList struct {
-	Items      []Domain `json:"items"`
-	Total      int      `json:"total"`
-	Limit      int      `json:"limit,omitempty"`
-	Offset     int      `json:"offset,omitempty"`
-	NextCursor string   `json:"next_cursor,omitempty"`
-	PrevCursor string   `json:"prev_cursor,omitempty"`
+	Items  []Domain `json:"items"`
+	Total  int      `json:"total"`
+	Limit  int      `json:"limit,omitempty"`
+	Offset int      `json:"offset,omitempty"`
 }
 
 // RunList represents paginated run results.

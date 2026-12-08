@@ -138,8 +138,3 @@ func reverseCopy(input []string) []string {
 func (n Name) StringLower() string {
 	return strings.ToLower(n.String())
 }
-
-// StringUpper returns String() uppercased.
-func (n Name) StringUpper() string {
-	return strings.ToUpper(n.String())
-}

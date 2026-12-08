@@ -65,18 +65,6 @@ var errTryNext = errors.New("asn lookup: try next source")
 var errNonGlobalSource = errors.New("asn lookup: whois source is not globally reachable")
 var cymruSplit = regexp.MustCompile(`\s+\|\s*`)
 
-// Get returns the list of ASNs for an IP address.
-func Get(ctx context.Context, resolver Resolver, ip netip.Addr) ([]int, error) {
-	result, err := GetWithPrefix(ctx, resolver, ip)
-	if err != nil {
-		return nil, err
-	}
-	if result.ASNs == nil {
-		return nil, nil
-	}
-	return result.ASNs, nil
-}
-
 // GetWithPrefix returns ASN list, prefix, raw response, and status code.
 // If an ASN cache is present in ctx, cached results are returned on hit and
 // new results are stored on miss.

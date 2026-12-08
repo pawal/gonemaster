@@ -561,29 +561,6 @@ func (z *Zone) QueryPersistent(ctx context.Context, name string, qtype string, o
 	return packet.Packet{}, nil
 }
 
-// IsInZone reports whether a name is in this zone.
-func (z *Zone) IsInZone(ctx context.Context, name string) (bool, error) {
-	target := dnsname.New(name)
-	if len(z.Name.Labels()) != z.Name.Common(target) {
-		return false, nil
-	}
-
-	resp, err := z.QueryAuth(ctx, target.String(), "SOA", nil)
-	if err != nil || resp.Msg == nil {
-		return false, err
-	}
-	if resp.IsRedirect() {
-		return false, nil
-	}
-
-	records := resp.GetRecords("SOA")
-	if len(records) == 0 {
-		return false, nil
-	}
-	owner := dnsname.New(records[0].Header().Name)
-	return strings.EqualFold(owner.String(), z.Name.String()), nil
-}
-
 func ipDisabled(prof *profile.Profile, addr netip.Addr) bool {
 	if prof == nil {
 		return false

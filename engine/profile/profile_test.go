@@ -154,3 +154,27 @@ func TestResetEffective(t *testing.T) {
 		t.Fatalf("expected ResetEffective to restore defaults")
 	}
 }
+
+func TestGetTestLevelsReturnsCopy(t *testing.T) {
+	p, err := Default()
+	if err != nil {
+		t.Fatalf("default profile: %v", err)
+	}
+	p.TestLevels = map[string]map[string]string{
+		"MODULE": {"TAG": "WARNING"},
+	}
+
+	value, err := p.Get("test_levels")
+	if err != nil {
+		t.Fatalf("get test_levels: %v", err)
+	}
+	levels, ok := value.(map[string]map[string]string)
+	if !ok || levels["MODULE"]["TAG"] != "WARNING" {
+		t.Fatalf("unexpected test levels: %#v", value)
+	}
+
+	levels["MODULE"]["TAG"] = "INFO"
+	if p.TestLevels["MODULE"]["TAG"] != "WARNING" {
+		t.Fatalf("expected the profile to remain unchanged")
+	}
+}

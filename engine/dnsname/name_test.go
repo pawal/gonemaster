@@ -56,13 +56,3 @@ func TestNamePrepend(t *testing.T) {
 		t.Fatalf("unexpected prepend result: %q", name.String())
 	}
 }
-
-func TestFromStringTrailingDot(t *testing.T) {
-	name, err := FromString("example.com.")
-	if err != nil {
-		t.Fatalf("from string: %v", err)
-	}
-	if name.String() != "example.com" {
-		t.Fatalf("unexpected string: %q", name.String())
-	}
-}

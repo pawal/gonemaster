@@ -6,10 +6,8 @@ import (
 	"sync"
 
 	"codeberg.org/pawal/gonemaster/engine/constants"
-	"codeberg.org/pawal/gonemaster/engine/dnsname"
 	"codeberg.org/pawal/gonemaster/engine/logger"
 	"codeberg.org/pawal/gonemaster/engine/profile"
-	"codeberg.org/pawal/gonemaster/engine/zone"
 )
 
 var (
@@ -49,20 +47,6 @@ func Info(ctx context.Context, tag string, args map[string]any) (*logger.Entry, 
 	return LoggerFromContext(ctx).Add(tag, args, "", "")
 }
 
-// Name creates a DNSName object for the given domain.
-func Name(domain string) dnsname.Name {
-	return dnsname.New(domain)
-}
-
-// Zone creates a Zone object for the given domain name.
-func Zone(name string) (*zone.Zone, error) {
-	z, err := zone.New(name)
-	if err != nil {
-		return nil, err
-	}
-	return &z, nil
-}
-
 // ShouldRunTest reports whether a test case is enabled in the effective profile.
 func ShouldRunTest(ctx context.Context, testName string) bool {
 	if testName == "" {
@@ -98,17 +82,4 @@ func IPVersionOK(ctx context.Context, version int) bool {
 	default:
 		return false
 	}
-}
-
-// TestLevels returns the configured test levels from the effective profile.
-func TestLevels(ctx context.Context) map[string]map[string]string {
-	value, err := profile.FromContext(ctx).Get("test_levels")
-	if err != nil || value == nil {
-		return nil
-	}
-	levels, ok := value.(map[string]map[string]string)
-	if !ok {
-		return nil
-	}
-	return levels
 }

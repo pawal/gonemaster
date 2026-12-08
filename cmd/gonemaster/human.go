@@ -244,10 +244,6 @@ func rawEntryString(entry engine.LogEntry) string {
 	return raw
 }
 
-func writeHumanHeader(out io.Writer, locale string) error {
-	return writeHumanHeaderWithLayout(out, newHumanLayout(locale))
-}
-
 func newHumanLayout(locale string) humanLayout {
 	seconds := translatedHeaderLabel(locale, "CLI_HEADER_SECONDS", "Seconds")
 	level := translatedHeaderLabel(locale, "CLI_HEADER_LEVEL", "Level")

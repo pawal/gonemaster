@@ -127,25 +127,6 @@ func ServersFromValues(values []string) map[string]any {
 	return Servers(servers)
 }
 
-// SetQueryIdentity writes canonical query identity fields into args.
-func SetQueryIdentity(args map[string]any, name string, qtype string, qclass string) {
-	if args == nil {
-		return
-	}
-	name = normalizeName(name)
-	qtype = strings.ToUpper(strings.TrimSpace(qtype))
-	qclass = strings.ToUpper(strings.TrimSpace(qclass))
-	if name != "" {
-		args["query_name"] = name
-	}
-	if qtype != "" {
-		args["query_type"] = qtype
-	}
-	if qclass != "" {
-		args["query_class"] = qclass
-	}
-}
-
 // EnsureQueryIdentity adds canonical query identity keys when legacy query keys
 // are present. Legacy keys are left intact to keep template compatibility
 // during migration.
@@ -203,27 +184,6 @@ func EndpointName(value string) string {
 		return trimmed
 	}
 	return normalizeName(namePart)
-}
-
-// UniqueSortedEndpointNames normalizes mixed endpoint identity strings to
-// nameserver names when possible, then deduplicates and sorts.
-func UniqueSortedEndpointNames(values []string) []string {
-	if len(values) == 0 {
-		return nil
-	}
-
-	seen := map[string]bool{}
-	out := make([]string, 0, len(values))
-	for _, value := range values {
-		name := EndpointName(value)
-		if name == "" || seen[name] {
-			continue
-		}
-		seen[name] = true
-		out = append(out, name)
-	}
-	sort.Strings(out)
-	return out
 }
 
 func serverFromValue(value string) (Server, bool) {

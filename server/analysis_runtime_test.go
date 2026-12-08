@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -16,6 +17,7 @@ type spyAnalysisController struct {
 	rebuildCalls   chan int64
 	clearCalls     chan int64
 	reconcileCalls chan struct{}
+	captureErr     error
 }
 
 func newSpyAnalysisController() *spyAnalysisController {
@@ -71,7 +73,27 @@ func (s *spyAnalysisController) ReconcileCohortChange(_ context.Context, _, _ An
 }
 
 func (s *spyAnalysisController) CaptureCompletedSnapshots(_ context.Context) error {
-	return nil
+	return s.captureErr
+}
+
+func TestSnapshotCaptureLoopLogsFailure(t *testing.T) {
+	spy := newSpyAnalysisController()
+	spy.captureErr = errors.New("capture failed")
+	logger, records := newChanLogger(4)
+
+	startSnapshotCaptureLoop(t.Context(), spy, logger)
+
+	// The first pass runs at once, before the 30-second ticker.
+	rec := <-records
+	if rec.Level != slog.LevelWarn || rec.Message != "analysis snapshot capture failed" {
+		t.Fatalf("record = %v %q, want WARN %q", rec.Level, rec.Message, "analysis snapshot capture failed")
+	}
+	if rec.Attrs["phase"] != "initial" {
+		t.Fatalf("phase = %v, want initial", rec.Attrs["phase"])
+	}
+	if err, ok := rec.Attrs["err"].(error); !ok || err.Error() != "capture failed" {
+		t.Fatalf("err = %v, want capture failed", rec.Attrs["err"])
+	}
 }
 
 func TestServerStartTriggersAnalysisRepair(t *testing.T) {

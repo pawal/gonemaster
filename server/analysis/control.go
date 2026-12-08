@@ -957,60 +957,6 @@ func (c *Controller) consumePromoteDefaultIntent(snap serverpkg.AnalysisCohortSn
 	return nil
 }
 
-// snapshotCaptureInterval is how often the polling goroutine wakes up.
-// Every 30 seconds is plenty for operator-scale cohorts; the loop is a
-// pure read of the pending snapshot list plus one COUNT(*) per pending
-// row, so it is cheap even on larger installations.
-const snapshotCaptureInterval = 30 * time.Second
-
-// StartSnapshotCaptureLoop launches a background goroutine that calls
-// CaptureCompletedSnapshots on a fixed interval until ctx is done. Safe
-// to call once at server startup; the returned channel is closed when
-// the loop exits so tests can wait for a clean shutdown.
-func (c *Controller) StartSnapshotCaptureLoop(ctx context.Context) <-chan struct{} {
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		ticker := time.NewTicker(snapshotCaptureInterval)
-		defer ticker.Stop()
-		// Tick once immediately so a server restart promotes batches that
-		// finished while the process was down, without waiting a full
-		// interval.
-		if err := c.CaptureCompletedSnapshots(ctx); err != nil && ctx.Err() == nil {
-			logSnapshotCaptureError(err)
-		}
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-ticker.C:
-				if err := c.CaptureCompletedSnapshots(ctx); err != nil && ctx.Err() == nil {
-					logSnapshotCaptureError(err)
-				}
-			}
-		}
-	}()
-	return done
-}
-
-// logSnapshotCaptureError keeps the capture loop's error-reporting behind
-// a single hook so tests can substitute without pulling in the log pkg.
-var logSnapshotCaptureError = func(err error) {
-	// Default implementation intentionally no-op; production callers
-	// install a logging variant via ReplaceSnapshotCaptureErrorLogger.
-}
-
-// ReplaceSnapshotCaptureErrorLogger installs a custom error sink for the
-// capture loop. The server startup wiring uses this to forward errors to
-// the server's structured logger; tests can use it to assert on failures.
-func ReplaceSnapshotCaptureErrorLogger(fn func(err error)) {
-	if fn == nil {
-		logSnapshotCaptureError = func(error) {}
-		return
-	}
-	logSnapshotCaptureError = fn
-}
-
 // ReconcileCohortChange applies the materialization side effect for one cohort
 // catalog transition.
 func (c *Controller) ReconcileCohortChange(ctx context.Context, before, after serverpkg.AnalysisCohort) error {

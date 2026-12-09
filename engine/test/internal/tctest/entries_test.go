@@ -2,10 +2,12 @@ package tctest
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	"codeberg.org/pawal/gonemaster/engine/logger"
 	"codeberg.org/pawal/gonemaster/engine/profile"
+	"codeberg.org/pawal/gonemaster/internal/tagcover"
 	"codeberg.org/pawal/gonemaster/internal/tbtest"
 )
 
@@ -154,5 +156,54 @@ func TestRequireLimit(t *testing.T) {
 	}
 	for want, fn := range cases {
 		t.Run(want, func(t *testing.T) { tbtest.MustFail(t, want, fn) })
+	}
+}
+
+func TestRequireHelpersRecordMatchedEntries(t *testing.T) {
+	zone := func(tag string) *logger.Entry {
+		return &logger.Entry{Tag: tag, Module: "Zone", Testcase: "ZONE01", Args: map[string]any{"ns": "ns1.example"}}
+	}
+	b := zone("B")
+	limit := &logger.Entry{Tag: "LIMIT_REACHED", Module: logger.ModuleName, Testcase: "DNSSEC08",
+		Args: map[string]any{"bound": "keys_per_tag", "limit": 4, "count": 6}}
+	entries := []*logger.Entry{zone("A"), b, zone("B"), limit}
+
+	for _, tc := range []struct {
+		name string
+		call func(t *testing.T)
+		want []string
+	}{
+		{"RequireTag", func(t *testing.T) { RequireTag(t, entries, "B") }, []string{"zone/zone01/B"}},
+		{"RequireTags", func(t *testing.T) { RequireTags(t, entries, "A", "B") }, []string{"zone/zone01/A", "zone/zone01/B"}},
+		{"RequireCount", func(t *testing.T) { RequireCount(t, entries, "B", 2) }, []string{"zone/zone01/B"}},
+		{"RequireCount zero", func(t *testing.T) { RequireCount(t, entries, "C", 0) }, nil},
+		{"RequireNoTag", func(t *testing.T) { RequireNoTag(t, entries, "C") }, nil},
+		{"RequireLimit", func(t *testing.T) { RequireLimit(t, entries, "DNSSEC08", "keys_per_tag", 4, 6) }, []string{"system/dnssec08/LIMIT_REACHED"}},
+		{"RequireArg", func(t *testing.T) { RequireArg(t, b, "ns", "ns1.example") }, []string{"zone/zone01/B"}},
+		{"RequireArgShape", func(t *testing.T) { RequireArgShape(t, b, ArgShape{NS: "ns1.example"}) }, []string{"zone/zone01/B"}},
+		{"failed RequireTags", func(t *testing.T) {
+			tbtest.MustFail(t, "expected MISSING", func(tb *tbtest.TB) { RequireTags(tb, entries, "A", "MISSING") })
+		}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			t.Setenv(tagcover.Env, dir)
+			tc.call(t)
+
+			records, err := tagcover.Read(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, r := range records {
+				if r.Test != t.Name() {
+					t.Fatalf("record test = %q, want %q", r.Test, t.Name())
+				}
+				got = append(got, r.Module+"/"+r.Testcase+"/"+r.Tag)
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Fatalf("recorded %v, want %v", got, tc.want)
+			}
+		})
 	}
 }

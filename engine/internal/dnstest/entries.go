@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"codeberg.org/pawal/gonemaster/engine/logger"
+	"codeberg.org/pawal/gonemaster/internal/tagcover"
 )
 
 // HasTag reports whether any entry carries the tag.
@@ -62,6 +63,7 @@ func RequireEntryByTag(t testing.TB, entries []*logger.Entry, tag string) *logge
 	if entry == nil {
 		t.Fatalf("expected a %s entry, got tags %v", tag, Tags(entries))
 	}
+	tagcover.Mark(t, entry)
 	return entry
 }
 
@@ -72,13 +74,15 @@ func RequireStringArg(t testing.TB, entry *logger.Entry, key string) string {
 	if !ok {
 		t.Fatalf("expected string arg %s on %s, got %#v", key, entry.Tag, entry.Args[key])
 	}
+	tagcover.Mark(t, entry)
 	return value
 }
 
 // AssertOnlyTag fails unless want fired and none of mustNot did.
 func AssertOnlyTag(t testing.TB, entries []*logger.Entry, want string, mustNot []string) {
 	t.Helper()
-	if !HasTag(entries, want) {
+	entry := EntryByTag(entries, want)
+	if entry == nil {
 		t.Fatalf("expected %s to fire, got tags %v", want, Tags(entries))
 	}
 	for _, tag := range mustNot {
@@ -86,4 +90,5 @@ func AssertOnlyTag(t testing.TB, entries []*logger.Entry, want string, mustNot [
 			t.Fatalf("expected %s not to fire alongside %s, got tags %v", tag, want, Tags(entries))
 		}
 	}
+	tagcover.Mark(t, entry)
 }

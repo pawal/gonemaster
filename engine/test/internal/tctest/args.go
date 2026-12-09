@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"codeberg.org/pawal/gonemaster/engine/logger"
+	"codeberg.org/pawal/gonemaster/internal/tagcover"
 )
 
 // ArgShape describes the expected split ns/address args of one entry.
@@ -172,6 +173,7 @@ func RequireArgShape(t TB, entry *logger.Entry, want ArgShape) {
 			t.Fatalf("expected address=%s, got %#v", want.Address, entry.Args["address"])
 		}
 	}
+	tagcover.Mark(t, entry)
 }
 
 // RequireArg asserts the entry carries key as the string want.
@@ -187,6 +189,7 @@ func RequireArg(t TB, entry *logger.Entry, key string, want string) {
 	if got != want {
 		t.Fatalf("%s = %q, want %q", key, got, want)
 	}
+	tagcover.Mark(t, entry)
 }
 
 func requireServers(t TB, args map[string]any, key string) []map[string]any {

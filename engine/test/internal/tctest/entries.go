@@ -6,6 +6,7 @@ import (
 
 	"codeberg.org/pawal/gonemaster/engine/internal/dnstest"
 	"codeberg.org/pawal/gonemaster/engine/logger"
+	"codeberg.org/pawal/gonemaster/internal/tagcover"
 )
 
 // TB is the subset of testing.TB the assertion helpers use.
@@ -14,6 +15,7 @@ type TB interface {
 	Cleanup(func())
 	Context() context.Context
 	Fatalf(format string, args ...any)
+	Name() string
 }
 
 // Has reports whether any entry carries the tag.
@@ -74,17 +76,22 @@ func RequireTag(t TB, entries []*logger.Entry, tag string) *logger.Entry {
 	if entry == nil {
 		t.Fatalf("expected %s, got %v", tag, Tags(entries))
 	}
+	tagcover.Mark(t, entry)
 	return entry
 }
 
 // RequireTags fails the test unless every tag was emitted.
 func RequireTags(t TB, entries []*logger.Entry, tags ...string) {
 	t.Helper()
+	found := make([]*logger.Entry, 0, len(tags))
 	for _, tag := range tags {
-		if !Has(entries, tag) {
+		entry := First(entries, tag)
+		if entry == nil {
 			t.Fatalf("expected %s, got %v", tag, Tags(entries))
 		}
+		found = append(found, entry)
 	}
+	tagcover.Mark(t, found...)
 }
 
 // RequireNoTag fails the test if any of the tags was emitted.
@@ -102,6 +109,9 @@ func RequireCount(t TB, entries []*logger.Entry, tag string, want int) {
 	t.Helper()
 	if got := Count(entries, tag); got != want {
 		t.Fatalf("expected %d %s entries, got %d (%v)", want, tag, got, Tags(entries))
+	}
+	if want > 0 {
+		tagcover.Mark(t, First(entries, tag))
 	}
 }
 
@@ -121,6 +131,7 @@ func RequireLimit(t TB, entries []*logger.Entry, testcase string, bound string, 
 	if entry.Module != logger.ModuleName || entry.Testcase != testcase || entry.Args["limit"] != limit || entry.Args["count"] != count {
 		t.Fatalf("LIMIT_REACHED = %s/%s %v, want %s/%s limit %d count %d", entry.Module, entry.Testcase, entry.Args, logger.ModuleName, testcase, limit, count)
 	}
+	tagcover.Mark(t, entry)
 }
 
 // Normalize renders entries as "module:testcase:tag args" strings for comparison.

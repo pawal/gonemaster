@@ -4,6 +4,10 @@ All notable changes to all gonemaster components will be documented in this file
 
 ## [Unreleased]
 
+### Added
+
+- build: `make tag-coverage` prints the share of emittable tags that engine tests assert
+
 ### Fixed
 
 - docs: the OpenAPI `DomainList` schema no longer lists `next_cursor` and `prev_cursor`, which the server never set

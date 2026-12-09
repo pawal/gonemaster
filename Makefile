@@ -24,7 +24,7 @@ CMD ?= all
 	build-gonemaster build-gonemaster-badkeys-embed build-gonemaster-server build-gonemaster-server-noui \
 	build-gonemaster-server-badkeys-embed build-gonemaster-server-noui-badkeys-embed build-gonemaster-client \
 	build-gonemaster-nagios build-gonemaster-mcp install-gonemaster install-gonemaster-badkeys-embed install-gonemaster-server install-gonemaster-client \
-	install-gonemaster-nagios install-gonemaster-mcp ui-check test-go test-integration vet fmt-check race race-ci fuzz \
+	install-gonemaster-nagios install-gonemaster-mcp ui-check test-go test-integration vet fmt-check race race-ci fuzz tag-coverage \
 	spec-export-implemented spec-export-tags spec-export spec-validate spec-validate-scan spec-check \
 	spec-export-testcase-descriptions spec-check-testcase-descriptions spec-check-possible-tags \
 	spec-generate-tags spec-check-tags spec-export-log-args spec-check-coherency spec-check-log-args spec-check-i18n-placeholders \
@@ -42,6 +42,7 @@ help:
 	@echo "  vet              Run go vet"
 	@echo "  race             Run Go tests with -race"
 	@echo "  fuzz             Run each fuzz target for FUZZTIME (default 60s)"
+	@echo "  tag-coverage     Count the emittable tags that engine tests assert"
 	@echo "  install          Install all commands (override CMD=gonemaster-server)"
 	@echo "  ui-check              Verify the node and npm versions"
 	@echo "  ui-install            Install admin UI dependencies"
@@ -315,6 +316,15 @@ fuzz:
 	$(GO) test -run '^$$' -fuzz '^FuzzRecursorResponses$$' -fuzztime $(FUZZTIME) ./engine/recursor/
 	$(GO) test -run '^$$' -fuzz '^FuzzRRSIGVerify$$' -fuzztime $(FUZZTIME) ./engine/dnssecutil/
 	$(GO) test -run '^$$' -fuzz '^FuzzDNSSECProof$$' -fuzztime $(FUZZTIME) ./engine/test/dnssec/
+
+# Engine tests record the tags they assert in .tag-coverage; -count=1 because a cached result records nothing.
+tag-coverage:
+	@mkdir -p .tag-coverage
+	@rm -f .tag-coverage/*.jsonl .tag-coverage/test.log
+	@if ! GONEMASTER_TAG_COVERAGE_DIR="$(CURDIR)/.tag-coverage" $(GO) test -count=1 ./engine/... > .tag-coverage/test.log 2>&1; then \
+		cat .tag-coverage/test.log; exit 1; \
+	fi
+	@GOOS= GOARCH= $(GO) run ./tools/specifications/tag-coverage -dir .tag-coverage $(TAG_COVERAGE_FLAGS)
 
 spec-export-implemented:
 	GOOS= GOARCH= $(GO) run ./tools/specifications/export-implemented > docs/specifications/implemented-testcases.json

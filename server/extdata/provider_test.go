@@ -90,6 +90,14 @@ func fetchedAt(p *Provider, key string) time.Time {
 	return elem.Value.(*cacheEntry).item.FetchedAt
 }
 
+// fetching reports whether a fetch for key is queued or running.
+func fetching(p *Provider, key string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	_, busy := p.inflight[key]
+	return busy
+}
+
 // fixtureServer serves the dataset and RDAP fixtures, counting hits per path.
 func fixtureServer(t *testing.T) (*httptest.Server, func(string) int) {
 	t.Helper()
@@ -193,7 +201,7 @@ func TestLookupStaleServesAndRefreshes(t *testing.T) {
 	p.Lookup(key)
 	waitFor(t, "the first load", func() bool {
 		_, state := p.Lookup(key)
-		return state == StateFresh
+		return state == StateFresh && !fetching(p, key)
 	})
 
 	clock.Advance(2 * time.Hour)
@@ -231,6 +239,7 @@ func TestLookupNegativeTTL(t *testing.T) {
 		_, state := p.Lookup(key)
 		return state == StateUnavailable
 	})
+	waitFor(t, "the failed fetch to finish", func() bool { return !fetching(p, key) })
 	// Inside the negative TTL nothing is retried.
 	for range 5 {
 		p.Lookup(key)
@@ -276,7 +285,7 @@ func TestStaleRefreshBacksOffAfterAFailure(t *testing.T) {
 
 	key := datasetKey(datasetIANATLDs)
 	p.Lookup(key)
-	waitFor(t, "the first load", func() bool { return !fetchedAt(p, key).IsZero() })
+	waitFor(t, "the first load", func() bool { return !fetchedAt(p, key).IsZero() && !fetching(p, key) })
 
 	clock.Advance(2 * time.Hour)
 	p.Lookup(key)
@@ -289,7 +298,7 @@ func TestStaleRefreshBacksOffAfterAFailure(t *testing.T) {
 			t.Fatalf("state/value = %q/%v, want the cached value served as stale", state, item.Value)
 		}
 	}
-	waitFor(t, "the queue to drain", func() bool { return p.Status().QueueDepth == 0 })
+	waitFor(t, "the failing refresh to finish", func() bool { return !fetching(p, key) })
 	if got := attempts.Load(); got != 2 {
 		t.Fatalf("attempts = %d, want 2 inside the negative TTL", got)
 	}
@@ -308,19 +317,19 @@ func TestTokenBucketDropsFetchesPastTheLimit(t *testing.T) {
 	waitFor(t, "the first dataset", func() bool { return hits("/tlds") == 1 })
 
 	// The bucket is empty, so the second dataset is dropped rather than fetched.
-	waitFor(t, "the queue to drain", func() bool {
-		p.Lookup(datasetKey(datasetRDAPBootstrap))
-		return p.Status().QueueDepth == 0
-	})
+	key := datasetKey(datasetRDAPBootstrap)
+	p.Lookup(key)
+	waitFor(t, "the dropped fetch", func() bool { return !fetching(p, key) })
 	if got := hits("/bootstrap"); got != 0 {
 		t.Fatalf("bootstrap fetches = %d, want 0 while the bucket is empty", got)
 	}
-	if _, state := p.Lookup(datasetKey(datasetRDAPBootstrap)); state != StatePending {
+	if _, state := p.Lookup(key); state != StatePending {
 		t.Fatalf("state = %q, want pending: a dropped fetch leaves no entry", state)
 	}
+	waitFor(t, "the second dropped fetch", func() bool { return !fetching(p, key) })
 
 	clock.Advance(time.Minute)
-	p.Lookup(datasetKey(datasetRDAPBootstrap))
+	p.Lookup(key)
 	waitFor(t, "the refilled bucket to allow the fetch", func() bool { return hits("/bootstrap") == 1 })
 }
 

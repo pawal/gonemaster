@@ -153,7 +153,7 @@ func TestDatasetRefreshUses304(t *testing.T) {
 
 	key := datasetKey(datasetIANATLDs)
 	p.Lookup(key)
-	waitFor(t, "the first load", func() bool { return !fetchedAt(p, key).IsZero() })
+	waitFor(t, "the first load", func() bool { return !fetchedAt(p, key).IsZero() && !fetching(p, key) })
 
 	clock.Advance(2 * time.Hour)
 	p.Lookup(key)

@@ -1,6 +1,8 @@
 package badkeys
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
 	"math/big"
 )
@@ -64,6 +66,21 @@ func ParseDNSKEY(algo uint8, keyData []byte) (*ParsedKey, error) {
 	}
 }
 
+// maxRSAOctets bounds the RSA exponent and modulus: 4096 bits, no leading zero octet (RFC 3110 §2).
+const maxRSAOctets = 512
+
+// errExponentNotBelowModulus marks an RSA key past the bound whose exponent is at least its modulus.
+var errExponentNotBelowModulus = errors.New("RSA exponent is not below the modulus")
+
+// atLeast reports whether the big-endian integer a is at least b.
+func atLeast(a, b []byte) bool {
+	a, b = bytes.TrimLeft(a, "\x00"), bytes.TrimLeft(b, "\x00")
+	if len(a) != len(b) {
+		return len(a) > len(b)
+	}
+	return bytes.Compare(a, b) >= 0
+}
+
 // parseRSA parses RSA DNSKEY wire format per RFC 3110 §2.
 //
 // Format:
@@ -89,6 +106,16 @@ func parseRSA(key []byte) (*ParsedKey, error) {
 
 	if len(key) < eoffset+elen {
 		return nil, fmt.Errorf("RSA key truncated: need %d bytes for exponent, have %d", elen, len(key)-eoffset)
+	}
+	nlen := len(key) - eoffset - elen
+	if nlen > maxRSAOctets {
+		return nil, fmt.Errorf("RSA modulus of %d octets exceeds %d", nlen, maxRSAOctets)
+	}
+	if elen > maxRSAOctets {
+		if atLeast(key[eoffset:eoffset+elen], key[eoffset+elen:]) {
+			return nil, fmt.Errorf("RSA exponent of %d octets exceeds %d: %w", elen, maxRSAOctets, errExponentNotBelowModulus)
+		}
+		return nil, fmt.Errorf("RSA exponent of %d octets exceeds %d", elen, maxRSAOctets)
 	}
 
 	e := new(big.Int).SetBytes(key[eoffset : eoffset+elen])

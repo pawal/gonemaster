@@ -44,7 +44,7 @@ Status: Final
        - **roca**: ROCA fingerprint check (CVE-2017-15361, Infineon TPM vulnerability).
        - **rsainvalid**: check e < 3 or e >= N.
        - **smallfactors**: GCD of N with product of all primes <= 65537.
-       - **smalld**: Wiener's continued fractions attack for small private exponent d.
+       - **smalld**: Wiener's continued fractions attack for small private exponent d. A convergent k/dg of e/N matches when, with phi = floor(e*dg/k) and x = N - phi + 1, x is even, (x/2)^2 - N is a perfect square, and g = e*dg - phi*k is not zero.
      - If `blocklist_available`, run the blocklist check for all key types:
        - Compute BKHASH120: SHA-256 of the key-type-specific numeric value (N for RSA, X for ECDSA, Y for DSA, raw-to-int for Ed25519/Ed448), truncated to 15 bytes.
        - Binary search in `blocklist.dat`.

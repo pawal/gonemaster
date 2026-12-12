@@ -192,7 +192,7 @@ emit TEST_CASE_END
 | --- | --- | --- |
 | `DS19_BADKEY_BLOCKLIST` | `ERROR` | Default from `share/profile.json` (`test_levels.DNSSEC`). |
 | `DS19_BADKEY_FERMAT` | `ERROR` | Default from `share/profile.json` (`test_levels.DNSSEC`). |
-| `DS19_BADKEY_PATTERN` | `ERROR` | Default from `share/profile.json` (`test_levels.DNSSEC`). |
+| `DS19_BADKEY_PATTERN` | `INFO` | Default from `share/profile.json` (`test_levels.DNSSEC`). |
 | `DS19_BADKEY_ROCA` | `ERROR` | Default from `share/profile.json` (`test_levels.DNSSEC`). |
 | `DS19_BADKEY_RSA_INVALID` | `ERROR` | Default from `share/profile.json` (`test_levels.DNSSEC`). |
 | `DS19_BADKEY_SMALL_FACTORS` | `ERROR` | Default from `share/profile.json` (`test_levels.DNSSEC`). |
@@ -230,6 +230,7 @@ emit TEST_CASE_END
 - The testcase is skipped entirely if DNSSEC07 reports `DS07_NOT_SIGNED`, avoiding redundant DNSKEY queries for unsigned zones.
 - A single DNSKEY may trigger multiple `DS19_BADKEY_*` tags if it fails more than one check (e.g., both `DS19_BADKEY_BLOCKLIST` and `DS19_BADKEY_FERMAT`).
 - An RSA DNSKEY whose exponent or modulus is longer than 512 octets is skipped like any unparseable key: it yields neither a `DS19_BADKEY_*` tag nor `DS19_KEY_OK`. The one exception is a modulus of at most 512 octets with a longer exponent that is not less than the modulus: that key yields `DS19_BADKEY_RSA_INVALID` and no other tag.
+- A key whose only finding is `pattern` yields `DS19_BADKEY_PATTERN` at INFO and no `DS19_KEY_OK`.
 - A DNSKEY record past the first 16 of an answer is not checked for that nameserver, so that nameserver is not listed in the `servers` of the key's tags.
 
 ## Evidence In Gonemaster

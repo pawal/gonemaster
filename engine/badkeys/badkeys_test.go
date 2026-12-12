@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"math/big"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -200,6 +202,57 @@ func TestParseDNSKEYErrors(t *testing.T) {
 	}
 	if _, err := ParseDNSKEY(3, make([]byte, 212)); err == nil {
 		t.Fatal("expected DSA length error")
+	}
+}
+
+// rsaWire builds RSA DNSKEY key material with a three-octet exponent length (RFC 3110 section 2).
+func rsaWire(e, n []byte) []byte {
+	key := []byte{0, byte(len(e) >> 8), byte(len(e))}
+	return append(append(key, e...), n...)
+}
+
+func TestParseDNSKEYRSAOctetBound(t *testing.T) {
+	ff := func(n int) []byte { return bytes.Repeat([]byte{0xff}, n) }
+	tests := []struct {
+		name        string
+		e, n        []byte
+		wantErr     string
+		notBelowMod bool
+	}{
+		{name: "exponent and modulus of 512 octets", e: ff(512), n: ff(512)},
+		{name: "modulus of 513 octets", e: ff(3), n: ff(513), wantErr: "RSA modulus of 513 octets exceeds 512"},
+		{name: "exponent of 513 octets below the modulus", e: append([]byte{0}, bytes.Repeat([]byte{1}, 512)...), n: ff(512), wantErr: "RSA exponent of 513 octets exceeds 512"},
+		{name: "exponent of 513 octets over the modulus", e: ff(513), n: ff(256), wantErr: "RSA exponent of 513 octets exceeds 512: RSA exponent is not below the modulus", notBelowMod: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			parsed, err := ParseDNSKEY(8, rsaWire(tt.e, tt.n))
+			if tt.wantErr != "" {
+				if err == nil || err.Error() != tt.wantErr {
+					t.Fatalf("err = %v, want %q", err, tt.wantErr)
+				}
+				if got := errors.Is(err, errExponentNotBelowModulus); got != tt.notBelowMod {
+					t.Fatalf("errors.Is(err, errExponentNotBelowModulus) = %v, want %v", got, tt.notBelowMod)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("parse: %v", err)
+			}
+			if parsed.E.BitLen() != 4096 || parsed.N.BitLen() != 4096 {
+				t.Fatalf("exponent and modulus bits = %d, %d, want 4096, 4096", parsed.E.BitLen(), parsed.N.BitLen())
+			}
+		})
+	}
+}
+
+func TestCheckDNSKEYExponentOverBoundAndModulus(t *testing.T) {
+	findings, err := CheckDNSKEY(8, rsaWire(bytes.Repeat([]byte{0xff}, 513), bytes.Repeat([]byte{0xff}, 256)), nil)
+	if err != nil {
+		t.Fatalf("check: %v", err)
+	}
+	if want := []Finding{{Check: "rsainvalid"}}; !slices.Equal(findings, want) {
+		t.Fatalf("findings = %v, want %v", findings, want)
 	}
 }
 

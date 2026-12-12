@@ -18,6 +18,11 @@ All notable changes to all gonemaster components will be documented in this file
 - docs: the OpenAPI `DomainList` schema no longer lists `next_cursor` and `prev_cursor`, which the server never set
 - nameserver03: a zone transfer of two or more messages no longer leaks a goroutine and a TCP connection
 
+### Security
+
+- dnssec19: an RSA DNSKEY whose exponent or modulus exceeds 4096 bits is not checked; an exponent at or above the modulus is still reported
+- dnssec19: at most 16 DNSKEY records per answer are checked, and each key once per run
+
 ## [v1.7.33] - 2026-12-06
 
 ### Added

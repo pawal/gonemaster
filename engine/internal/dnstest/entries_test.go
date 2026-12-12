@@ -1,10 +1,12 @@
 package dnstest
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
 	"codeberg.org/pawal/gonemaster/engine/logger"
+	"codeberg.org/pawal/gonemaster/internal/tagcover"
 	"codeberg.org/pawal/gonemaster/internal/tbtest"
 )
 
@@ -80,4 +82,42 @@ func TestAssertOnlyTag(t *testing.T) {
 	tbtest.MustFail(t, "expected ALSO not to fire alongside WANTED", func(tb *tbtest.TB) {
 		AssertOnlyTag(tb, entries, "WANTED", []string{"ALSO"})
 	})
+}
+
+func TestRequireHelpersRecordMatchedEntries(t *testing.T) {
+	entries := []*logger.Entry{entry("WANTED", map[string]any{"ns": "ns1.test"}), entry("ALSO", nil)}
+
+	for _, tc := range []struct {
+		name string
+		call func(t *testing.T)
+		want []string
+	}{
+		{"RequireEntryByTag", func(t *testing.T) { RequireEntryByTag(t, entries, "ALSO") }, []string{"ALSO"}},
+		{"RequireStringArg", func(t *testing.T) { RequireStringArg(t, entries[0], "ns") }, []string{"WANTED"}},
+		{"AssertOnlyTag", func(t *testing.T) { AssertOnlyTag(t, entries, "WANTED", []string{"NOT_FIRED"}) }, []string{"WANTED"}},
+		{"failed AssertOnlyTag", func(t *testing.T) {
+			tbtest.MustFail(t, "expected ALSO not to fire", func(tb *tbtest.TB) { AssertOnlyTag(tb, entries, "WANTED", []string{"ALSO"}) })
+		}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			t.Setenv(tagcover.Env, dir)
+			tc.call(t)
+
+			records, err := tagcover.Read(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, r := range records {
+				if r.Module != "test" || r.Testcase != "test01" || r.Test != t.Name() {
+					t.Fatalf("unexpected record %+v", r)
+				}
+				got = append(got, r.Tag)
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Fatalf("recorded %v, want %v", got, tc.want)
+			}
+		})
+	}
 }

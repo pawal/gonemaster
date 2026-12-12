@@ -30,6 +30,7 @@
 # Perf benchmarking artifacts
 /majestic_million.csv
 /perf-runs/
+/.tag-coverage/
 /server-perf-kit-*.tar.gz
 
 # Generated man pages

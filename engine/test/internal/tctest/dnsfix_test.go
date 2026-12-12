@@ -36,12 +36,12 @@ func TestResponseDefaultsAndSections(t *testing.T) {
 func TestWireMovesEDNSIntoTheHeader(t *testing.T) {
 	p := Response(Answers(SOARR("example")), func(msg *dns.Msg) {
 		msg.UDPSize = 1232
-		msg.Z = 3
+		msg.Flags = 3
 	})
 
 	got := Wire(t, p)
-	if got.Msg.UDPSize != 1232 || got.Msg.Z != 3 {
-		t.Fatalf("EDNS header = size %d, Z %d; want 1232, 3", got.Msg.UDPSize, got.Msg.Z)
+	if got.Msg.UDPSize != 1232 || got.Msg.Flags != 3 {
+		t.Fatalf("EDNS header = size %d, Z %d; want 1232, 3", got.Msg.UDPSize, got.Msg.Flags)
 	}
 	if len(got.Msg.Answer) != 1 || len(got.Msg.Extra) != 0 {
 		t.Fatalf("sections = %d answer, %d additional; want 1, 0", len(got.Msg.Answer), len(got.Msg.Extra))

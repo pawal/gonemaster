@@ -17,6 +17,7 @@ import (
 	"codeberg.org/pawal/gonemaster/engine/constants"
 	"codeberg.org/pawal/gonemaster/engine/ednsopt"
 	"codeberg.org/pawal/gonemaster/engine/internal/dnstest"
+	"codeberg.org/pawal/gonemaster/engine/packet"
 	"codeberg.org/pawal/gonemaster/engine/querytrace"
 )
 
@@ -231,7 +232,7 @@ func TestPrepareMessageEncodesOPT(t *testing.T) {
 				t.Fatalf("unpacked EDNS fields: udp=%d version=%d rcode=%d want udp=%d version=%d rcode=%d",
 					unpacked.UDPSize, unpacked.Version, unpacked.Rcode, tc.wantUDPSize, tc.wantVersion, tc.wantRcode)
 			}
-			if wireZ := extractSingleOptZFromWire(t, prepared.Data); wireZ != tc.wantZ {
+			if wireZ := extractSingleOptZFromWire(t, packet.Wire(prepared)); wireZ != tc.wantZ {
 				t.Fatalf("wire OPT Z mismatch: got %d want %d", wireZ, tc.wantZ)
 			}
 		})
@@ -464,8 +465,8 @@ func startUDPServerOnAddr(t *testing.T, addr string, handler dns.HandlerFunc) fu
 }
 
 func writeSimpleAResponse(w dns.ResponseWriter, req *dns.Msg) {
-	resp := new(dns.Msg)
-	dnsutil.SetReply(resp, req)
+	resp := &dns.Msg{MsgHeader: req.MsgHeader, Question: req.Question}
+	dnsutil.SetReply(resp)
 	if len(req.Question) > 0 {
 		a := &dns.A{
 			Hdr: dns.Header{
@@ -595,8 +596,8 @@ func TestExchangeFallbackTCPOnTruncatedUDP(t *testing.T) {
 	defer shutdownTCP()
 
 	defer startUDPServerOnAddr(t, serverAddr, func(_ context.Context, w dns.ResponseWriter, req *dns.Msg) {
-		resp := new(dns.Msg)
-		dnsutil.SetReply(resp, req)
+		resp := &dns.Msg{MsgHeader: req.MsgHeader, Question: req.Question}
+		dnsutil.SetReply(resp)
 		resp.Truncated = true
 		_, _ = resp.WriteTo(w)
 	})()
@@ -674,8 +675,8 @@ func TestExchangeTruncatedUDPFallsBackToPlainTCPExactlyOnce(t *testing.T) {
 	var udpQueries atomic.Int32
 	defer startUDPServerOnAddr(t, serverAddr, func(_ context.Context, w dns.ResponseWriter, req *dns.Msg) {
 		udpQueries.Add(1)
-		resp := new(dns.Msg)
-		dnsutil.SetReply(resp, req)
+		resp := &dns.Msg{MsgHeader: req.MsgHeader, Question: req.Question}
+		dnsutil.SetReply(resp)
 		resp.Truncated = true
 		_, _ = resp.WriteTo(w)
 	})()
@@ -711,8 +712,8 @@ func TestExchangeAcceptsOversizedUDPWithoutTCPFallback(t *testing.T) {
 	defer shutdownTCP()
 
 	defer startUDPServerOnAddr(t, serverAddr, func(_ context.Context, w dns.ResponseWriter, req *dns.Msg) {
-		resp := new(dns.Msg)
-		dnsutil.SetReply(resp, req)
+		resp := &dns.Msg{MsgHeader: req.MsgHeader, Question: req.Question}
+		dnsutil.SetReply(resp)
 		if len(req.Question) > 0 {
 			a := &dns.A{
 				Hdr: dns.Header{
@@ -1223,8 +1224,8 @@ func TestExchangeRecordsProtocol(t *testing.T) {
 		defer shutdownTCP()
 
 		defer startUDPServerOnAddr(t, addr, func(_ context.Context, w dns.ResponseWriter, req *dns.Msg) {
-			resp := new(dns.Msg)
-			dnsutil.SetReply(resp, req)
+			resp := &dns.Msg{MsgHeader: req.MsgHeader, Question: req.Question}
+			dnsutil.SetReply(resp)
 			resp.Truncated = true
 			_, _ = resp.WriteTo(w)
 		})()
@@ -1315,7 +1316,7 @@ func TestPrepareWireMessageDrawsIDPerCall(t *testing.T) {
 		if err != nil {
 			t.Fatalf("prepare: %v", err)
 		}
-		got = append(got, binary.BigEndian.Uint16(wire.Data))
+		got = append(got, binary.BigEndian.Uint16(packet.Wire(wire)))
 	}
 	if want := []uint16{0x1234, 0x5678}; !slices.Equal(got, want) {
 		t.Fatalf("wire IDs %#x, want %#x", got, want)
@@ -1365,8 +1366,8 @@ func TestExchangeChecksReplyQuestion(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			addr, shutdown := startUDPDNSServer(t, func(_ context.Context, w dns.ResponseWriter, req *dns.Msg) {
-				resp := new(dns.Msg)
-				dnsutil.SetReply(resp, req)
+				resp := &dns.Msg{MsgHeader: req.MsgHeader, Question: req.Question}
+				dnsutil.SetReply(resp)
 				resp.Question = tt.question
 				_, _ = resp.WriteTo(w)
 			})

@@ -21,6 +21,7 @@ import (
 	"codeberg.org/pawal/gonemaster/engine/cachefile"
 	"codeberg.org/pawal/gonemaster/engine/logger"
 	"codeberg.org/pawal/gonemaster/engine/nameserver"
+	"codeberg.org/pawal/gonemaster/engine/packet"
 	"codeberg.org/pawal/gonemaster/engine/profile"
 )
 
@@ -33,7 +34,7 @@ func samplePacketCacheFile(t *testing.T) cachefile.File {
 	if err := msg.Pack(); err != nil {
 		t.Fatalf("pack sample dns msg: %v", err)
 	}
-	wire := msg.Data
+	wire := packet.Wire(msg)
 
 	return cachefile.File{
 		Format:  cachefile.Format,
@@ -512,9 +513,9 @@ func writeSavedCache(t *testing.T, dir, name string, compress bool) string {
 	}
 	ns := nameserver.NewCacheStore()
 	if err := ns.ImportEntries([]nameserver.Entry{
-		{Address: "192.0.2.1", Key: "k1", Message: msg.Data, AnswerFrom: "192.0.2.1:53"},
+		{Address: "192.0.2.1", Key: "k1", Message: packet.Wire(msg), AnswerFrom: "192.0.2.1:53"},
 		{Address: "192.0.2.1", Key: "k2", NoMessage: true},
-		{Address: "192.0.2.2", Key: "k3", Message: msg.Data},
+		{Address: "192.0.2.2", Key: "k3", Message: packet.Wire(msg)},
 	}); err != nil {
 		t.Fatalf("seed: %v", err)
 	}

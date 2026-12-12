@@ -27,7 +27,7 @@ func TestApplyExplicitClearsEveryTrigger(t *testing.T) {
 	msg.CompactAnswers = true
 	msg.Delegation = true
 	msg.Version = 1
-	msg.Z = 3
+	msg.Flags = 3
 	msg.Rcode = 16
 
 	ApplyExplicit(msg, nil)
@@ -41,7 +41,7 @@ func TestApplyExplicitClearsEveryTrigger(t *testing.T) {
 		{"CompactAnswers", msg.CompactAnswers},
 		{"Delegation", msg.Delegation},
 		{"Version", msg.Version != 0},
-		{"Z", msg.Z != 0},
+		{"Z", msg.Flags != 0},
 		{"Rcode", msg.Rcode > 0xF},
 	} {
 		if tc.got {
@@ -50,8 +50,8 @@ func TestApplyExplicitClearsEveryTrigger(t *testing.T) {
 	}
 
 	wire := packUnpack(t, msg)
-	if wire.UDPSize != 1232 || !wire.Security || wire.Version != 1 || wire.Z != 3 {
-		t.Errorf("settings lost: udp=%d do=%v ver=%d z=%d", wire.UDPSize, wire.Security, wire.Version, wire.Z)
+	if wire.UDPSize != 1232 || !wire.Security || wire.Version != 1 || wire.Flags != 3 {
+		t.Errorf("settings lost: udp=%d do=%v ver=%d z=%d", wire.UDPSize, wire.Security, wire.Version, wire.Flags)
 	}
 	if wire.Rcode != 16 {
 		t.Errorf("Rcode = %d over the wire, want 16", wire.Rcode)
@@ -73,8 +73,8 @@ func TestApplyExplicitFoldsFlagBitsOutOfZ(t *testing.T) {
 	if !wire.Delegation {
 		t.Error("DE bit dropped; SetZ masks it away")
 	}
-	if wire.Z != 5 {
-		t.Errorf("Z = %d over the wire, want 5", wire.Z)
+	if wire.Flags != 5 {
+		t.Errorf("Z = %d over the wire, want 5", wire.Flags)
 	}
 }
 

@@ -7,6 +7,8 @@ import (
 
 	dns "codeberg.org/miekg/dns"
 	"codeberg.org/miekg/dns/dnsutil"
+
+	"codeberg.org/pawal/gonemaster/engine/packet"
 )
 
 // AXFREntry is a portable representation of a cached zone-transfer result.
@@ -146,13 +148,12 @@ func packRR(rr dns.RR) ([]byte, error) {
 	if err := m.Pack(); err != nil {
 		return nil, err
 	}
-	return append([]byte(nil), m.Data...), nil
+	return append([]byte(nil), packet.Wire(m)...), nil
 }
 
 // unpackRR reverses packRR, requiring exactly one answer RR.
 func unpackRR(wire []byte) (dns.RR, error) {
-	m := new(dns.Msg)
-	m.Data = append([]byte(nil), wire...)
+	m := packet.FromWire(wire)
 	if err := m.Unpack(); err != nil {
 		return nil, err
 	}

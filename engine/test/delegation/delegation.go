@@ -548,7 +548,7 @@ func Delegation03(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 	if err := msg.Pack(); err != nil {
 		return results, err
 	}
-	size := len(msg.Data)
+	size := len(packet.Wire(msg))
 	switch {
 	case size > constants.EDNSUDPPayloadDNSSECDefault:
 		if err := appendLog(ctx, &results, testcase, "REFERRAL_SIZE_TOO_LARGE", map[string]any{"size": size}); err != nil {

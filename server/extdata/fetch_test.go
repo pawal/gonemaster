@@ -3,10 +3,10 @@ package extdata
 import (
 	"bytes"
 	"net/http"
-	"net/http/httptest"
 	"net/netip"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -110,15 +110,12 @@ func TestReadCapped(t *testing.T) {
 
 func TestGetSendsIdentifyingHeaders(t *testing.T) {
 	var got http.Header
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	p := newTestProvider(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		got = r.Header.Clone()
 		w.Header().Set("Content-Type", "text/plain")
 		_, _ = w.Write([]byte("# Version 1\nSE\n"))
-	}))
-	t.Cleanup(srv.Close)
-	clock := newTestClock()
-	p := newTestProvider(t, srv, clock, func(c *Config) { c.UserAgent = "gonemaster/9.9.9" })
-	if _, err := p.get(t.Context(), srv.URL, "\"etag-1\"", "Mon, 07 Sep 2026 00:00:00 GMT", false); err != nil {
+	}), func(c *Config) { c.UserAgent = "gonemaster/9.9.9" })
+	if _, err := p.get(t.Context(), testOrigin, "\"etag-1\"", "Mon, 07 Sep 2026 00:00:00 GMT", false); err != nil {
 		t.Fatalf("get: %v", err)
 	}
 	if got.Get("User-Agent") != "gonemaster/9.9.9" {
@@ -133,92 +130,83 @@ func TestGetSendsIdentifyingHeaders(t *testing.T) {
 }
 
 func TestDatasetRefreshUses304(t *testing.T) {
-	var conditional int
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("If-None-Match") == "\"v1\"" {
-			conditional++
-			w.WriteHeader(http.StatusNotModified)
-			return
+	synctest.Test(t, func(t *testing.T) {
+		var conditional int
+		p := newTestProvider(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("If-None-Match") == "\"v1\"" {
+				conditional++
+				w.WriteHeader(http.StatusNotModified)
+				return
+			}
+			w.Header().Set("ETag", "\"v1\"")
+			w.Header().Set("Content-Type", "text/plain")
+			_, _ = w.Write(readFixture(t, "tlds-alpha-by-domain.txt"))
+		}), func(c *Config) { c.RefreshInterval = time.Hour })
+
+		key := datasetKey(datasetIANATLDs)
+		p.Lookup(key)
+		synctest.Wait()
+
+		time.Sleep(2 * time.Hour)
+		p.Lookup(key)
+		synctest.Wait()
+		if conditional != 1 {
+			t.Fatalf("conditional requests = %d, want 1", conditional)
 		}
-		w.Header().Set("ETag", "\"v1\"")
-		w.Header().Set("Content-Type", "text/plain")
-		_, _ = w.Write(readFixture(t, "tlds-alpha-by-domain.txt"))
-	}))
-	t.Cleanup(srv.Close)
-	clock := newTestClock()
-	p := newTestProvider(t, srv, clock, func(c *Config) {
-		c.RefreshInterval = time.Hour
-		c.Sources = Sources{IANATLDs: srv.URL, RDAPBootstrap: srv.URL}
+		// The 304 renews the fetch time and keeps the parsed value.
+		list, state := p.TLDs()
+		if state != StateFresh || !list.Has("se") {
+			t.Fatalf("TLDs() = %v/%q, want the cached list preserved across a 304", list, state)
+		}
 	})
-
-	key := datasetKey(datasetIANATLDs)
-	p.Lookup(key)
-	waitFor(t, "the first load", func() bool { return !fetchedAt(p, key).IsZero() && !fetching(p, key) })
-
-	clock.Advance(2 * time.Hour)
-	p.Lookup(key)
-	waitFor(t, "the conditional refresh", func() bool { return fetchedAt(p, key).Equal(clock.Now()) })
-	if conditional != 1 {
-		t.Fatalf("conditional requests = %d, want 1", conditional)
-	}
-	// The unchanged file keeps its parsed value.
-	list, state := p.TLDs()
-	if state != StateFresh || !list.Has("se") {
-		t.Fatalf("TLDs() = %v/%q, want the cached list preserved across a 304", list, state)
-	}
 }
 
 func TestGetRejectsOversizedBody(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	p := newTestProvider(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
 		_, _ = w.Write(bytes.Repeat([]byte("x"), maxResponseBytes+16))
-	}))
-	t.Cleanup(srv.Close)
-	p := newTestProvider(t, srv, newTestClock(), nil)
-	if _, err := p.get(t.Context(), srv.URL, "", "", false); err == nil {
+	}), nil)
+	if _, err := p.get(t.Context(), testOrigin, "", "", false); err == nil {
 		t.Fatal("get accepted a body past the size cap")
 	}
 }
 
 func TestGetRejectsNonJSONRecord(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	p := newTestProvider(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
 		_, _ = w.Write([]byte("<html>not rdap</html>"))
-	}))
-	t.Cleanup(srv.Close)
-	p := newTestProvider(t, srv, newTestClock(), nil)
-	_, err := p.get(t.Context(), srv.URL, "", "", true)
+	}), nil)
+	_, err := p.get(t.Context(), testOrigin, "", "", true)
 	if err == nil || !strings.Contains(err.Error(), "content-type") {
 		t.Fatalf("err = %v, want a content-type rejection", err)
 	}
 }
 
 func TestGetRejectsErrorStatus(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	p := newTestProvider(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
-	}))
-	t.Cleanup(srv.Close)
-	p := newTestProvider(t, srv, newTestClock(), nil)
-	if _, err := p.get(t.Context(), srv.URL, "", "", false); err == nil {
+	}), nil)
+	if _, err := p.get(t.Context(), testOrigin, "", "", false); err == nil {
 		t.Fatal("get accepted a 404")
 	}
 }
 
 func TestTokenBucketRefills(t *testing.T) {
-	clock := newTestClock()
-	bucket := newTokenBucket(2, time.Minute, clock.Now)
-	if !bucket.take() || !bucket.take() {
-		t.Fatal("the first two takes must succeed")
-	}
-	if bucket.take() {
-		t.Fatal("the third take must fail on an empty bucket")
-	}
-	clock.Advance(30 * time.Second)
-	if !bucket.take() {
-		t.Fatal("half a window must refill one token")
-	}
-	clock.Advance(time.Hour)
-	if !bucket.take() || !bucket.take() || bucket.take() {
-		t.Fatal("refill must stop at the bucket capacity")
-	}
+	synctest.Test(t, func(t *testing.T) {
+		bucket := newTokenBucket(2, time.Minute, time.Now)
+		if !bucket.take() || !bucket.take() {
+			t.Fatal("the first two takes must succeed")
+		}
+		if bucket.take() {
+			t.Fatal("the third take must fail on an empty bucket")
+		}
+		time.Sleep(30 * time.Second)
+		if !bucket.take() {
+			t.Fatal("half a window must refill one token")
+		}
+		time.Sleep(time.Hour)
+		if !bucket.take() || !bucket.take() || bucket.take() {
+			t.Fatal("refill must stop at the bucket capacity")
+		}
+	})
 }

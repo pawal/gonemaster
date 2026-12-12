@@ -7,27 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
-	"time"
+	"testing/synctest"
 )
-
-// waitForCond polls until cond returns true or one second elapses. Used
-// by handler tests to observe side effects of cohort rebuilds that now
-// run in a goroutine instead of synchronously inside the request. It stays
-// on the real clock: the rebuild does its own I/O outside any bubble.
-func waitForCond(t *testing.T, cond func() bool) {
-	t.Helper()
-	deadline := time.Now().Add(time.Second)
-	for time.Now().Before(deadline) {
-		if cond() {
-			return
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	t.Fatal("condition not met within timeout")
-}
 
 type recordingAnalysisController struct {
 	mu              sync.Mutex
@@ -113,24 +98,26 @@ func createAnalysisCohort(t *testing.T, srv *Server, body string) AnalysisCohort
 }
 
 func TestCreateAnalysisCohortTagDefaults(t *testing.T) {
-	srv, spy := newAnalysisAdminTestServer(t)
-	cohort := createAnalysisCohort(t, srv, `{"source_tag":"tld","label":"TLD","analysis_enabled":true}`)
+	synctest.Test(t, func(t *testing.T) {
+		srv, spy := newAnalysisAdminTestServer(t)
+		cohort := createAnalysisCohort(t, srv, `{"source_tag":"tld","label":"TLD","analysis_enabled":true}`)
 
-	if cohort.ID == 0 {
-		t.Fatalf("expected ID assigned, got %+v", cohort)
-	}
-	if cohort.SourceType != "tag" {
-		t.Fatalf("expected source_type=tag, got %q", cohort.SourceType)
-	}
-	if !cohort.AnalysisEnabled || cohort.PublicEnabled || cohort.IsDefault {
-		t.Fatalf("unexpected flags: %+v", cohort)
-	}
-	if cohort.MaterializationStatus != AnalysisMaterializationPending {
-		t.Fatalf("expected pending materialization, got %q", cohort.MaterializationStatus)
-	}
-	waitForCond(t, func() bool {
-		snap := spy.snapshot()
-		return len(snap.rebuildCohorts) == 1 && snap.rebuildCohorts[0] == cohort.ID
+		if cohort.ID == 0 {
+			t.Fatalf("expected ID assigned, got %+v", cohort)
+		}
+		if cohort.SourceType != "tag" {
+			t.Fatalf("expected source_type=tag, got %q", cohort.SourceType)
+		}
+		if !cohort.AnalysisEnabled || cohort.PublicEnabled || cohort.IsDefault {
+			t.Fatalf("unexpected flags: %+v", cohort)
+		}
+		if cohort.MaterializationStatus != AnalysisMaterializationPending {
+			t.Fatalf("expected pending materialization, got %q", cohort.MaterializationStatus)
+		}
+		synctest.Wait()
+		if got := spy.snapshot().rebuildCohorts; !slices.Equal(got, []int64{cohort.ID}) {
+			t.Fatalf("rebuilt cohorts = %v, want [%d]", got, cohort.ID)
+		}
 	})
 }
 
@@ -282,19 +269,20 @@ func TestPatchAnalysisCohortRejectsPublicWithoutAnalysis(t *testing.T) {
 }
 
 func TestAnalysisCohortRebuildInvokesController(t *testing.T) {
-	srv, spy := newAnalysisAdminTestServer(t)
-	cohort := createAnalysisCohort(t, srv, `{"source_tag":"tld"}`)
-	spy.mu.Lock()
-	spy.rebuildCohorts = nil
-	spy.mu.Unlock()
+	synctest.Test(t, func(t *testing.T) {
+		srv, spy := newAnalysisAdminTestServer(t)
+		cohort := createAnalysisCohort(t, srv, `{"source_tag":"tld"}`)
+		synctest.Wait()
+		spy.mu.Lock()
+		spy.rebuildCohorts = nil
+		spy.mu.Unlock()
 
-	resp := doJSON(t, srv, http.MethodPost, fmt.Sprintf("/api/v1/analysis/cohorts/%d/rebuild", cohort.ID), nil)
-	wantStatus(t, resp, http.StatusAccepted)
-	// Rebuild is dispatched in a goroutine, so poll until the spy
-	// observes the call instead of asserting synchronously.
-	waitForCond(t, func() bool {
-		snap := spy.snapshot()
-		return len(snap.rebuildCohorts) == 1 && snap.rebuildCohorts[0] == cohort.ID
+		resp := doJSON(t, srv, http.MethodPost, fmt.Sprintf("/api/v1/analysis/cohorts/%d/rebuild", cohort.ID), nil)
+		wantStatus(t, resp, http.StatusAccepted)
+		synctest.Wait()
+		if got := spy.snapshot().rebuildCohorts; !slices.Equal(got, []int64{cohort.ID}) {
+			t.Fatalf("rebuilt cohorts = %v, want [%d]", got, cohort.ID)
+		}
 	})
 }
 
@@ -349,23 +337,21 @@ func TestAnalysisCohortRebuildNotFound(t *testing.T) {
 }
 
 func TestCreateAnalysisCohortKeepsCatalogWhenAsyncRebuildFails(t *testing.T) {
-	// Rebuilds now run in a detached goroutine after the handler has
-	// already returned 202, so a rebuild failure cannot unwind the
-	// catalog row. The failure is recorded in the cohort's
-	// materialization_status / last_materialization_error fields by
-	// Controller.RebuildCohort; here the spy just logs the error.
-	srv, spy := newAnalysisAdminTestServer(t)
-	spy.rebuildErr = errors.New("boom")
+	// The rebuild fails after the 202, so the catalog row stays.
+	synctest.Test(t, func(t *testing.T) {
+		srv, spy := newAnalysisAdminTestServer(t)
+		spy.rebuildErr = errors.New("boom")
 
-	resp := doJSON(t, srv, http.MethodPost, "/api/v1/analysis/cohorts", `{"source_tag":"tld","analysis_enabled":true}`)
-	wantStatus(t, resp, http.StatusAccepted)
-	waitForCond(t, func() bool {
-		snap := spy.snapshot()
-		return len(snap.rebuildCohorts) == 1
+		resp := doJSON(t, srv, http.MethodPost, "/api/v1/analysis/cohorts", `{"source_tag":"tld","analysis_enabled":true}`)
+		wantStatus(t, resp, http.StatusAccepted)
+		synctest.Wait()
+		if got := spy.snapshot().rebuildCohorts; len(got) != 1 {
+			t.Fatalf("rebuilt cohorts = %v, want one", got)
+		}
+		if got := srv.store.ListAnalysisCohorts(); len(got) != 1 {
+			t.Fatalf("expected cohort to remain after async rebuild failure, got %+v", got)
+		}
 	})
-	if got := srv.store.ListAnalysisCohorts(); len(got) != 1 {
-		t.Fatalf("expected cohort to remain after async rebuild failure, got %+v", got)
-	}
 }
 
 func TestPatchAnalysisCohortRollsBackWhenReconcileFails(t *testing.T) {

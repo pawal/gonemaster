@@ -3,6 +3,7 @@ package extdata
 import (
 	"os"
 	"testing"
+	"testing/synctest"
 )
 
 func readFixture(t *testing.T, name string) []byte {
@@ -54,8 +55,8 @@ func TestParseTLDListRejectsEmpty(t *testing.T) {
 }
 
 func TestReferenceListUnknownName(t *testing.T) {
-	srv, _ := fixtureServer(t)
-	p := newTestProvider(t, srv, newTestClock(), nil)
+	h, _ := fixtureHandler(t)
+	p := newTestProvider(t, h, nil)
 
 	if _, _, ok := p.ReferenceList("rdap_dns_bootstrap"); ok {
 		t.Error("ReferenceList accepted a dataset that is not a name list")
@@ -66,8 +67,8 @@ func TestReferenceListUnknownName(t *testing.T) {
 }
 
 func TestReferenceListNotLoadedYet(t *testing.T) {
-	srv, _ := fixtureServer(t)
-	p := newTestProvider(t, srv, newTestClock(), nil)
+	h, _ := fixtureHandler(t)
+	p := newTestProvider(t, h, nil)
 
 	// The first Lookup only enqueues, so nothing is cached yet. Reporting
 	// ok here would let a caller read an empty list as "the list is empty".
@@ -77,22 +78,24 @@ func TestReferenceListNotLoadedYet(t *testing.T) {
 }
 
 func TestReferenceListServesFetchedNames(t *testing.T) {
-	srv, _ := fixtureServer(t)
-	p := newTestProvider(t, srv, newTestClock(), nil)
+	synctest.Test(t, func(t *testing.T) {
+		h, _ := fixtureHandler(t)
+		p := newTestProvider(t, h, nil)
 
-	p.Lookup(datasetKey(datasetIANATLDs))
-	waitFor(t, "tld list fetch", func() bool {
-		_, _, ok := p.ReferenceList(datasetIANATLDs)
-		return ok
+		p.Lookup(datasetKey(datasetIANATLDs))
+		synctest.Wait()
+
+		names, version, ok := p.ReferenceList(datasetIANATLDs)
+		if !ok {
+			t.Fatal("ReferenceList reported not ok after the fetch landed")
+		}
+		if version != "2026090700" {
+			t.Errorf("version = %q, want 2026090700", version)
+		}
+		if len(names) != 8 || names[0] != "aaa" {
+			t.Errorf("names = %v, want the 8 sorted fixture names", names)
+		}
 	})
-
-	names, version, _ := p.ReferenceList(datasetIANATLDs)
-	if version != "2026090700" {
-		t.Errorf("version = %q, want 2026090700", version)
-	}
-	if len(names) != 8 || names[0] != "aaa" {
-		t.Errorf("names = %v, want the 8 sorted fixture names", names)
-	}
 }
 
 func TestReferenceListOnNilProvider(t *testing.T) {

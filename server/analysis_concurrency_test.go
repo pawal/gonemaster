@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -13,22 +14,24 @@ import (
 // TestAnalysisTimeoutMiddlewareReturnsTimeout verifies that a slow handler
 // behind /pub/api/v1/analysis/ is cut off and the client receives 503.
 func TestAnalysisTimeoutMiddlewareReturnsTimeout(t *testing.T) {
-	slow := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		select {
-		case <-time.After(500 * time.Millisecond):
-			w.WriteHeader(http.StatusOK)
-		case <-r.Context().Done():
-			return
+	synctest.Test(t, func(t *testing.T) {
+		slow := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			select {
+			case <-time.After(500 * time.Millisecond):
+				w.WriteHeader(http.StatusOK)
+			case <-r.Context().Done():
+				return
+			}
+		})
+		wrapped := analysisTimeoutMiddleware(50*time.Millisecond, slow)
+
+		rr := doHandler(t, wrapped, http.MethodGet, "/pub/api/v1/analysis/nameservers", nil)
+
+		wantStatus(t, rr, http.StatusServiceUnavailable)
+		if !strings.Contains(rr.Body.String(), "request_timeout") {
+			t.Errorf("body = %q, want request_timeout", rr.Body.String())
 		}
 	})
-	wrapped := analysisTimeoutMiddleware(50*time.Millisecond, slow)
-
-	rr := doHandler(t, wrapped, http.MethodGet, "/pub/api/v1/analysis/nameservers", nil)
-
-	wantStatus(t, rr, http.StatusServiceUnavailable)
-	if !strings.Contains(rr.Body.String(), "request_timeout") {
-		t.Errorf("body = %q, want request_timeout", rr.Body.String())
-	}
 }
 
 // TestAnalysisTimeoutMiddlewareLetsFastRequestsThrough verifies that a
@@ -48,22 +51,23 @@ func TestAnalysisTimeoutMiddlewareLetsFastRequestsThrough(t *testing.T) {
 // TestAnalysisTimeoutMiddlewareSkipsNonAnalysisPaths verifies that
 // non-analysis paths bypass the timeout wrap entirely.
 func TestAnalysisTimeoutMiddlewareSkipsNonAnalysisPaths(t *testing.T) {
-	hits := 0
-	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		hits++
-		// Sleep longer than the wrap's deadline; if the wrap applied,
-		// this would 503. /jobs is not under /analysis/, so it must not.
-		time.Sleep(80 * time.Millisecond)
-		w.WriteHeader(http.StatusOK)
+	synctest.Test(t, func(t *testing.T) {
+		hits := 0
+		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			hits++
+			// Past the wrap's deadline, which /jobs is not under.
+			time.Sleep(80 * time.Millisecond)
+			w.WriteHeader(http.StatusOK)
+		})
+		wrapped := analysisTimeoutMiddleware(20*time.Millisecond, next)
+
+		rr := doHandler(t, wrapped, http.MethodGet, "/pub/api/v1/jobs/abc", nil)
+
+		wantStatus(t, rr, http.StatusOK)
+		if hits != 1 {
+			t.Fatalf("next handler hits = %d, want 1", hits)
+		}
 	})
-	wrapped := analysisTimeoutMiddleware(20*time.Millisecond, next)
-
-	rr := doHandler(t, wrapped, http.MethodGet, "/pub/api/v1/jobs/abc", nil)
-
-	wantStatus(t, rr, http.StatusOK)
-	if hits != 1 {
-		t.Fatalf("next handler hits = %d, want 1", hits)
-	}
 }
 
 // TestAnalysisTimeoutMiddlewareDisabledOnZeroDuration verifies the

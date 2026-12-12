@@ -11,6 +11,7 @@ All notable changes to all gonemaster components will be documented in this file
 ### Changed
 
 - deps: miekg/dns v0.6.157; a reply with more than 100 EDNS options fails to parse
+- dnssec19: `DS19_BADKEY_PATTERN` is INFO instead of ERROR
 - engine: an extended RCODE 16 reads BADVERS in `rcode` args, was BADSIG
 
 ### Fixed

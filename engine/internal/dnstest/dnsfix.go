@@ -2,7 +2,6 @@ package dnstest
 
 import (
 	"net/netip"
-	"slices"
 	"testing"
 
 	dns "codeberg.org/miekg/dns"
@@ -90,8 +89,7 @@ func AnswerFrom(address string) MsgOpt {
 // Received unpacks wire as the transport does, so the message keeps the octets it was unpacked from.
 func Received(tb testing.TB, wire []byte) packet.Packet {
 	tb.Helper()
-	msg := new(dns.Msg)
-	msg.Data = slices.Clone(wire)
+	msg := packet.FromWire(wire)
 	if err := msg.Unpack(); err != nil {
 		tb.Fatalf("unpack: %v", err)
 	}

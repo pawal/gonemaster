@@ -61,8 +61,8 @@ func startLookupDNS(t *testing.T) lookupResolvers {
 // answerLookupFixture answers the NS, DS and A queries the lookup makes, and
 // an empty NOERROR for anything else.
 func answerLookupFixture(_ context.Context, w dns.ResponseWriter, req *dns.Msg) {
-	resp := new(dns.Msg)
-	dnsutil.SetReply(resp, req)
+	resp := &dns.Msg{MsgHeader: req.MsgHeader, Question: req.Question}
+	dnsutil.SetReply(resp)
 	resp.Authoritative = true
 	resp.RecursionAvailable = true
 

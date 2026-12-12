@@ -26,7 +26,7 @@ func ApplyExplicit(msg *dns.Msg, z *uint16) {
 
 	// CO and DE sit above the 13-bit Z field, so SetZ would drop them.
 	compactAnswers, delegation := msg.CompactAnswers, msg.Delegation
-	zValue := msg.Z
+	zValue := msg.Flags
 	if z != nil {
 		compactAnswers = compactAnswers || *z&FlagCO != 0
 		delegation = delegation || *z&FlagDE != 0
@@ -57,6 +57,6 @@ func ApplyExplicit(msg *dns.Msg, z *uint16) {
 	msg.CompactAnswers = false
 	msg.Delegation = false
 	msg.Version = 0
-	msg.Z = 0
+	msg.Flags = 0
 	msg.Rcode &= 0xF
 }

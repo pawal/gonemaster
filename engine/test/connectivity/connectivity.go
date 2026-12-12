@@ -877,7 +877,7 @@ func answerSize(resp packet.Packet) int {
 	if resp.Msg == nil {
 		return 0
 	}
-	if n := len(resp.Msg.Data); n > 0 {
+	if n := len(packet.Wire(resp.Msg)); n > 0 {
 		return n
 	}
 	return resp.Msg.Len()

@@ -444,7 +444,7 @@ func packSOAWire(t *testing.T, owner string) []byte {
 	if err := m.Pack(); err != nil {
 		t.Fatalf("pack soa: %v", err)
 	}
-	return append([]byte(nil), m.Data...)
+	return append([]byte(nil), packet.Wire(m)...)
 }
 
 func TestNameserver03AXFRRestoredAvailable(t *testing.T) {
@@ -1088,7 +1088,7 @@ func soaPacketWithEdns(owner string, version uint8, z uint16, options []dns.EDNS
 	for _, opt := range options {
 		msg.Pseudo = append(msg.Pseudo, opt)
 	}
-	msg.Z = z
+	msg.Flags = z
 	return packet.Packet{Msg: msg}
 }
 

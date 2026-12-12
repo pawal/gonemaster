@@ -50,8 +50,7 @@ func FuzzPacketAccessors(f *testing.F) {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, data []byte) {
-		msg := new(dns.Msg)
-		msg.Data = bytes.Clone(data)
+		msg := packet.FromWire(data)
 		if err := msg.Unpack(); err != nil {
 			return
 		}
@@ -113,8 +112,7 @@ func checkRoundTrip(t *testing.T, p packet.Packet, data []byte) {
 	if err != nil || !bytes.Equal(saved, data) {
 		t.Fatalf("Data() = %d octets, %v; want the %d octets received", len(saved), err, len(data))
 	}
-	restored := new(dns.Msg)
-	restored.Data = bytes.Clone(saved)
+	restored := packet.FromWire(saved)
 	if err := restored.Unpack(); err != nil {
 		t.Fatalf("saved message does not unpack: %v", err)
 	}

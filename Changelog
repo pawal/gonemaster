@@ -8,9 +8,15 @@ All notable changes to all gonemaster components will be documented in this file
 
 - build: `make tag-coverage` prints the share of emittable tags that engine tests assert
 
+### Changed
+
+- deps: miekg/dns v0.6.157; a reply with more than 100 EDNS options fails to parse
+- engine: an extended RCODE 16 reads BADVERS in `rcode` args, was BADSIG
+
 ### Fixed
 
 - docs: the OpenAPI `DomainList` schema no longer lists `next_cursor` and `prev_cursor`, which the server never set
+- nameserver03: a zone transfer of two or more messages no longer leaks a goroutine and a TCP connection
 
 ## [v1.7.33] - 2026-12-06
 

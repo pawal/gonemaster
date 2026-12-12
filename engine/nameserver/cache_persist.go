@@ -8,8 +8,6 @@ import (
 	"sort"
 	"strings"
 
-	dns "codeberg.org/miekg/dns"
-
 	"codeberg.org/pawal/gonemaster/engine/packet"
 )
 
@@ -108,8 +106,7 @@ func (c *CacheStore) ImportEntries(entries []Entry) error {
 		if len(entry.Message) == 0 {
 			return fmt.Errorf("entry %d: message is required when no_message is false", idx)
 		}
-		msg := new(dns.Msg)
-		msg.Data = append([]byte(nil), entry.Message...)
+		msg := packet.FromWire(entry.Message)
 		if err := msg.Unpack(); err != nil {
 			return fmt.Errorf("entry %d: unpack message: %w", idx, err)
 		}

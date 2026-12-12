@@ -31,8 +31,8 @@ func TestFieldsSurviveWireRoundTrip(t *testing.T) {
 	if wire.Rcode != 16 {
 		t.Errorf("Rcode = %d, want 16", wire.Rcode)
 	}
-	if wire.Z != 3 {
-		t.Errorf("Z = %d, want 3", wire.Z)
+	if wire.Flags != 3 {
+		t.Errorf("Z = %d, want 3", wire.Flags)
 	}
 	if !wire.Security {
 		t.Error("DO bit lost over the wire")

@@ -8,8 +8,6 @@ import (
 	"sort"
 	"strings"
 
-	dns "codeberg.org/miekg/dns"
-
 	"codeberg.org/pawal/gonemaster/engine/dnsname"
 	"codeberg.org/pawal/gonemaster/engine/nameserver"
 	"codeberg.org/pawal/gonemaster/engine/packet"
@@ -116,8 +114,7 @@ func (r *Recursor) ImportCacheEntries(entries []CacheEntry) error {
 			return fmt.Errorf("entry %d: %w", idx, err)
 		}
 
-		msg := new(dns.Msg)
-		msg.Data = append([]byte(nil), entry.Message...)
+		msg := packet.FromWire(entry.Message)
 		if err := msg.Unpack(); err != nil {
 			return fmt.Errorf("entry %d: unpack message: %w", idx, err)
 		}

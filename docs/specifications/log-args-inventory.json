@@ -2655,7 +2655,7 @@
         {
           "tag": "NO_SUCH_RECORD",
           "file": "engine/packet/packet.go",
-          "line": 296,
+          "line": 312,
           "shape": "string"
         },
         {
@@ -2736,7 +2736,7 @@
         {
           "tag": "NO_SUCH_RECORD",
           "file": "engine/packet/packet.go",
-          "line": 296,
+          "line": 312,
           "shape": "unknown"
         },
         {
@@ -2818,7 +2818,7 @@
         {
           "tag": "NO_SUCH_RECORD",
           "file": "engine/packet/packet.go",
-          "line": 296,
+          "line": 312,
           "shape": "unknown"
         },
         {
@@ -3560,7 +3560,7 @@
         {
           "tag": "IS_REDIRECT",
           "file": "engine/packet/packet.go",
-          "line": 329,
+          "line": 345,
           "shape": "unknown"
         }
       ]

@@ -10,6 +10,7 @@ import (
 	"codeberg.org/miekg/dns/dnsutil"
 
 	"codeberg.org/pawal/gonemaster/engine/nameserver"
+	"codeberg.org/pawal/gonemaster/engine/packet"
 )
 
 // benchMsg builds a realistic-sized DNS response (question + a handful of A
@@ -27,7 +28,7 @@ func benchMsg(b *testing.B) []byte {
 	if err := msg.Pack(); err != nil {
 		b.Fatalf("pack: %v", err)
 	}
-	return msg.Data
+	return packet.Wire(msg)
 }
 
 // benchNameserverCache seeds a cache store with n unique nameserver entries

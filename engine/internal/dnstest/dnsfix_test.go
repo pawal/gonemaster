@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	dns "codeberg.org/miekg/dns"
+
+	"codeberg.org/pawal/gonemaster/engine/packet"
 )
 
 func TestResponseDefaultsAndOptions(t *testing.T) {
@@ -158,8 +160,8 @@ func TestTTLOverridesRecords(t *testing.T) {
 func TestReceivedKeepsTheOctets(t *testing.T) {
 	wire := VersionOnlyOPT()
 	p := Received(t, wire)
-	if !bytes.Equal(p.Msg.Data, wire) {
-		t.Fatalf("Msg.Data = %x, want %x", p.Msg.Data, wire)
+	if !bytes.Equal(packet.Wire(p.Msg), wire) {
+		t.Fatalf("Msg.Data = %x, want %x", packet.Wire(p.Msg), wire)
 	}
 	if p.Msg.Version != 1 || len(p.Msg.Pseudo) != 1 {
 		t.Fatalf("version %d with %d pseudo RRs, want 1 and the TSIG RR", p.Msg.Version, len(p.Msg.Pseudo))

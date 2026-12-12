@@ -15,6 +15,7 @@ import (
 
 	"codeberg.org/pawal/gonemaster/engine/asnlookup"
 	"codeberg.org/pawal/gonemaster/engine/nameserver"
+	"codeberg.org/pawal/gonemaster/engine/packet"
 	"codeberg.org/pawal/gonemaster/engine/recursor"
 )
 
@@ -26,7 +27,7 @@ func buildPackedMsg(t *testing.T, name string, qtype uint16) []byte {
 	if err := msg.Pack(); err != nil {
 		t.Fatalf("pack dns msg: %v", err)
 	}
-	return msg.Data
+	return packet.Wire(msg)
 }
 
 func seedNameserverCache(t *testing.T, cache *nameserver.CacheStore) {
@@ -293,7 +294,7 @@ func mustPack(t *testing.T, msg *dns.Msg) []byte {
 	if err := msg.Pack(); err != nil {
 		t.Fatalf("pack: %v", err)
 	}
-	return msg.Data
+	return packet.Wire(msg)
 }
 
 func TestCachefileExportStampsChecksum(t *testing.T) {
@@ -903,7 +904,7 @@ func buildAXFRRRBase64(t *testing.T, owner string) string {
 	if err := m.Pack(); err != nil {
 		t.Fatalf("pack soa: %v", err)
 	}
-	return base64.StdEncoding.EncodeToString(m.Data)
+	return base64.StdEncoding.EncodeToString(packet.Wire(m))
 }
 
 func TestCachefileAXFRRoundTrip(t *testing.T) {

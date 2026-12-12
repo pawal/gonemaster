@@ -2,6 +2,7 @@ package packet
 
 import (
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"strings"
@@ -74,15 +75,30 @@ func (p Packet) Data() ([]byte, error) {
 	if p.Msg == nil {
 		return nil, errors.New("no message")
 	}
-	if len(p.Msg.Data) > 0 {
-		return bytes.Clone(p.Msg.Data), nil
+	if w := Wire(p.Msg); len(w) > 0 {
+		return bytes.Clone(w), nil
 	}
 	packed := p.Msg.Copy()
 	packed.Data = nil // Copy shares Data with p.Msg.
 	if err := packed.Pack(); err != nil {
 		return nil, err
 	}
-	return packed.Data, nil
+	return Wire(packed), nil
+}
+
+// Wire returns the message octets of m.Data, without the 2-octet length in front of them.
+func Wire(m *dns.Msg) []byte {
+	if m == nil || len(m.Data) <= dns.MsgPrefixSize {
+		return nil
+	}
+	return m.Data[dns.MsgPrefixSize:]
+}
+
+// FromWire returns a message whose Data is a copy of wire with the 2-octet length in front, as Unpack expects.
+func FromWire(wire []byte) *dns.Msg {
+	data := make([]byte, dns.MsgPrefixSize, dns.MsgPrefixSize+len(wire))
+	binary.BigEndian.PutUint16(data, uint16(len(wire)))
+	return &dns.Msg{Data: append(data, wire...)}
 }
 
 // AA reports whether the authoritative answer flag is set.
@@ -198,8 +214,8 @@ func (p Packet) EdnsZ() uint16 {
 	}
 	// Unpack moves the OPT out of the additional section, so a wire response
 	// carries Z here; the fallback below serves hand-built messages.
-	if p.Msg.Z != 0 {
-		return p.Msg.Z
+	if p.Msg.Flags != 0 {
+		return p.Msg.Flags
 	}
 	if opt := ednsOPT(p.Msg); opt != nil {
 		return ednsopt.Z(opt)

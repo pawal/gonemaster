@@ -28,10 +28,10 @@ Status: Final
    - Query child apex `DNSKEY` with DNSSEC enabled.
    - If response is absent, non-`NOERROR`, or non-`AA`, classify nameserver as ignored.
    - If no apex DNSKEY records are present, classify nameserver as `Responds Without DNSKEY`.
-   - Else classify nameserver as `Responds With DNSKEY`, and for each DNSKEY record:
+   - Else classify nameserver as `Responds With DNSKEY`. If the answer contains more than 16 DNSKEY records, keep the first 16 in response order and log `LIMIT_REACHED` with `bound` `keys_per_answer` (Implementation Notes). For each DNSKEY record kept:
      - Compute keytag.
      - Parse key material based on algorithm type:
-       - RSA (algorithms 1, 5, 7, 8, 10): extract modulus N and exponent e per RFC 3110 section 2.
+       - RSA (algorithms 1, 5, 7, 8, 10): extract modulus N and exponent e per RFC 3110 section 2. An exponent or modulus longer than 512 octets cannot be parsed: RFC 3110 section 2 limits each to 4096 bits and prohibits leading zero octets. When only the exponent is longer than 512 octets and it is not less than the modulus, record `rsainvalid` for the key (RFC 8017 section 3.1) and run no other check on it.
        - DSA (algorithms 3, 6): extract Y value per RFC 2536 section 2.
        - ECDSA P-256 (algorithm 13): extract X coordinate (first 32 bytes of 64-byte key) per RFC 6605 section 4.
        - ECDSA P-384 (algorithm 14): extract X coordinate (first 48 bytes of 96-byte key) per RFC 6605 section 4.
@@ -49,6 +49,7 @@ Status: Final
        - Compute BKHASH120: SHA-256 of the key-type-specific numeric value (N for RSA, X for ECDSA, Y for DSA, raw-to-int for Ed25519/Ed448), truncated to 15 bytes.
        - Binary search in `blocklist.dat`.
      - Record any findings as `(check_name, keytag, algo, ns, details)`.
+     - The parse and the checks run once per testcase run for each distinct algorithm and public key; a nameserver that returns a key already checked reuses its result (Implementation Notes).
 5. If `blocklist_available == false`, emit `DS19_BLOCKLIST_NOT_FOUND`.
 6. Group findings by `(keytag, check_name)`:
    - For each group, emit the corresponding `DS19_BADKEY_*` tag with merged `servers`.
@@ -77,9 +78,16 @@ For each unique nameserver IP (parallel; fan-out = resolver.defaults.parallel):
     +- resp.Msg == nil / RCODE != NOERROR / !AA -> ignored
     +- no apex DNSKEY in answer                 -> respondsWithoutDNSKEY
     +- otherwise                                -> respondsWithDNSKEY
-        for each DNSKEY:
+        more than 16 DNSKEY -> keep the first 16,
+                               LIMIT_REACHED (bound keys_per_answer)
+        for each DNSKEY kept:
+          algorithm and public key checked before in this run
+                                                -> reuse that result
           parse key material per algorithm (RSA 1/5/7/8/10; DSA 3/6;
             ECDSA P-256 13; ECDSA P-384 14; Ed25519 15; Ed448 16)
+          RSA modulus over 512 octets           -> unparseable
+          RSA exponent over 512 octets, e >= N  -> rsainvalid only
+          RSA exponent over 512 octets, e < N   -> unparseable
           unparseable                           -> skip key (no tag)
           RSA family: run
              fermat, pattern, roca, rsainvalid, smallfactors, smalld
@@ -205,6 +213,10 @@ emit TEST_CASE_END
 - Potential upstream report:
   - `no`
 
+## Implementation Notes
+- At most 16 DNSKEY records per answer are checked, in response order. No RFC limits the number of DNSKEY records in an answer. A cut logs `LIMIT_REACHED` with `bound` `keys_per_answer`, once per testcase ([DNSSEC Limits](../../nameserver-resolution.md#dnssec-limits)).
+- The parse and the checks of a key run once per testcase run, keyed on the DNSKEY algorithm and public key. Every nameserver that returns the key shares the result; the tags are the same as when each answer is checked on its own.
+
 ## Edge Cases And Limitations
 - Nameserver evaluation is deduplicated by IP; multiple names mapped to one IP are merged into one query outcome and expanded in `servers`.
 - Nameservers with non-`NOERROR` or non-`AA` DNSKEY responses are treated as ignored and can only contribute to `DS19_NO_RESPONSE`.
@@ -217,6 +229,8 @@ emit TEST_CASE_END
 - DSA keys (algorithms 3, 6) are largely obsolete and only checked against the blocklist.
 - The testcase is skipped entirely if DNSSEC07 reports `DS07_NOT_SIGNED`, avoiding redundant DNSKEY queries for unsigned zones.
 - A single DNSKEY may trigger multiple `DS19_BADKEY_*` tags if it fails more than one check (e.g., both `DS19_BADKEY_BLOCKLIST` and `DS19_BADKEY_FERMAT`).
+- An RSA DNSKEY whose exponent or modulus is longer than 512 octets is skipped like any unparseable key: it yields neither a `DS19_BADKEY_*` tag nor `DS19_KEY_OK`. The one exception is a modulus of at most 512 octets with a longer exponent that is not less than the modulus: that key yields `DS19_BADKEY_RSA_INVALID` and no other tag.
+- A DNSKEY record past the first 16 of an answer is not checked for that nameserver, so that nameserver is not listed in the `servers` of the key's tags.
 
 ## Evidence In Gonemaster
 - Code paths:

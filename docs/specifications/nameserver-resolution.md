@@ -243,7 +243,7 @@ set; a set computed once per run reports its cut once.
 |---|---|---|
 | `bound` | `string` | The bound, as named in the table above or in [DNSSEC Limits](#dnssec-limits). |
 | `limit` | `int` | The value of the bound. |
-| `count` | `int` | The size of the set before the cut; for `addresses_per_run` and `queries_per_lookup`, the bound plus one; for `nsec3_iterations`, the iteration count; for `keys_per_tag`, the DNSKEYs with the key tag and algorithm of the RRSIG; for `rrsigs_per_rrset`, the RRSIGs over the RRset. |
+| `count` | `int` | The size of the set before the cut; for `addresses_per_run` and `queries_per_lookup`, the bound plus one; for `nsec3_iterations`, the iteration count; for `keys_per_tag`, the DNSKEYs with the key tag and algorithm of the RRSIG; for `rrsigs_per_rrset`, the RRSIGs over the RRset; for `keys_per_answer`, the DNSKEY records in the answer. |
 | `domain` | `string` | The zone whose names, or the NS name whose addresses, the bound cut; for `addresses_per_run`, the NS name of the first query not sent; for `queries_per_lookup`, the name the lookup resolves; for a DNSSEC bound, the zone under test. |
 
 Source: `engine/nameserver/limits.go`, `engine/recursor/budget.go`.
@@ -259,3 +259,4 @@ bound. The Edge Cases of each testcase state the effect on its verdicts.
 | `nsec3_iterations` | 50 | DNSSEC07, DNSSEC10, DNSSEC20, DNSSEC22 |
 | `keys_per_tag` | 4 | DNSSEC02, DNSSEC07, DNSSEC08, DNSSEC09, DNSSEC10, DNSSEC16, DNSSEC17, DNSSEC21, DNSSEC22, DNSSEC24 |
 | `rrsigs_per_rrset` | 8 | DNSSEC02, DNSSEC07, DNSSEC08, DNSSEC09, DNSSEC10, DNSSEC16, DNSSEC17, DNSSEC21, DNSSEC22, DNSSEC24 |
+| `keys_per_answer` | 16 | DNSSEC19 |

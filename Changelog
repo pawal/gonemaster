@@ -16,6 +16,7 @@ All notable changes to all gonemaster components will be documented in this file
 ### Fixed
 
 - docs: the OpenAPI `DomainList` schema no longer lists `next_cursor` and `prev_cursor`, which the server never set
+- dnssec19: `DS19_BADKEY_SMALL_D` is no longer reported when the matching Wiener convergent gives a zero g
 - nameserver03: a zone transfer of two or more messages no longer leaks a goroutine and a TCP connection
 
 ### Security

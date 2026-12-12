@@ -199,7 +199,11 @@ func checkSmallD(n, e *big.Int) bool {
 		sq.Sub(sq, n)
 
 		if sq.Sign() >= 0 && isSquare(sq) {
-			return true
+			// g = e*dg - phi*k; a zero g gives no private exponent.
+			g := new(big.Int).Mul(phi, k)
+			if g.Sub(edg, g).Sign() != 0 {
+				return true
+			}
 		}
 	}
 	return false

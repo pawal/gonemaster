@@ -209,29 +209,29 @@ func (p *Provider) Lookup(key string) (Item, State) {
 
 	now := p.now()
 	p.mu.Lock()
+	defer p.mu.Unlock()
 	elem, found := p.entries[key]
 	var e *cacheEntry
 	if found {
 		e = elem.Value.(*cacheEntry)
 		p.lru.MoveToFront(elem)
 	}
-	p.mu.Unlock()
 
 	switch {
 	case e == nil:
-		p.enqueue(key)
+		p.enqueueLocked(key)
 		return Item{}, StatePending
 	case !e.loaded:
 		if now.Sub(e.failedAt) < p.cfg.NegativeTTL {
 			return Item{}, StateUnavailable
 		}
-		p.enqueue(key)
+		p.enqueueLocked(key)
 		return Item{}, StatePending
 	case now.Sub(e.item.FetchedAt) >= p.ttlFor(kind):
 		// A failing refresh backs off too, so a dead source is not
 		// re-contacted on every page view.
 		if now.Sub(e.failedAt) >= p.cfg.NegativeTTL {
-			p.enqueue(key)
+			p.enqueueLocked(key)
 		}
 		return e.item, StateStale
 	default:
@@ -250,20 +250,20 @@ func (p *Provider) ttlFor(kind entryKind) time.Duration {
 // enqueue schedules a fetch unless one is already in flight for key.
 func (p *Provider) enqueue(key string) {
 	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.enqueueLocked(key)
+}
+
+// enqueueLocked is enqueue with p.mu held.
+func (p *Provider) enqueueLocked(key string) {
 	if _, busy := p.inflight[key]; busy {
-		p.mu.Unlock()
 		return
 	}
-	p.inflight[key] = struct{}{}
-	p.mu.Unlock()
-
 	select {
 	case p.queue <- key:
+		p.inflight[key] = struct{}{}
 	default:
 		// Backlog full: drop and let the next lookup retry.
-		p.mu.Lock()
-		delete(p.inflight, key)
-		p.mu.Unlock()
 	}
 }
 

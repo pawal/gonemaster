@@ -205,7 +205,7 @@ _Do not edit by hand - regenerate with the command above._
 | `DS18_ROLLOVER_EVIDENCE_MULTI_KSK` | `NOTICE` | [dnssec18](../tests/dnssec/dnssec18.md) | yes |
 | `DS19_BADKEY_BLOCKLIST` | `ERROR` | [dnssec19](../tests/dnssec/dnssec19.md) | yes |
 | `DS19_BADKEY_FERMAT` | `ERROR` | [dnssec19](../tests/dnssec/dnssec19.md) | yes |
-| `DS19_BADKEY_PATTERN` | `ERROR` | [dnssec19](../tests/dnssec/dnssec19.md) | yes |
+| `DS19_BADKEY_PATTERN` | `INFO` | [dnssec19](../tests/dnssec/dnssec19.md) | yes |
 | `DS19_BADKEY_ROCA` | `ERROR` | [dnssec19](../tests/dnssec/dnssec19.md) | yes |
 | `DS19_BADKEY_RSA_INVALID` | `ERROR` | [dnssec19](../tests/dnssec/dnssec19.md) | yes |
 | `DS19_BADKEY_SMALL_D` | `ERROR` | [dnssec19](../tests/dnssec/dnssec19.md) | yes |

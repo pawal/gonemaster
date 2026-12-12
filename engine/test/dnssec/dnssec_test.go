@@ -1,10 +1,12 @@
 package dnssec
 
 import (
+	"bytes"
 	"context"
 	"crypto"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"math/big"
 	"net/netip"
 	"os"
@@ -6567,6 +6569,151 @@ func TestDNSSEC19WeakRSAKeys(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// dnssec19P256Keys builds n ECDSA P-256 DNSKEYs whose public keys start with the octets 1 to n.
+func dnssec19P256Keys(owner string, n int) []dns.RR {
+	keys := make([]dns.RR, 0, n)
+	for i := range n {
+		pub := bytes.Repeat([]byte{0x11}, 64)
+		pub[0] = byte(i + 1)
+		keys = append(keys, tctest.DNSKEYRR(owner, dns.ECDSAP256SHA256, tctest.PublicKey(base64.StdEncoding.EncodeToString(pub))))
+	}
+	return keys
+}
+
+// countChecked records the first public key octet of each key the badkeys checks run on, through the seam.
+func countChecked(t *testing.T) func() []byte {
+	t.Helper()
+	var mu sync.Mutex
+	var checked []byte
+	tctest.Stub(t, &checkDNSKEY, func(algo uint8, keyData []byte, bl *badkeys.Blocklist) ([]badkeys.Finding, error) {
+		mu.Lock()
+		checked = append(checked, keyData[0])
+		mu.Unlock()
+		return badkeys.CheckDNSKEY(algo, keyData, bl)
+	})
+	return func() []byte {
+		mu.Lock()
+		defer mu.Unlock()
+		return slices.Clone(checked)
+	}
+}
+
+// dnssec19Run runs DNSSEC19 on example against one stub nameserver per address, each answering with keys.
+func dnssec19Run(t *testing.T, ctx context.Context, keys func(owner string) []dns.RR, addrs ...string) []*logger.Entry {
+	t.Helper()
+	if err := profile.Effective().Set("badkeys.path", filepath.Join(t.TempDir(), "missing")); err != nil {
+		t.Fatalf("set badkeys.path: %v", err)
+	}
+	var specs []string
+	for i, addr := range addrs {
+		name := fmt.Sprintf("ns%d.example", i+1)
+		tctest.NS(t, ctx, name, addr, func(q tctest.Query) packet.Packet {
+			if q.Type != "DNSKEY" {
+				return packet.Packet{}
+			}
+			return answerPacket(q.Name, dns.TypeDNSKEY, keys(q.Name)...)
+		})
+		specs = append(specs, name+"/"+addr)
+	}
+	tctest.Stub(t, &delegationNameservers, func(_ context.Context, _ *zone.Zone) ([]nsdiscovery.NSItem, error) {
+		return tctest.NSItems(specs...), nil
+	})
+	tctest.Stub(t, &zoneNameservers, func(_ context.Context, _ *zone.Zone) ([]nsdiscovery.NSItem, error) {
+		return nil, nil
+	})
+	z, err := zone.New("example")
+	if err != nil {
+		t.Fatalf("zone new: %v", err)
+	}
+	entries, err := DNSSEC19(ctx, &z)
+	if err != nil {
+		t.Fatalf("dnssec19: %v", err)
+	}
+	return entries
+}
+
+func TestDNSSEC19RSAKeyOver4096Bits(t *testing.T) {
+	badkeyTags := []string{"DS19_BADKEY_BLOCKLIST", "DS19_BADKEY_FERMAT", "DS19_BADKEY_PATTERN",
+		"DS19_BADKEY_ROCA", "DS19_BADKEY_RSA_INVALID", "DS19_BADKEY_SMALL_FACTORS", "DS19_BADKEY_SMALL_D"}
+	cases := []struct {
+		name     string
+		modulus  string
+		exponent string
+		addr     string
+		want     string
+	}{
+		{"modulus over 4096 bits is skipped", strings.Repeat("ff", 513), "010001", "192.0.2.230", ""},
+		{"exponent over 4096 bits and the modulus is invalid", dnssec19SoundN, strings.Repeat("ff", 513), "192.0.2.236", "DS19_BADKEY_RSA_INVALID"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			entries := dnssec19Run(t, tctest.Context(t), func(owner string) []dns.RR {
+				return []dns.RR{dnssec19RSAKey(t, owner, tc.modulus, tc.exponent), dnssec19P256Key(owner)}
+			}, tc.addr)
+
+			tctest.RequireNoTag(t, entries, slices.DeleteFunc(slices.Clone(badkeyTags), func(tag string) bool { return tag == tc.want })...)
+			if tc.want != "" {
+				tctest.RequireCount(t, entries, tc.want, 1)
+			}
+			tctest.RequireCount(t, entries, "DS19_KEY_OK", 1)
+			if got := tctest.RequireTag(t, entries, "DS19_KEY_OK").Args["algo_num"]; got != dns.ECDSAP256SHA256 {
+				t.Errorf("DS19_KEY_OK algo_num = %v, want %d", got, dns.ECDSAP256SHA256)
+			}
+		})
+	}
+}
+
+func TestDNSSEC19ChecksSixteenKeysPerAnswer(t *testing.T) {
+	first16 := []byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}
+	cases := []struct {
+		name  string
+		keys  int
+		addr  string
+		limit bool
+	}{
+		{"sixteen keys", 16, "192.0.2.231", false},
+		{"seventeen keys", 17, "192.0.2.232", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			checked := countChecked(t)
+			log := logger.New()
+			ctx := logger.WithContext(tctest.Context(t), log)
+
+			entries := dnssec19Run(t, ctx, func(owner string) []dns.RR { return dnssec19P256Keys(owner, tc.keys) }, tc.addr)
+
+			if got := checked(); !slices.Equal(got, first16) {
+				t.Errorf("keys checked = %v, want %v", got, first16)
+			}
+			tctest.RequireTags(t, entries, "DS19_KEY_OK")
+			if tc.limit {
+				tctest.RequireLimit(t, log.Entries(), "DNSSEC19", "keys_per_answer", 16, 17)
+			} else {
+				tctest.RequireNoTag(t, log.Entries(), "LIMIT_REACHED")
+			}
+		})
+	}
+}
+
+func TestDNSSEC19ChecksEachKeyOncePerRun(t *testing.T) {
+	checked := countChecked(t)
+
+	entries := dnssec19Run(t, tctest.Context(t), func(owner string) []dns.RR { return dnssec19P256Keys(owner, 2) },
+		"192.0.2.233", "192.0.2.234", "192.0.2.235")
+
+	got := checked()
+	slices.Sort(got)
+	if !slices.Equal(got, []byte{1, 2}) {
+		t.Errorf("keys checked = %v, want [1 2]", got)
+	}
+	tctest.RequireCount(t, entries, "DS19_KEY_OK", 2)
+	for _, entry := range tctest.All(entries, "DS19_KEY_OK") {
+		if servers := tctest.Servers(t, entry.Args["servers"]); len(servers) != 3 {
+			t.Errorf("DS19_KEY_OK servers = %v, want 3", servers)
+		}
 	}
 }
 

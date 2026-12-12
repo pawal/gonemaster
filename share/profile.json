@@ -431,7 +431,7 @@
             "DS18_ROLLOVER_EVIDENCE_MULTI_KSK": "NOTICE",
             "DS19_BADKEY_BLOCKLIST": "ERROR",
             "DS19_BADKEY_FERMAT": "ERROR",
-            "DS19_BADKEY_PATTERN": "ERROR",
+            "DS19_BADKEY_PATTERN": "INFO",
             "DS19_BADKEY_ROCA": "ERROR",
             "DS19_BADKEY_RSA_INVALID": "ERROR",
             "DS19_BADKEY_SMALL_D": "ERROR",

@@ -6855,6 +6855,7 @@ type dnssec19FindingKey struct {
 func DNSSEC19(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 	const testcase = "DNSSEC19"
 	var results []*logger.Entry
+	ctx = withRunScope(ctx, testcase, z.Name)
 
 	if err := appendLog(ctx, &results, testcase, "TEST_CASE_START", map[string]any{"testcase": testcase}); err != nil {
 		return results, err
@@ -6893,6 +6894,7 @@ func DNSSEC19(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 		ordered = append(ordered, merged[key])
 	}
 	nsByIP := nameserversByIP(ordered)
+	checks := &dnssec19Checks{bl: bl, runs: map[string]func() ([]badkeys.Finding, error){}}
 
 	findingServers := map[dnssec19FindingKey][]logargs.Server{}
 	okServers := map[dnssec19Key][]logargs.Server{}
@@ -6958,6 +6960,10 @@ func DNSSEC19(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 					outcomes[i] = outcome
 					return nil
 				}
+				if len(dnskeys) > maxKeysPerAnswer {
+					limitReached(ctx, boundKeysPerAnswer, maxKeysPerAnswer, len(dnskeys))
+					dnskeys = dnskeys[:maxKeysPerAnswer]
+				}
 
 				outcome.respondsWithDNSKEY = true
 				keysWithFindings := map[dnssec19Key]bool{}
@@ -6971,7 +6977,7 @@ func DNSSEC19(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 						continue
 					}
 
-					findings, err := badkeys.CheckDNSKEY(key.Algorithm, keyData, bl)
+					findings, err := checks.check(key.Algorithm, keyData)
 					if err != nil {
 						continue
 					}
@@ -7122,6 +7128,25 @@ func DNSSEC19(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 		return results, err
 	}
 	return results, nil
+}
+
+// dnssec19Checks runs the badkeys checks once per algorithm and public key in a run.
+type dnssec19Checks struct {
+	bl   *badkeys.Blocklist
+	mu   sync.Mutex
+	runs map[string]func() ([]badkeys.Finding, error)
+}
+
+func (c *dnssec19Checks) check(algo uint8, keyData []byte) ([]badkeys.Finding, error) {
+	id := string(append([]byte{algo}, keyData...))
+	c.mu.Lock()
+	run, ok := c.runs[id]
+	if !ok {
+		run = sync.OnceValues(func() ([]badkeys.Finding, error) { return checkDNSKEY(algo, keyData, c.bl) })
+		c.runs[id] = run
+	}
+	c.mu.Unlock()
+	return run()
 }
 
 func dnssec19ServersForNameservers(servers []nameserver.Nameserver) []logargs.Server {
@@ -8056,6 +8081,7 @@ var (
 	dnssecAlgorithmSupported = dnssecutil.AlgorithmSupported
 	verifyCandidates         = dnssecutil.VerifyCandidates
 	keyTag                   = dnssecutil.KeyTag
+	checkDNSKEY              = badkeys.CheckDNSKEY
 )
 
 // Bound names in LIMIT_REACHED.
@@ -8063,7 +8089,11 @@ const (
 	boundNSEC3Iterations = "nsec3_iterations"
 	boundKeysPerTag      = "keys_per_tag"
 	boundRRSIGsPerRRset  = "rrsigs_per_rrset"
+	boundKeysPerAnswer   = "keys_per_answer"
 )
+
+// maxKeysPerAnswer is the DNSKEYs of one answer that DNSSEC19 checks.
+const maxKeysPerAnswer = 16
 
 // Values of the reason arg on a signature that does not verify.
 const (

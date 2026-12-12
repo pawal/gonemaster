@@ -1,5 +1,7 @@
 package badkeys
 
+import "errors"
+
 // Finding represents a single detected vulnerability or blocklist match.
 type Finding struct {
 	// Check is the check name: "fermat", "pattern", "roca", "rsainvalid",
@@ -18,6 +20,9 @@ type Finding struct {
 // Returns a list of findings (empty if the key passes all checks).
 func CheckDNSKEY(algo uint8, keyData []byte, bl *Blocklist) ([]Finding, error) {
 	key, err := ParseDNSKEY(algo, keyData)
+	if errors.Is(err, errExponentNotBelowModulus) {
+		return []Finding{{Check: "rsainvalid"}}, nil
+	}
 	if err != nil {
 		return nil, err
 	}

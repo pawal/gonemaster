@@ -43,7 +43,7 @@ buildGo127Module (finalAttrs: {
   inherit version;
   src = source;
 
-  vendorHash = "sha256-nYKCr3jPQw2QIBSY2H014Zx8W/OXhzDe5+xpzKCYYjU=";
+  vendorHash = "sha256-iXNAFFnDeqS6zJeE8ZDR/xATPn6UCkK6xhL32aVjMJU=";
 
   subPackages = [
     "cmd/gonemaster"

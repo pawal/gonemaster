@@ -426,7 +426,8 @@ PACKAGE_BADKEYS ?= 1
 BADKEYS_DEP := $(if $(PACKAGE_BADKEYS),share/badkeys/blocklist.dat share/badkeys/badkeysdata.json)
 DIST_DIR := dist
 PKG_DIR := $(DIST_DIR)/packages
-NFPM := $(GO) run github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
+NFPM_VERSION ?= v2.49.2
+NFPM := $(GO) run github.com/goreleaser/nfpm/v2/cmd/nfpm@$(NFPM_VERSION)
 PER_ARCH_PKGS := gonemaster gonemaster-server gonemaster-server-nogui gonemaster-client gonemaster-nagios gonemaster-mcp
 
 # Refresh blocklist data only if missing; an explicit `make badkeys-update`

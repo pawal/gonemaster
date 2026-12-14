@@ -7,6 +7,7 @@ Status: Final
 - Compare delegation glue addresses against child authoritative address data for in-domain nameservers.
 - Compare not-in-domain glue addresses against recursive public lookup results.
 - List the sibling glue the parent referrals include.
+- Report each parent nameserver whose referral lacks glue that another parent nameserver's referral includes.
 
 ## Preconditions And Inputs
 - Preconditions:
@@ -17,6 +18,7 @@ Status: Final
   - Child-side nameserver servers via [`AllNameservers`](../../nameserver-resolution.md#allnameservers).
   - Recursive lookup results via `recurse` for not-in-domain checks and referral fallbacks.
   - The parent zone name, memoized by the parent lookup behind `queryParentAll`.
+  - The source address of each parent response (`AnswerFrom`). A response does not record the name of the parent nameserver that sent it.
 - Profile/config knobs that affect behavior:
   - `net.ipv4` and `net.ipv6`: filter which child nameserver addresses are queried.
 
@@ -31,7 +33,7 @@ Status: Final
 
    A response failing any condition contributes neither NS names nor glue. AA is not consulted, since parents that set AA on referrals are still serving a referral.
 4. Collect unique child NS names from the authority section of the usable referrals.
-5. Read glue items `owner/ip` from the additional section of each usable referral, keeping only owners present in the authority NS set of that same response. Glue is never taken from separate address queries to the parent, so a parent that answers out-of-domain names directly cannot contribute bogus glue.
+5. Read glue items `owner/ip` from the additional section of each usable referral, keeping only owners present in the authority NS set of that same response. Glue is never taken from separate address queries to the parent, so a parent that answers out-of-domain names directly cannot contribute bogus glue. The union of these items over all usable referrals is the glue union. Each usable referral also keeps its own glue items, its source address and its wire length.
 6. Group usable referrals by the delegation NS name set they carry:
    - The per-parent key is the sorted set of lowercased NS names from that response's authority section. Glue addresses and TTLs are not part of the key.
    - A parent server that does not respond, or whose response is not a usable referral, contributes no set and is excluded from the comparison.
@@ -42,6 +44,8 @@ Status: Final
    - not-in-domain extended glue (`extendedGlue` grouped by NS name).
 
    Unless the input is undelegated, and when the parent zone name is known, collect every extended glue item whose owner name is at or below the parent zone name. Their owner names are sibling domain name servers (RFC 9499 section 7). If any exist, emit `SIBLING_GLUE_PRESENT` with `servers`.
+
+   Unless the input is undelegated, compare each usable referral with the glue union. Its omitted items are the glue union items whose owner name is in the authority NS set of that response and that its additional section does not contain. Glue union items for a name outside that NS set are not compared. An omitted item whose owner name is at or below the child zone name is in-domain. When the parent zone name is known, an omitted item whose owner name is at or below the parent zone name and not at or below the child zone name is sibling. Other omitted items are not reported. Per source address, in response order and once per address, emit `IN_DOMAIN_GLUE_OMITTED` when in-domain items were omitted (RFC 9471 section 3.1), then `SIBLING_GLUE_OMITTED` when sibling items were omitted (RFC 9471 section 3.2), each with `address`, `servers` and `size`.
 8. Build in-domain NS name set from [`AllNSNames`](../../nameserver-resolution.md#allnsnames), and in-domain child NS servers from [`AllNameservers`](../../nameserver-resolution.md#allnameservers) (respecting enabled IP versions).
 9. If [`AllNameservers`](../../nameserver-resolution.md#allnameservers) yields no usable in-domain child NS servers:
    - Materialize child NS server endpoints from in-domain strict glue, respecting enabled IP versions.
@@ -96,6 +100,16 @@ split parent glue by domain relation:
 sibling glue (skipped for undelegated input or an unknown parent name):
    extendedGlue items with parentName.IsInBailiwick(nsName)
    non-empty -> SIBLING_GLUE_PRESENT (servers, sorted)
+
+omitted glue (skipped for undelegated input), per usable referral,
+once per AnswerFrom, in response order:
+   omitted = glue union items for names in this response's NS set
+             minus this response's glue items
+   z.Name.IsInBailiwick(nsName)                  -> in-domain
+   parentName.IsInBailiwick(nsName), name known  -> sibling
+   otherwise                                     -> not reported
+   in-domain non-empty -> IN_DOMAIN_GLUE_OMITTED (address, servers, size)
+   sibling non-empty   -> SIBLING_GLUE_OMITTED (address, servers, size)
 
 build in-domain name set + NS server set:
    inBailiwickNames  = AllNSNames names filtered by IsInBailiwick
@@ -166,10 +180,12 @@ emit TEST_CASE_END
 | `DELEGATION_NS_SET` | One distinct delegation NS name set (with the parent servers serving it), emitted per set when parents disagree. |
 | `EXTRA_ADDRESS_CHILD` | For names that have glue and no in-domain mismatch, the child serves addresses not present in that name's glue. |
 | `IN_DOMAIN_ADDR_MISMATCH` | An in-domain name's glue contains addresses the child does not serve, while the child serves at least one address for it. Emitted once per affected name. |
+| `IN_DOMAIN_GLUE_OMITTED` | A usable referral does not contain glue that another usable referral contains for an in-domain name in its own authority NS set; RFC 9471 section 3.1 requires all available in-domain glue or TC=1. Emitted once per parent server address. Not emitted for undelegated input. |
 | `MISSING_ADDRESS_CHILD` | An in-domain name has glue in the delegation but the child zone serves no address record for it. Emitted once per affected name. |
 | `MULTIPLE_DELEGATION_NS_SET` | Responding parent nameservers serve more than one distinct delegation NS name set; RFC 1034 section 4.3.5 distributes zone changes to every authoritative server. |
 | `NO_RESPONSE` | A child nameserver did not return a response for an in-domain A/AAAA lookup. |
 | `NOT_IN_DOMAIN_ADDR_MISMATCH` | Not-in-domain glue contains addresses not found in a settled recursive A/AAAA lookup. |
+| `SIBLING_GLUE_OMITTED` | A usable referral does not contain glue that another usable referral contains for a sibling domain name server in its own authority NS set (RFC 9471 section 3.2). Emitted once per parent server address. Not emitted for undelegated input or when the parent zone name is unknown. |
 | `SIBLING_GLUE_PRESENT` | Usable referrals include glue whose owner name is at or below the parent zone name and not at or below the child zone name (RFC 9499 section 7). Not emitted for undelegated input. |
 | `TEST_CASE_END` | Testcase completion marker is emitted. |
 | `TEST_CASE_START` | Testcase start marker is emitted. |
@@ -187,6 +203,9 @@ emit TEST_CASE_END
 | `IN_DOMAIN_ADDR_MISMATCH` | `ns` | `string` | The in-domain nameserver name this mismatch belongs to. |
 | `IN_DOMAIN_ADDR_MISMATCH` | `parent_servers` | `array<object>` | Structured list of this name's glue addresses that the child does not serve; each item is `{ "ns": "...", "address": "..." }`. |
 | `IN_DOMAIN_ADDR_MISMATCH` | `zone_servers` | `array<object>` | Structured list of the child authoritative addresses for the same name; each item is `{ "ns": "...", "address": "..." }`. |
+| `IN_DOMAIN_GLUE_OMITTED` | `address` | `string` | Source address of the referral (`AnswerFrom`). No `ns` argument is emitted: the response does not record the parent nameserver name. |
+| `IN_DOMAIN_GLUE_OMITTED` | `servers` | `array<object>` | Sorted in-domain glue union items that the referral does not contain; each item is `{ "ns": "...", "address": "..." }`. |
+| `IN_DOMAIN_GLUE_OMITTED` | `size` | `int` | Wire length of the referral in octets. |
 | `MISSING_ADDRESS_CHILD` | `ns` | `string` | The in-domain nameserver name that has glue but no address record in the child zone. |
 | `MULTIPLE_DELEGATION_NS_SET` | `count` | `int` | Number of distinct delegation NS name sets observed. |
 | `MULTIPLE_DELEGATION_NS_SET` | `ns_names` | `array<string>` | Sorted NS names not served by every parent: the union of the observed sets minus their intersection. Never empty when the tag is emitted. |
@@ -194,6 +213,9 @@ emit TEST_CASE_END
 | `NO_RESPONSE` | `address` | `string` | Nameserver IP address for the same endpoint. |
 | `NOT_IN_DOMAIN_ADDR_MISMATCH` | `parent_servers` | `array<object>` | Structured parent not-in-domain glue endpoint list for one NS name. |
 | `NOT_IN_DOMAIN_ADDR_MISMATCH` | `zone_servers` | `array<object>` | Structured recursively resolved endpoint list for the same NS name. |
+| `SIBLING_GLUE_OMITTED` | `address` | `string` | Source address of the referral (`AnswerFrom`). No `ns` argument is emitted: the response does not record the parent nameserver name. |
+| `SIBLING_GLUE_OMITTED` | `servers` | `array<object>` | Sorted sibling glue union items that the referral does not contain; each item is `{ "ns": "...", "address": "..." }`. |
+| `SIBLING_GLUE_OMITTED` | `size` | `int` | Wire length of the referral in octets. |
 | `SIBLING_GLUE_PRESENT` | `servers` | `array<object>` | Sorted sibling glue items from all usable referrals; each item is `{ "ns": "...", "address": "..." }`. |
 | `TEST_CASE_END` | `testcase` | `string` | Testcase display name (`Consistency05`). |
 | `TEST_CASE_START` | `testcase` | `string` | Testcase display name (`Consistency05`). |
@@ -207,10 +229,12 @@ emit TEST_CASE_END
 | `DELEGATION_NS_SET` | `INFO` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). |
 | `EXTRA_ADDRESS_CHILD` | `NOTICE` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). |
 | `IN_DOMAIN_ADDR_MISMATCH` | `ERROR` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). |
+| `IN_DOMAIN_GLUE_OMITTED` | `WARNING` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). RFC 9471 section 3.1: a referral MUST include all available in-domain glue or set TC=1. |
 | `MISSING_ADDRESS_CHILD` | `NOTICE` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). |
 | `MULTIPLE_DELEGATION_NS_SET` | `WARNING` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). |
 | `NO_RESPONSE` | `DEBUG` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). |
 | `NOT_IN_DOMAIN_ADDR_MISMATCH` | `ERROR` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). |
+| `SIBLING_GLUE_OMITTED` | `INFO` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). RFC 9471 section 3.2: a referral SHOULD include all available glue and MAY set TC=1 when sibling glue does not fit. |
 | `SIBLING_GLUE_PRESENT` | `INFO` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). RFC 9471 section 3.2: a referral SHOULD include all available glue. |
 | `TEST_CASE_END` | `DEBUG` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). |
 | `TEST_CASE_START` | `DEBUG` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). |
@@ -224,6 +248,7 @@ emit TEST_CASE_END
   - Upstream: reports missing glue as `CS05_MISSING_GLUE_FOR_NS`, `CS05_MISSING_GLUE_FOR_NS_UNDEL` and `CS05_MISSING_GLUE_FOR_ROOT_NS`. Gonemaster: Delegation01 reports `IN_DOMAIN_GLUE_MISSING`; undelegated input reports `FAKE_DELEGATION_IN_ZONE_NO_IP`.
   - Upstream: suppresses `CS05_NO_MISMATCH_GLUE_ZONE` when any `CS05_*` tag fired. Gonemaster: `ADDRESSES_MATCH` depends on address faults only.
   - Upstream: reports sibling glue only when its addresses mismatch. Gonemaster: `SIBLING_GLUE_PRESENT` at `INFO` lists all sibling glue.
+  - Upstream: includes glue in the delegation key, so a parent server whose glue differs from another's is a separate delegation in `CS05_INCONSISTENT_DELEGATION`. Gonemaster: a usable referral that does not contain glue another usable referral contains is reported per parent server address, as `IN_DOMAIN_GLUE_OMITTED` at `WARNING` and `SIBLING_GLUE_OMITTED` at `INFO`.
 - Potential upstream report:
   - `no`
 
@@ -239,6 +264,7 @@ The delegation comparison is bounded by what the protocol lets a server omit wit
 Deployed parents do omit in-domain referral glue with TC clear, contrary to RFC 9471 section 3.1, so neither lawful trimming nor a compliant TC signal can be assumed. Two consequences follow:
 
 - **Cross-parent equality uses the authority section only**. An incomplete NS RRset can reach the client only together with TC=1 (RFC 2181 section 5.1), so a difference observed between TC-clear authority sections is real. Glue may arrive incomplete with no signal at all, so it cannot key a cross-parent equality check; glue faults are instead reported from the union of glue across all parents, where omission can only hide a fault and never invent one.
+- **Omitted glue is reported per parent server, apart from the delegation key**. A usable referral that does not contain a glue union item for a name in its own NS set either omitted available glue or was generated from different zone data. For an in-domain name the first breaks RFC 9471 section 3.1 and the second RFC 1034 section 4.3.5. For a sibling name RFC 9471 section 3.2 permits the omission.
 - **TC-set responses are skipped by this testcase**, not only by the transport. Truncated responses are normally replaced by a TCP retry (`resolver.defaults.fallback`), but with fallback disabled the truncated UDP response is returned as is, and per RFC 2181 section 9 its partial authority section would otherwise fabricate a set difference.
 
 The same asymmetry governs the address comparison:
@@ -267,4 +293,16 @@ The same asymmetry governs the address comparison:
 - `SIBLING_GLUE_PRESENT` is emitted before any child lookup, so `CHILD_ZONE_LAME` does not suppress it.
 - With undelegated input the parent referral is synthesized from the supplied nameservers, so `SIBLING_GLUE_PRESENT` is not emitted.
 - `ADDRESSES_MATCH` does not depend on `SIBLING_GLUE_PRESENT`.
+- `IN_DOMAIN_GLUE_OMITTED` and `SIBLING_GLUE_OMITTED` compare each usable referral with the glue union. With fewer than two usable referrals, or when every usable referral contains the same glue items, neither tag is emitted.
+- A name outside the authority NS set of a referral is not compared for that referral; `MULTIPLE_DELEGATION_NS_SET` reports the NS set difference.
+- A name whose glue every usable referral omits is not in the glue union and is reported by neither tag. Delegation01 reports an in-domain name without glue as `IN_DOMAIN_GLUE_MISSING`.
+- Two parent servers that return different addresses for one name each lack the address of the other, so each gets an entry. `IN_DOMAIN_ADDR_MISMATCH` reports the address the child zone does not serve.
+- A parent server that omits all glue gets one `IN_DOMAIN_GLUE_OMITTED` entry listing every in-domain glue union item, and one `SIBLING_GLUE_OMITTED` entry when the glue union has sibling items.
+- Glue for an unrelated name server (RFC 9499 section 7) is reported by neither tag.
+- A TC-set response and a response that is not a usable referral are not compared and contribute no glue union items.
+- The parent server is identified by the source address of its response. Responses from one address are reported once.
+- The parent referral query advertises an EDNS payload size of 1232 octets; `size` is the wire length of the referral returned.
+- `IN_DOMAIN_GLUE_OMITTED` and `SIBLING_GLUE_OMITTED` are emitted before any child lookup, so `CHILD_ZONE_LAME` does not suppress them.
+- With undelegated input the parent referral is synthesized from the supplied nameservers, so neither tag is emitted.
+- `ADDRESSES_MATCH` does not depend on `IN_DOMAIN_GLUE_OMITTED` or `SIBLING_GLUE_OMITTED`.
 - Disabled IP versions affect child authoritative probes indirectly by filtering queried child servers.

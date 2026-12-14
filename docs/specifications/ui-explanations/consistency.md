@@ -58,7 +58,7 @@ Header: Glue address not present in the zone
 
 Description:
 
-The parent zone publishes a glue address for one of your nameservers that is not in the matching A or AAAA records in your own zone. Resolvers initially use the glue, so traffic will go to the address the parent advertises - which is not the one your zone says is correct. The two sides must be brought back into agreement or some clients will hit a stale or wrong server.
+The parent zone publishes a glue address for one of your nameservers that is not in the matching A or AAAA records in your own zone. Resolvers initially use the glue, so traffic will go to the address the parent advertises, which is not the one your zone says is correct. The two sides must be brought back into agreement or some clients will hit a stale or wrong server.
 
 ## Tag MISSING_ADDRESS_CHILD
 
@@ -74,7 +74,7 @@ Header: Glue address disagrees with public DNS
 
 Description:
 
-The parent zone's delegation for your domain includes glue address records for a nameserver whose name is outside the zone, and those addresses do not match what is visible in the public DNS for that name. Out-of-zone glue should not be used at all - and when it disagrees with reality it is guaranteed to cause inconsistent lookups depending on which resolver a client happens to use.
+The parent zone's delegation for your domain includes glue address records for a nameserver whose name is outside your zone, and those addresses do not match the address records published for that name. Resolvers that use the glue reach a different address than resolvers that look the name up, so the glue at the parent or the address records for the name must be corrected.
 
 ## Tag MULTIPLE_DELEGATION_NS_SET
 
@@ -83,3 +83,11 @@ Header: Parent nameservers serve different delegations
 Description:
 
 The parent zone's nameservers do not all hand out the same delegation for your zone - the set of NS names differs depending on which parent server is asked. This is normal for a short time after a delegation change; if it persists, resolvers keep being steered to different nameserver sets and some may reach servers that no longer host your zone.
+
+## Tag IN_DOMAIN_GLUE_OMITTED
+
+Header: Parent server omits glue for your nameservers
+
+Description:
+
+One of the parent zone's nameservers sends a referral for your domain that leaves out glue addresses the other parent nameservers include for nameservers inside your domain. A resolver that asks this parent server gets no address for the listed nameservers and can only reach them through one of your other nameservers. The parent zone operator must make every one of its nameservers include all glue for your domain.

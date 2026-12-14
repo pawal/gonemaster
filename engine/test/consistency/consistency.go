@@ -159,10 +159,12 @@ func Metadata() map[string][]string {
 			"DELEGATION_NS_SET",
 			"EXTRA_ADDRESS_CHILD",
 			"IN_DOMAIN_ADDR_MISMATCH",
+			"IN_DOMAIN_GLUE_OMITTED",
 			"MISSING_ADDRESS_CHILD",
 			"MULTIPLE_DELEGATION_NS_SET",
 			"NO_RESPONSE",
 			"NOT_IN_DOMAIN_ADDR_MISMATCH",
+			"SIBLING_GLUE_OMITTED",
 			"SIBLING_GLUE_PRESENT",
 			"TEST_CASE_END",
 			"TEST_CASE_START",
@@ -829,11 +831,13 @@ func Consistency05(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 
 	// Glue comes only from a usable referral, and only for names that same
 	// response delegates to.
+	var referrals []referralGlue
 	for _, resp := range nsResponses {
 		authNames, ok := referralNSNames(z, resp)
 		if !ok {
 			continue
 		}
+		ref := referralGlue{from: resp.AnswerFrom, size: referralSize(resp), names: authNames, items: map[string]bool{}}
 		for _, key := range slices.Sorted(maps.Keys(authNames)) {
 			nsName := authNames[key]
 			for _, rr := range resp.GetRecordsForName("A", nsName, "additional") {
@@ -843,6 +847,7 @@ func Consistency05(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 				}
 				glueKey := strings.ToLower(rr.Header().Name) + "/" + aRR.Addr.String()
 				parentGlues[glueKey] = nsName
+				ref.items[glueKey] = true
 			}
 			for _, rr := range resp.GetRecordsForName("AAAA", nsName, "additional") {
 				AAAArr, ok := rr.(*dns.AAAA)
@@ -851,8 +856,10 @@ func Consistency05(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 				}
 				glueKey := strings.ToLower(rr.Header().Name) + "/" + AAAArr.Addr.String()
 				parentGlues[glueKey] = nsName
+				ref.items[glueKey] = true
 			}
 		}
+		referrals = append(referrals, ref)
 	}
 
 	// Report when responding parents serve different delegation NS sets.
@@ -888,6 +895,25 @@ func Consistency05(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 		setTypedServersFromAddrKeysAtKey(args, "servers", sibling)
 		if err := appendLog(ctx, &results, testcase, "SIBLING_GLUE_PRESENT", args); err != nil {
 			return results, err
+		}
+	}
+
+	for _, ref := range glueOmissions(z, referrals, parentGlues) {
+		if len(ref.inDomain) > 0 {
+			args := map[string]any{"size": ref.size}
+			logargs.SetNS(args, "", ref.from)
+			setTypedServersFromAddrKeysAtKey(args, "servers", ref.inDomain)
+			if err := appendLog(ctx, &results, testcase, "IN_DOMAIN_GLUE_OMITTED", args); err != nil {
+				return results, err
+			}
+		}
+		if len(ref.sibling) > 0 {
+			args := map[string]any{"size": ref.size}
+			logargs.SetNS(args, "", ref.from)
+			setTypedServersFromAddrKeysAtKey(args, "servers", ref.sibling)
+			if err := appendLog(ctx, &results, testcase, "SIBLING_GLUE_OMITTED", args); err != nil {
+				return results, err
+			}
 		}
 	}
 
@@ -1241,6 +1267,58 @@ func siblingGlue(z *zone.Zone, extendedGlue map[string][]string) []string {
 	}
 	slices.Sort(items)
 	return items
+}
+
+// referralGlue is the glue of one usable referral and the union items it omits.
+type referralGlue struct {
+	from     string
+	size     int
+	names    map[string]dnsname.Name
+	items    map[string]bool
+	inDomain []string
+	sibling  []string
+}
+
+// referralSize returns the wire length of a referral, else its unpacked length.
+func referralSize(resp packet.Packet) int {
+	if n := len(packet.Wire(resp.Msg)); n > 0 {
+		return n
+	}
+	return resp.Msg.Len()
+}
+
+// glueOmissions returns the referrals, once per address, lacking union glue for names in their own NS set.
+func glueOmissions(z *zone.Zone, referrals []referralGlue, union map[string]dnsname.Name) []referralGlue {
+	if z.Recursor().Undelegated(z.Name.String()) {
+		return nil
+	}
+	parent, parentKnown := parentZoneName(z)
+	seen := map[string]bool{}
+	var out []referralGlue
+	for _, ref := range referrals {
+		if seen[ref.from] {
+			continue
+		}
+		seen[ref.from] = true
+		for item, nsName := range union {
+			if _, ok := ref.names[nsName.String()]; !ok || ref.items[item] {
+				continue
+			}
+			switch {
+			case z.Name.IsInBailiwick(nsName):
+				ref.inDomain = append(ref.inDomain, item)
+			case parentKnown && parent.IsInBailiwick(nsName):
+				ref.sibling = append(ref.sibling, item)
+			}
+		}
+		if len(ref.inDomain) == 0 && len(ref.sibling) == 0 {
+			continue
+		}
+		slices.Sort(ref.inDomain)
+		slices.Sort(ref.sibling)
+		out = append(out, ref)
+	}
+	return out
 }
 
 // parentReferralQueryOptions advertises a payload size that fits a full

@@ -10,6 +10,7 @@ All notable changes to all gonemaster components will be documented in this file
 
 ### Fixed
 
+- ui-public: correct the `NOT_IN_DOMAIN_ADDR_MISMATCH` explanation
 - server: concurrent lookups of one external registry dataset or RDAP record start one fetch, not two
 
 ## [v1.7.34] - 2026-12-12

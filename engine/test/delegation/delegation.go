@@ -527,22 +527,21 @@ func Delegation03(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 		msg.Ns = append(msg.Ns, nsRR)
 	}
 
-	nssV4 := filterByIPVersion(nss, constants.IPVersion4)
-	if len(nssV4) > 0 && allInBailiwick(parent.Name, nssV4) {
-		ns := nssV4[0]
-		aRR := &dns.A{}
-		aRR.Hdr = dns.Header{Name: dnsutil.Fqdn(ns.Name.String()), Class: dns.ClassINET}
-		aRR.Addr = ns.Address
-		msg.Extra = append(msg.Extra, aRR)
-	}
-
-	nssV6 := filterByIPVersion(nss, constants.IPVersion6)
-	if len(nssV6) > 0 && allInBailiwick(parent.Name, nssV6) {
-		ns := nssV6[0]
-		aaaaRR := &dns.AAAA{}
-		aaaaRR.Hdr = dns.Header{Name: dnsutil.Fqdn(ns.Name.String()), Class: dns.ClassINET}
-		aaaaRR.Addr = ns.Address
-		msg.Extra = append(msg.Extra, aaaaRR)
+	inDomain := slices.DeleteFunc(slices.Clone(nss), func(ns nameserver.Nameserver) bool {
+		return !z.Name.IsInBailiwick(ns.Name)
+	})
+	for _, version := range []int{constants.IPVersion4, constants.IPVersion6} {
+		glue := filterByIPVersion(inDomain, version)
+		if len(glue) == 0 {
+			// One record for a family without in-domain glue.
+			all := filterByIPVersion(nss, version)
+			if len(all) > 0 && allInBailiwick(parent.Name, all) {
+				glue = all[:1]
+			}
+		}
+		for _, ns := range glue {
+			msg.Extra = append(msg.Extra, glueRR(ns, version))
+		}
 	}
 
 	if err := msg.Pack(); err != nil {
@@ -1065,6 +1064,18 @@ func maxLengthNameFor(top dnsname.Name) string {
 		}
 	}
 	return name
+}
+
+func glueRR(ns nameserver.Nameserver, version int) dns.RR {
+	hdr := dns.Header{Name: dnsutil.Fqdn(ns.Name.String()), Class: dns.ClassINET}
+	if version == constants.IPVersion4 {
+		rr := &dns.A{Hdr: hdr}
+		rr.Addr = ns.Address
+		return rr
+	}
+	rr := &dns.AAAA{Hdr: hdr}
+	rr.Addr = ns.Address
+	return rr
 }
 
 func allInBailiwick(parent dnsname.Name, nss []nameserver.Nameserver) bool {

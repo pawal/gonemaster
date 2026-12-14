@@ -767,7 +767,7 @@
         {
           "tag": "TOTAL_NAME_MISMATCH",
           "file": "engine/test/delegation/delegation.go",
-          "line": 936,
+          "line": 935,
           "shape": "string"
         }
       ]
@@ -1492,13 +1492,13 @@
         {
           "tag": "EXTRA_NAME_CHILD",
           "file": "engine/test/delegation/delegation.go",
-          "line": 924,
+          "line": 923,
           "shape": "string"
         },
         {
           "tag": "EXTRA_NAME_PARENT",
           "file": "engine/test/delegation/delegation.go",
-          "line": 919,
+          "line": 918,
           "shape": "string"
         }
       ]
@@ -1587,7 +1587,7 @@
         {
           "tag": "TOTAL_NAME_MISMATCH",
           "file": "engine/test/delegation/delegation.go",
-          "line": 936,
+          "line": 935,
           "shape": "string"
         }
       ]
@@ -3336,19 +3336,19 @@
         {
           "tag": "REFERRAL_SIZE_LARGE",
           "file": "engine/test/delegation/delegation.go",
-          "line": 558,
+          "line": 557,
           "shape": "unknown"
         },
         {
           "tag": "REFERRAL_SIZE_OK",
           "file": "engine/test/delegation/delegation.go",
-          "line": 562,
+          "line": 561,
           "shape": "unknown"
         },
         {
           "tag": "REFERRAL_SIZE_TOO_LARGE",
           "file": "engine/test/delegation/delegation.go",
-          "line": 554,
+          "line": 553,
           "shape": "unknown"
         },
         {
@@ -3951,7 +3951,7 @@
     {
       "tag": "IPV4_DISABLED",
       "file": "engine/test/delegation/delegation.go",
-      "line": 1157,
+      "line": 1168,
       "args_expr": "withNameserverArgs(ns, map[string]any{\n\t\"query_type\": rrtype,\n})"
     },
     {
@@ -4041,7 +4041,7 @@
     {
       "tag": "IPV6_DISABLED",
       "file": "engine/test/delegation/delegation.go",
-      "line": 1147,
+      "line": 1158,
       "args_expr": "withNameserverArgs(ns, map[string]any{\n\t\"query_type\": rrtype,\n})"
     },
     {
@@ -4101,13 +4101,13 @@
     {
       "tag": "IS_NOT_AUTHORITATIVE",
       "file": "engine/test/delegation/delegation.go",
-      "line": 644,
+      "line": 643,
       "args_expr": "withNameserverArgs(task.ns, map[string]any{\n\t\"proto\": protoLabel(useVC),\n})"
     },
     {
       "tag": "IS_NOT_AUTHORITATIVE_REFERRAL",
       "file": "engine/test/delegation/delegation.go",
-      "line": 638,
+      "line": 637,
       "args_expr": "withNameserverArgs(task.ns, map[string]any{\n\t\"proto\": protoLabel(useVC),\n})"
     },
     {
@@ -4197,7 +4197,7 @@
     {
       "tag": "NO_RESPONSE",
       "file": "engine/test/delegation/delegation.go",
-      "line": 738,
+      "line": 737,
       "args_expr": "args"
     },
     {
@@ -4365,13 +4365,13 @@
     {
       "tag": "SOA_NOT_EXISTS",
       "file": "engine/test/delegation/delegation.go",
-      "line": 850,
+      "line": 849,
       "args_expr": "withNameserverArgs(task.ns, nil)"
     },
     {
       "tag": "UNEXPECTED_RCODE",
       "file": "engine/test/delegation/delegation.go",
-      "line": 743,
+      "line": 742,
       "args_expr": "args"
     },
     {

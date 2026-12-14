@@ -761,6 +761,115 @@ func TestConsistency05OutOfDomainComparesSettledFamilyOnly(t *testing.T) {
 	}
 }
 
+func TestConsistency05SiblingGlue(t *testing.T) {
+	cases := []struct {
+		name    string
+		zone    string
+		parent  string
+		known   bool
+		glue    map[string][]string
+		servers []string
+	}{
+		{name: "sibling under the root", zone: "example", parent: ".", known: true,
+			glue:    map[string][]string{"ns1.other": {"192.0.2.1", "2001:db8::1"}},
+			servers: []string{"ns1.other/192.0.2.1", "ns1.other/2001:db8::1"}},
+		{name: "unrelated glue left out", zone: "child.parent", parent: "parent", known: true,
+			glue:    map[string][]string{"ns1.sibling.parent": {"192.0.2.1"}, "ns1.unrelated": {"192.0.2.2"}},
+			servers: []string{"ns1.sibling.parent/192.0.2.1"}},
+		{name: "sibling equal to the parent apex", zone: "child.parent", parent: "parent", known: true,
+			glue:    map[string][]string{"parent": {"192.0.2.3"}},
+			servers: []string{"parent/192.0.2.3"}},
+		{name: "unrelated glue only", zone: "child.parent", parent: "parent", known: true,
+			glue: map[string][]string{"ns1.unrelated": {"192.0.2.2"}}},
+		{name: "parent unknown", zone: "example", parent: ".", known: false,
+			glue: map[string][]string{"ns1.other": {"192.0.2.1"}}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := tctest.Context(t)
+			stubOutOfDomainDelegation(t, tc.glue,
+				func(_ context.Context, _ *zone.Zone, _ string, _ string) (packet.Packet, error) {
+					return packet.Packet{}, nil
+				})
+			tctest.Stub(t, &parentZoneName, func(_ *zone.Zone) (dnsname.Name, bool) {
+				return dnsname.New(tc.parent), tc.known
+			})
+
+			entries := runConsistency05(t, ctx, tc.zone)
+			tctest.RequireTag(t, entries, "ADDRESSES_MATCH")
+			if tc.servers == nil {
+				tctest.RequireNoTag(t, entries, "SIBLING_GLUE_PRESENT")
+				return
+			}
+			tctest.RequireCount(t, entries, "SIBLING_GLUE_PRESENT", 1)
+			got := tctest.EndpointsAt(tctest.First(entries, "SIBLING_GLUE_PRESENT").Args, "servers")
+			if !slices.Equal(got, tc.servers) {
+				t.Fatalf("expected servers %v, got %v", tc.servers, got)
+			}
+		})
+	}
+}
+
+func TestConsistency05SiblingGlueSkipsUndelegatedInput(t *testing.T) {
+	ctx := tctest.Context(t)
+	glue := map[string][]string{"ns1.other": {"192.0.2.1"}}
+	stubOutOfDomainDelegation(t, glue,
+		func(_ context.Context, _ *zone.Zone, _ string, _ string) (packet.Packet, error) {
+			return packet.Packet{}, nil
+		})
+	tctest.Stub(t, &parentZoneName, func(_ *zone.Zone) (dnsname.Name, bool) {
+		return dnsname.New("."), true
+	})
+
+	entries, err := Consistency05(ctx, tctest.ZoneWithAddrs(t, "example", glue))
+	if err != nil {
+		t.Fatalf("consistency05: %v", err)
+	}
+	tctest.RequireTag(t, entries, "ADDRESSES_MATCH")
+	tctest.RequireNoTag(t, entries, "SIBLING_GLUE_PRESENT")
+}
+
+func TestConsistency05SiblingGlueWithLameChild(t *testing.T) {
+	ctx := tctest.Context(t)
+	tctest.Stub(t, &allNSNames, func(_ context.Context, _ *zone.Zone) ([]dnsname.Name, error) {
+		return []dnsname.Name{dnsname.New("ns1.example")}, nil
+	})
+	authNS := tctest.NS(t, ctx, "auth.example", "192.0.2.53", func(tctest.Query) packet.Packet {
+		return tctest.Response(tctest.NotAuthoritative())
+	})
+	tctest.Stub(t, &allNameservers, func(_ context.Context, _ *zone.Zone) ([]nameserver.Nameserver, error) {
+		return []nameserver.Nameserver{authNS}, nil
+	})
+	tctest.Stub(t, &queryParentAll, func(_ context.Context, _ *zone.Zone, name string, _ string) ([]packet.Packet, error) {
+		return []packet.Packet{nsPacketWithGlue(name, map[string][]string{"ns1.other": {"192.0.2.1"}})}, nil
+	})
+	tctest.Stub(t, &parentZoneName, func(_ *zone.Zone) (dnsname.Name, bool) {
+		return dnsname.New("."), true
+	})
+
+	entries := runConsistency05(t, ctx, "example")
+	tctest.RequireTags(t, entries, "CHILD_ZONE_LAME", "SIBLING_GLUE_PRESENT")
+}
+
+func TestDefaultParentZoneName(t *testing.T) {
+	ctx := tctest.Context(t)
+
+	unresolved := tctest.Zone(t, "example", tctest.Recursor(t, nil))
+	if _, ok := defaultParentZoneName(unresolved); ok {
+		t.Fatalf("expected no parent name before the parent lookup")
+	}
+
+	root := tctest.Zone(t, ".", tctest.Recursor(t, nil))
+	if _, err := root.Parent(ctx); err != nil {
+		t.Fatalf("root parent: %v", err)
+	}
+	name, ok := defaultParentZoneName(root)
+	if !ok || name.String() != "." {
+		t.Fatalf("expected parent name . after the lookup, got %q, %t", name.String(), ok)
+	}
+}
+
 // A glueless out-of-bailiwick delegation yields ADDRESSES_MATCH; an empty parent side adds no glue.
 func TestConsistency05GluelessOOBAddressesMatch(t *testing.T) {
 	addrHandler := func(name, v4, v6 string) tctest.Handler {

@@ -37,6 +37,7 @@ _Do not edit by hand - regenerate with the command above._
 | `ONE_SOA_RNAME` | `INFO` | [consistency02](../tests/consistency/consistency02.md) | yes |
 | `ONE_SOA_SERIAL` | `INFO` | [consistency01](../tests/consistency/consistency01.md) | yes |
 | `ONE_SOA_TIME_PARAMETER_SET` | `INFO` | [consistency03](../tests/consistency/consistency03.md) | yes |
+| `SIBLING_GLUE_PRESENT` | `INFO` | [consistency05](../tests/consistency/consistency05.md) | yes |
 | `SOA_MNAME` | `INFO` | [consistency06](../tests/consistency/consistency06.md) | yes |
 | `SOA_RNAME` | `INFO` | [consistency02](../tests/consistency/consistency02.md) | yes |
 | `SOA_SERIAL` | `INFO` | [consistency01](../tests/consistency/consistency01.md) | yes |

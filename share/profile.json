@@ -179,6 +179,7 @@
             "ONE_SOA_SERIAL": "INFO",
             "ONE_SOA_TIME_PARAMETER_SET": "INFO",
             "NOT_IN_DOMAIN_ADDR_MISMATCH": "ERROR",
+            "SIBLING_GLUE_PRESENT": "INFO",
             "SOA_MNAME": "INFO",
             "SOA_RNAME": "INFO",
             "SOA_SERIAL": "INFO",

@@ -743,6 +743,10 @@ msgstr ""
 "({parent_servers}) と権威ゾーンの対応アドレスレコード "
 "({zone_servers}) が一致しません。"
 
+msgctxt "CONSISTENCY:SIBLING_GLUE_PRESENT"
+msgid "The delegation includes glue for sibling domain name servers ({servers})."
+msgstr "委任には兄弟ドメインのネームサーバーのグルーが含まれています ({servers})。"
+
 msgctxt "CONSISTENCY:SOA_RNAME"
 msgid "Found SOA rname {rname} on following nameserver set : {servers}."
 msgstr "次のネームサーバー集合 {servers} で SOA rname {rname} が見つかりました。"

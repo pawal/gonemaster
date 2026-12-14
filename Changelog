@@ -4,6 +4,10 @@ All notable changes to all gonemaster components will be documented in this file
 
 ## [Unreleased]
 
+### Added
+
+- consistency05: `SIBLING_GLUE_PRESENT` at INFO lists the sibling glue the parent referrals include
+
 ### Fixed
 
 - server: concurrent lookups of one external registry dataset or RDAP record start one fetch, not two

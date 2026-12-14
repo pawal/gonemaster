@@ -83,3 +83,11 @@ Header: Parent nameservers serve different delegations
 Description:
 
 The parent zone's nameservers do not all hand out the same delegation for your zone - the set of NS names differs depending on which parent server is asked. This is normal for a short time after a delegation change; if it persists, resolvers keep being steered to different nameserver sets and some may reach servers that no longer host your zone.
+
+## Tag IN_DOMAIN_GLUE_OMITTED
+
+Header: Parent server omits glue for your nameservers
+
+Description:
+
+One of the parent zone's nameservers sends a referral for your domain that leaves out glue addresses the other parent nameservers include for nameservers inside your domain. A resolver that asks this parent server gets no address for the listed nameservers and can only reach them through one of your other nameservers. The parent zone operator must make every one of its nameservers include all glue for your domain.

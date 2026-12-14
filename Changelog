@@ -7,6 +7,7 @@ All notable changes to all gonemaster components will be documented in this file
 ### Added
 
 - consistency05: `SIBLING_GLUE_PRESENT` at INFO lists the sibling glue the parent referrals include
+- consistency05: `IN_DOMAIN_GLUE_OMITTED` (WARNING) and `SIBLING_GLUE_OMITTED` (INFO) for glue one parent nameserver omits
 
 ### Changed
 

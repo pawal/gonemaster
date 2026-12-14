@@ -14,7 +14,7 @@
   "summary": {
     "module_count": 9,
     "testcase_count": 87,
-    "unique_tag_count": 629
+    "unique_tag_count": 631
   },
   "modules": {
     "address": {
@@ -247,10 +247,12 @@
         "DELEGATION_NS_SET",
         "EXTRA_ADDRESS_CHILD",
         "IN_DOMAIN_ADDR_MISMATCH",
+        "IN_DOMAIN_GLUE_OMITTED",
         "MISSING_ADDRESS_CHILD",
         "MULTIPLE_DELEGATION_NS_SET",
         "NOT_IN_DOMAIN_ADDR_MISMATCH",
         "NO_RESPONSE",
+        "SIBLING_GLUE_OMITTED",
         "SIBLING_GLUE_PRESENT",
         "TEST_CASE_END",
         "TEST_CASE_START"

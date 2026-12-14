@@ -912,6 +912,10 @@ msgstr ""
 "({parent_servers}) y todas las direcciones equivalentes en el hijo "
 "({zone_servers})."
 
+msgctxt "CONSISTENCY:SIBLING_GLUE_PRESENT"
+msgid "The delegation includes glue for sibling domain name servers ({servers})."
+msgstr "La delegación incluye datos \"glue\" para servidores de nombres en dominios hermanos ({servers})."
+
 msgctxt "CONSISTENCY:SOA_RNAME"
 msgid "Found SOA rname {rname} on following nameserver set : {servers}."
 msgstr ""

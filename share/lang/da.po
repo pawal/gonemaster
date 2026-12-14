@@ -865,6 +865,10 @@ msgstr ""
 "et misforhold mellem glue hos forældrezonen ({parent_servers}) og enhver "
 "tilsvarende record fundet i den autoritative zone ({zone_servers})."
 
+msgctxt "CONSISTENCY:SIBLING_GLUE_PRESENT"
+msgid "The delegation includes glue for sibling domain name servers ({servers})."
+msgstr "Delegeringen indeholder glue for navneservere i søskendedomæner ({servers})."
+
 msgctxt "CONSISTENCY:SOA_RNAME"
 msgid "Found SOA rname {rname} on following nameserver set : {servers}."
 msgstr "Så SOA RNAME {rname} på følgende navneservere : {servers}."

@@ -38,6 +38,7 @@ var (
 	allNameservers  = nsdiscovery.AllNameservers
 	queryParentAll  = defaultQueryParentAll
 	recurse         = defaultRecurse
+	parentZoneName  = defaultParentZoneName
 )
 
 // All runs the Consistency test cases in order.
@@ -162,6 +163,7 @@ func Metadata() map[string][]string {
 			"MULTIPLE_DELEGATION_NS_SET",
 			"NO_RESPONSE",
 			"NOT_IN_DOMAIN_ADDR_MISMATCH",
+			"SIBLING_GLUE_PRESENT",
 			"TEST_CASE_END",
 			"TEST_CASE_START",
 		},
@@ -881,6 +883,14 @@ func Consistency05(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 		extendedGlue[nsKey] = append(extendedGlue[nsKey], nsString)
 	}
 
+	if sibling := siblingGlue(z, extendedGlue); len(sibling) > 0 {
+		args := map[string]any{}
+		setTypedServersFromAddrKeysAtKey(args, "servers", sibling)
+		if err := appendLog(ctx, &results, testcase, "SIBLING_GLUE_PRESENT", args); err != nil {
+			return results, err
+		}
+	}
+
 	strictGlueServers := nameserversFromStrictGlue(ctx, z, strictGlue)
 
 	ibNames, err := allNSNames(ctx, z)
@@ -1203,6 +1213,34 @@ func defaultQueryParentAll(ctx context.Context, z *zone.Zone, name string, qtype
 		return nil, err
 	}
 	return parent.QueryAll(ctx, name, qtype, parentReferralQueryOptions())
+}
+
+// defaultParentZoneName returns the memoized parent zone name; it never triggers a lookup.
+func defaultParentZoneName(z *zone.Zone) (dnsname.Name, bool) {
+	parent, ok := z.CachedParent()
+	if !ok || parent == nil {
+		return dnsname.Name{}, false
+	}
+	return parent.Name, true
+}
+
+// siblingGlue returns the extended glue items owned at or below the parent zone (RFC 9499 section 7).
+func siblingGlue(z *zone.Zone, extendedGlue map[string][]string) []string {
+	if len(extendedGlue) == 0 || z.Recursor().Undelegated(z.Name.String()) {
+		return nil
+	}
+	parent, ok := parentZoneName(z)
+	if !ok {
+		return nil
+	}
+	var items []string
+	for name, glue := range extendedGlue {
+		if parent.IsInBailiwick(dnsname.New(name)) {
+			items = append(items, glue...)
+		}
+	}
+	slices.Sort(items)
+	return items
 }
 
 // parentReferralQueryOptions advertises a payload size that fits a full

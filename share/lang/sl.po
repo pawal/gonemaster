@@ -875,6 +875,10 @@ msgstr ""
 "({parent_servers}), se ne ujemajo z nobenimi ekvivalentnimi zapisi v "
 "avtoritativni coni ({zone_servers})."
 
+msgctxt "CONSISTENCY:SIBLING_GLUE_PRESENT"
+msgid "The delegation includes glue for sibling domain name servers ({servers})."
+msgstr "Delegacija vsebuje glue zapise za domenske strežnike v sestrskih domenah ({servers})."
+
 msgctxt "CONSISTENCY:SOA_RNAME"
 msgid "Found SOA rname {rname} on following nameserver set : {servers}."
 msgstr "Najden SOA RNAME {rname} v naboru domenskih strežnikov : {servers}."

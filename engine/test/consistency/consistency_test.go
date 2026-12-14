@@ -870,6 +870,265 @@ func TestDefaultParentZoneName(t *testing.T) {
 	}
 }
 
+// glueReferral is one parent response for child.parent.
+type glueReferral struct {
+	from   string
+	glue   map[string][]string
+	tc     bool
+	answer bool
+}
+
+// omission is one expected glue omission entry.
+type omission struct {
+	address string
+	servers []string
+}
+
+// glueQueries counts the queries of one Consistency05 run.
+type glueQueries struct {
+	parent  int
+	recurse int
+	child   int
+}
+
+// stubGlueOmission installs parent responses and a child.parent child that serves every in-domain glue address.
+func stubGlueOmission(t *testing.T, ctx context.Context, refs []glueReferral, parentKnown bool) *glueQueries {
+	t.Helper()
+	queries := &glueQueries{}
+	childAddrs := map[string]map[string]string{
+		"ns1.child.parent": {"A": "192.0.2.1", "AAAA": "2001:db8::1"},
+		"ns2.child.parent": {"A": "192.0.2.2", "AAAA": "2001:db8::2"},
+	}
+	tctest.Stub(t, &allNSNames, func(_ context.Context, _ *zone.Zone) ([]dnsname.Name, error) {
+		return []dnsname.Name{dnsname.New("ns1.child.parent"), dnsname.New("ns2.child.parent")}, nil
+	})
+	authNS := tctest.NS(t, ctx, "auth.child.parent", "192.0.2.53", func(q tctest.Query) packet.Packet {
+		queries.child++
+		return addrPacket(q.Name, q.Type, childAddrs[strings.ToLower(q.Name)][strings.ToUpper(q.Type)])
+	})
+	tctest.Stub(t, &allNameservers, func(_ context.Context, _ *zone.Zone) ([]nameserver.Nameserver, error) {
+		return []nameserver.Nameserver{authNS}, nil
+	})
+	tctest.Stub(t, &queryParentAll, func(_ context.Context, _ *zone.Zone, name string, _ string) ([]packet.Packet, error) {
+		queries.parent++
+		out := make([]packet.Packet, 0, len(refs))
+		for _, ref := range refs {
+			p := glueParentPacket(name, ref.glue, ref.from)
+			p.Msg.Truncated = ref.tc
+			if ref.answer {
+				p.Msg.Answer, p.Msg.Ns = p.Msg.Ns, nil
+				p.Msg.Authoritative = true
+			}
+			out = append(out, p)
+		}
+		return out, nil
+	})
+	tctest.Stub(t, &recurse, func(_ context.Context, _ *zone.Zone, _ string, _ string) (packet.Packet, error) {
+		queries.recurse++
+		return packet.Packet{}, nil
+	})
+	tctest.Stub(t, &parentZoneName, func(_ *zone.Zone) (dnsname.Name, bool) {
+		return dnsname.New("parent"), parentKnown
+	})
+	return queries
+}
+
+// requireOmissions asserts the entries of tag in emission order.
+func requireOmissions(t *testing.T, entries []*logger.Entry, tag string, want []omission) {
+	t.Helper()
+	got := tctest.All(entries, tag)
+	if len(got) != len(want) {
+		t.Fatalf("expected %d %s entries, got %d (%v)", len(want), tag, len(got), tctest.Tags(entries))
+	}
+	for i, entry := range got {
+		tctest.RequireArgShape(t, entry, tctest.ArgShape{Address: want[i].address})
+		if _, ok := entry.Args["ns"]; ok {
+			t.Fatalf("expected no ns arg on %s, got %#v", tag, entry.Args["ns"])
+		}
+		if servers := tctest.EndpointsAt(entry.Args, "servers"); !slices.Equal(servers, want[i].servers) {
+			t.Fatalf("%s %s: expected servers %v, got %v", tag, want[i].address, want[i].servers, servers)
+		}
+	}
+}
+
+func TestConsistency05GlueOmitted(t *testing.T) {
+	full := map[string][]string{
+		"ns1.child.parent": {"192.0.2.1", "2001:db8::1"},
+		"ns2.child.parent": {"192.0.2.2", "2001:db8::2"},
+	}
+	ns2NoIPv6 := map[string][]string{
+		"ns1.child.parent": {"192.0.2.1", "2001:db8::1"},
+		"ns2.child.parent": {"192.0.2.2"},
+	}
+	withSibling := map[string][]string{
+		"ns1.child.parent":   {"192.0.2.1", "2001:db8::1"},
+		"ns2.child.parent":   {"192.0.2.2", "2001:db8::2"},
+		"ns1.sibling.parent": {"192.0.2.3"},
+	}
+	noGlue := map[string][]string{
+		"ns1.child.parent":   nil,
+		"ns2.child.parent":   nil,
+		"ns1.sibling.parent": nil,
+	}
+	allInDomain := []string{
+		"ns1.child.parent/192.0.2.1", "ns1.child.parent/2001:db8::1",
+		"ns2.child.parent/192.0.2.2", "ns2.child.parent/2001:db8::2",
+	}
+
+	cases := []struct {
+		name          string
+		referrals     []glueReferral
+		parentUnknown bool
+		undelegated   bool
+		inDomain      []omission
+		sibling       []omission
+	}{
+		{name: "in-domain address omitted",
+			referrals: []glueReferral{{from: "192.0.2.101", glue: full}, {from: "192.0.2.102", glue: ns2NoIPv6}},
+			inDomain:  []omission{{"192.0.2.102", []string{"ns2.child.parent/2001:db8::2"}}}},
+		{name: "sibling glue omitted",
+			referrals: []glueReferral{
+				{from: "192.0.2.101", glue: map[string][]string{"ns1.child.parent": {"192.0.2.1"}, "ns1.sibling.parent": {"192.0.2.3"}}},
+				{from: "192.0.2.102", glue: map[string][]string{"ns1.child.parent": {"192.0.2.1"}, "ns1.sibling.parent": nil}},
+			},
+			sibling: []omission{{"192.0.2.102", []string{"ns1.sibling.parent/192.0.2.3"}}}},
+		{name: "unrelated glue omitted",
+			referrals: []glueReferral{
+				{from: "192.0.2.101", glue: map[string][]string{"ns1.child.parent": {"192.0.2.1"}, "ns1.unrelated": {"192.0.2.4"}}},
+				{from: "192.0.2.102", glue: map[string][]string{"ns1.child.parent": {"192.0.2.1"}, "ns1.unrelated": nil}},
+			}},
+		{name: "name outside the response NS set",
+			referrals: []glueReferral{
+				{from: "192.0.2.101", glue: full},
+				{from: "192.0.2.102", glue: map[string][]string{"ns1.child.parent": {"192.0.2.1", "2001:db8::1"}}},
+			}},
+		{name: "all glue omitted",
+			referrals: []glueReferral{{from: "192.0.2.101", glue: withSibling}, {from: "192.0.2.102", glue: noGlue}},
+			inDomain:  []omission{{"192.0.2.102", allInDomain}},
+			sibling:   []omission{{"192.0.2.102", []string{"ns1.sibling.parent/192.0.2.3"}}}},
+		{name: "different addresses for one name",
+			referrals: []glueReferral{
+				{from: "192.0.2.101", glue: full},
+				{from: "192.0.2.102", glue: map[string][]string{
+					"ns1.child.parent": {"192.0.2.9", "2001:db8::1"},
+					"ns2.child.parent": {"192.0.2.2", "2001:db8::2"},
+				}},
+			},
+			inDomain: []omission{
+				{"192.0.2.101", []string{"ns1.child.parent/192.0.2.9"}},
+				{"192.0.2.102", []string{"ns1.child.parent/192.0.2.1"}},
+			}},
+		{name: "one address reported once",
+			referrals: []glueReferral{
+				{from: "192.0.2.101", glue: full},
+				{from: "192.0.2.102", glue: ns2NoIPv6},
+				{from: "192.0.2.102", glue: ns2NoIPv6},
+			},
+			inDomain: []omission{{"192.0.2.102", []string{"ns2.child.parent/2001:db8::2"}}}},
+		{name: "single referral",
+			referrals: []glueReferral{{from: "192.0.2.102", glue: ns2NoIPv6}}},
+		{name: "truncated referral",
+			referrals: []glueReferral{{from: "192.0.2.101", glue: full}, {from: "192.0.2.102", glue: ns2NoIPv6, tc: true}}},
+		{name: "authoritative answer",
+			referrals: []glueReferral{{from: "192.0.2.101", glue: full}, {from: "192.0.2.102", glue: ns2NoIPv6, answer: true}}},
+		{name: "parent zone unknown",
+			referrals:     []glueReferral{{from: "192.0.2.101", glue: withSibling}, {from: "192.0.2.102", glue: noGlue}},
+			parentUnknown: true,
+			inDomain:      []omission{{"192.0.2.102", allInDomain}}},
+		{name: "undelegated input",
+			referrals:   []glueReferral{{from: "192.0.2.101", glue: withSibling}, {from: "192.0.2.102", glue: noGlue}},
+			undelegated: true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := tctest.Context(t)
+			stubGlueOmission(t, ctx, tc.referrals, !tc.parentUnknown)
+			z := &zone.Zone{Name: dnsname.New("child.parent")}
+			if tc.undelegated {
+				z = tctest.ZoneWithAddrs(t, "child.parent", map[string][]string{"ns1.child.parent": {"192.0.2.1"}})
+			}
+
+			entries, err := Consistency05(ctx, z)
+			if err != nil {
+				t.Fatalf("consistency05: %v", err)
+			}
+			requireOmissions(t, entries, "IN_DOMAIN_GLUE_OMITTED", tc.inDomain)
+			requireOmissions(t, entries, "SIBLING_GLUE_OMITTED", tc.sibling)
+		})
+	}
+}
+
+// size is the wire length of the referral; an unpacked fixture has none and gives the uncompressed length.
+func TestConsistency05GlueOmittedReadsWireReferral(t *testing.T) {
+	full := glueParentPacket("child.parent", map[string][]string{"ns1.child.parent": {"192.0.2.1", "2001:db8::1"}}, "192.0.2.101")
+	trimmed := glueParentPacket("child.parent", map[string][]string{"ns1.child.parent": {"192.0.2.1"}}, "192.0.2.102")
+	cases := []struct {
+		name    string
+		trimmed packet.Packet
+		size    int
+	}{
+		{name: "unpacked fixture", trimmed: trimmed, size: 86},
+		{name: "wire referral", trimmed: tctest.Wire(t, trimmed), size: 58},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := tctest.Context(t)
+			stubGlueOmission(t, ctx, nil, true)
+			tctest.Stub(t, &queryParentAll, func(_ context.Context, _ *zone.Zone, _ string, _ string) ([]packet.Packet, error) {
+				return []packet.Packet{full, tc.trimmed}, nil
+			})
+
+			entries := runConsistency05(t, ctx, "child.parent")
+			requireOmissions(t, entries, "IN_DOMAIN_GLUE_OMITTED", []omission{{"192.0.2.102", []string{"ns1.child.parent/2001:db8::1"}}})
+			size := tctest.First(entries, "IN_DOMAIN_GLUE_OMITTED").Args["size"]
+			if size != tc.size {
+				t.Fatalf("expected size %d, got %#v", tc.size, size)
+			}
+		})
+	}
+}
+
+// Omitted glue is read from the parent referrals Consistency05 already queries.
+func TestConsistency05GlueOmittedAddsNoQuery(t *testing.T) {
+	withSibling := map[string][]string{
+		"ns1.child.parent":   {"192.0.2.1", "2001:db8::1"},
+		"ns2.child.parent":   {"192.0.2.2", "2001:db8::2"},
+		"ns1.sibling.parent": {"192.0.2.3"},
+	}
+	cases := []struct {
+		name    string
+		second  map[string][]string
+		entries int
+	}{
+		{name: "nothing omitted", second: withSibling, entries: 0},
+		{name: "all glue omitted", second: map[string][]string{
+			"ns1.child.parent":   nil,
+			"ns2.child.parent":   nil,
+			"ns1.sibling.parent": nil,
+		}, entries: 2},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := tctest.Context(t)
+			queries := stubGlueOmission(t, ctx, []glueReferral{
+				{from: "192.0.2.101", glue: withSibling},
+				{from: "192.0.2.102", glue: tc.second},
+			}, true)
+
+			entries := runConsistency05(t, ctx, "child.parent")
+			if got := tctest.Count(entries, "IN_DOMAIN_GLUE_OMITTED") + tctest.Count(entries, "SIBLING_GLUE_OMITTED"); got != tc.entries {
+				t.Fatalf("expected %d omission entries, got %d (%v)", tc.entries, got, tctest.Tags(entries))
+			}
+			if *queries != (glueQueries{parent: 1, recurse: 2, child: 4}) {
+				t.Fatalf("expected 1 parent, 2 recursive and 4 child queries, got %+v", *queries)
+			}
+		})
+	}
+}
+
 // A glueless out-of-bailiwick delegation yields ADDRESSES_MATCH; an empty parent side adds no glue.
 func TestConsistency05GluelessOOBAddressesMatch(t *testing.T) {
 	addrHandler := func(name, v4, v6 string) tctest.Handler {

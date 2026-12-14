@@ -879,6 +879,14 @@ msgctxt "CONSISTENCY:SIBLING_GLUE_PRESENT"
 msgid "The delegation includes glue for sibling domain name servers ({servers})."
 msgstr "Delegacija vsebuje glue zapise za domenske strežnike v sestrskih domenah ({servers})."
 
+msgctxt "CONSISTENCY:IN_DOMAIN_GLUE_OMITTED"
+msgid "The referral from parent name server {address} ({size} bytes) omits glue for in-domain name servers that another parent name server includes ({servers})."
+msgstr "Referral odgovor domenskega strežnika starševske cone {address} ({size} bajtov) izpušča glue zapise za in-domain domenske strežnike, ki jih drug domenski strežnik starševske cone vključuje ({servers})."
+
+msgctxt "CONSISTENCY:SIBLING_GLUE_OMITTED"
+msgid "The referral from parent name server {address} ({size} bytes) omits glue for sibling domain name servers that another parent name server includes ({servers})."
+msgstr "Referral odgovor domenskega strežnika starševske cone {address} ({size} bajtov) izpušča glue zapise za domenske strežnike v sestrskih domenah, ki jih drug domenski strežnik starševske cone vključuje ({servers})."
+
 msgctxt "CONSISTENCY:SOA_RNAME"
 msgid "Found SOA rname {rname} on following nameserver set : {servers}."
 msgstr "Najden SOA RNAME {rname} v naboru domenskih strežnikov : {servers}."

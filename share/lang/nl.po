@@ -610,6 +610,14 @@ msgctxt "CONSISTENCY:SIBLING_GLUE_PRESENT"
 msgid "The delegation includes glue for sibling domain name servers ({servers})."
 msgstr "De delegatie bevat glue voor naamservers in zusterdomeinen ({servers})."
 
+msgctxt "CONSISTENCY:IN_DOMAIN_GLUE_OMITTED"
+msgid "The referral from parent name server {address} ({size} bytes) omits glue for in-domain name servers that another parent name server includes ({servers})."
+msgstr "De verwijzing (referral) van naamserver {address} van de bovenliggende zone ({size} bytes) laat glue weg voor in-domain naamservers die een andere naamserver van de bovenliggende zone wel meestuurt ({servers})."
+
+msgctxt "CONSISTENCY:SIBLING_GLUE_OMITTED"
+msgid "The referral from parent name server {address} ({size} bytes) omits glue for sibling domain name servers that another parent name server includes ({servers})."
+msgstr "De verwijzing (referral) van naamserver {address} van de bovenliggende zone ({size} bytes) laat glue weg voor naamservers in zusterdomeinen die een andere naamserver van de bovenliggende zone wel meestuurt ({servers})."
+
 msgctxt "CONSISTENCY:SOA_RNAME"
 msgid "Found SOA rname {rname} on following nameserver set : {servers}."
 msgstr "SOA-rname {rname} gevonden op de volgende set naamservers : {servers}."

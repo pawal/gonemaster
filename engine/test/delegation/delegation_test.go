@@ -3,6 +3,7 @@ package delegation
 import (
 	"context"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -552,6 +553,148 @@ func TestDelegation03ReferralSizeTooLarge(t *testing.T) {
 	if size <= 1232 {
 		t.Fatalf("expected size > 1232, got %d", size)
 	}
+}
+
+func TestDelegation03InDomainGlue(t *testing.T) {
+	tests := []struct {
+		name   string
+		zone   string
+		parent string
+		glue   []string
+		tag    string
+		size   int
+	}{
+		{
+			name:   "in-domain glue for four names in both families",
+			zone:   "example",
+			parent: ".",
+			glue: []string{
+				"ns1.example/192.0.2.1", "ns1.example/2001:db8::1",
+				"ns2.example/192.0.2.2", "ns2.example/2001:db8::2",
+				"ns3.example/192.0.2.3", "ns3.example/2001:db8::3",
+				"ns4.example/192.0.2.4", "ns4.example/2001:db8::4",
+			},
+			tag:  "REFERRAL_SIZE_LARGE",
+			size: 519,
+		},
+		{
+			name:   "sibling glue only keeps one record per family",
+			zone:   "example.com",
+			parent: "com",
+			glue: []string{
+				"ns1.sibling.com/192.0.2.1", "ns1.sibling.com/2001:db8::1",
+				"ns2.sibling.com/192.0.2.2", "ns2.sibling.com/2001:db8::2",
+			},
+			tag:  "REFERRAL_SIZE_OK",
+			size: 359,
+		},
+		{
+			name:   "in-domain and sibling glue counts in-domain only",
+			zone:   "example.com",
+			parent: "com",
+			glue: []string{
+				"ns1.example.com/192.0.2.1", "ns1.example.com/2001:db8::1",
+				"ns2.example.com/192.0.2.2", "ns2.example.com/2001:db8::2",
+				"ns3.sibling.com/198.51.100.3", "ns3.sibling.com/2001:db8:1::3",
+			},
+			tag:  "REFERRAL_SIZE_OK",
+			size: 421,
+		},
+		{
+			name:   "in-domain IPv4 only, one sibling AAAA",
+			zone:   "example.com",
+			parent: "com",
+			glue: []string{
+				"ns1.example.com/192.0.2.1",
+				"ns2.sibling.com/198.51.100.2", "ns2.sibling.com/2001:db8:1::2",
+			},
+			tag:  "REFERRAL_SIZE_OK",
+			size: 359,
+		},
+		{
+			name:   "in-domain glue beside a name outside the parent",
+			zone:   "example.com",
+			parent: "com",
+			glue: []string{
+				"ns1.example.com/192.0.2.1", "ns1.example.com/2001:db8::1",
+				"ns.example.net/198.51.100.1", "ns.example.net/2001:db8:1::1",
+			},
+			tag:  "REFERRAL_SIZE_OK",
+			size: 361,
+		},
+		{
+			name:   "names outside the parent only, no glue",
+			zone:   "example.com",
+			parent: "com",
+			glue:   []string{"ns.example.net/198.51.100.1", "ns.example.net/2001:db8:1::1"},
+			tag:    "REFERRAL_SIZE_OK",
+			size:   299,
+		},
+		{
+			name:   "full glue moves LARGE to TOO_LARGE",
+			zone:   "example",
+			parent: ".",
+			glue:   longGlue(8),
+			tag:    "REFERRAL_SIZE_TOO_LARGE",
+			size:   1239,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := tctest.Context(t)
+			noQuery := func(q tctest.Query) packet.Packet {
+				t.Errorf("unexpected query %s %s", q.Name, q.Type)
+				return packet.Packet{}
+			}
+			tctest.Stub(t, &parentZone, func(_ context.Context, _ *zone.Zone) (*zone.Zone, error) {
+				return &zone.Zone{Name: dnsname.New(tt.parent)}, nil
+			})
+			tctest.Stub(t, &glueNames, func(_ context.Context, _ *zone.Zone) ([]dnsname.Name, error) {
+				return specNames(tt.glue), nil
+			})
+			tctest.Stub(t, &glueNameservers, func(_ context.Context, _ *zone.Zone) ([]nameserver.Nameserver, error) {
+				var nss []nameserver.Nameserver
+				for _, spec := range tt.glue {
+					name, address, _ := strings.Cut(spec, "/")
+					nss = append(nss, tctest.NS(t, ctx, name, address, noQuery))
+				}
+				return nss, nil
+			})
+
+			z := zone.Zone{Name: dnsname.New(tt.zone)}
+			entries, err := Delegation03(ctx, &z)
+			if err != nil {
+				t.Fatalf("delegation03: %v", err)
+			}
+			entry := tctest.RequireTag(t, entries, tt.tag)
+			if size, _ := entry.Args["size"].(int); size != tt.size {
+				t.Fatalf("size = %#v, want %d", entry.Args["size"], tt.size)
+			}
+		})
+	}
+}
+
+// specNames returns the distinct names of "name/address" specs in order.
+func specNames(specs []string) []dnsname.Name {
+	var names []dnsname.Name
+	seen := map[string]bool{}
+	for _, spec := range specs {
+		name, _, _ := strings.Cut(spec, "/")
+		if !seen[name] {
+			seen[name] = true
+			names = append(names, dnsname.New(name))
+		}
+	}
+	return names
+}
+
+// longGlue builds "name/address" specs in both families for n long NS names.
+func longGlue(n int) []string {
+	var specs []string
+	for i, name := range referralNSNames(n) {
+		specs = append(specs, name.String()+"/192.0.2."+strconv.Itoa(i+1), name.String()+"/2001:db8::"+strconv.Itoa(i+1))
+	}
+	return specs
 }
 
 func TestDelegation04Authoritative(t *testing.T) {

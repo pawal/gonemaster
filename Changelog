@@ -8,6 +8,11 @@ All notable changes to all gonemaster components will be documented in this file
 
 - consistency05: `SIBLING_GLUE_PRESENT` at INFO lists the sibling glue the parent referrals include
 
+### Changed
+
+- delegation03: the synthesized referral includes all in-domain glue; the size class can grow
+- delegation03: `REFERRAL_SIZE_LARGE` is INFO, was NOTICE
+
 ### Fixed
 
 - ui-public: correct the `NOT_IN_DOMAIN_ADDR_MISMATCH` explanation

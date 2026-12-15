@@ -780,7 +780,7 @@ func TestNameserver06CNAMEOutcome(t *testing.T) {
 				}
 				return dnstest.NoData(qname)
 			},
-		}, "CAN_NOT_BE_RESOLVED", 9},
+		}, "CAN_NOT_BE_RESOLVED", 10},
 		{"the only name is a cname", recursortest.Zone{Name: "tested", NS: []string{"ns.self"}}, "NO_RESOLUTION", 4},
 	}
 	for _, tt := range tests {

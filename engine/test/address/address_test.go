@@ -19,6 +19,7 @@ import (
 	"codeberg.org/pawal/gonemaster/engine/nsdiscovery"
 	"codeberg.org/pawal/gonemaster/engine/packet"
 	"codeberg.org/pawal/gonemaster/engine/recursor"
+	"codeberg.org/pawal/gonemaster/engine/recursor/recursortest"
 	"codeberg.org/pawal/gonemaster/engine/test/internal/tctest"
 	"codeberg.org/pawal/gonemaster/engine/zone"
 )
@@ -290,76 +291,80 @@ func TestAddress02ReverseThroughCNAME(t *testing.T) {
 	tctest.RequireNoTag(t, entries, "NAMESERVER_IP_WITHOUT_REVERSE", "NO_RESPONSE_PTR_QUERY")
 }
 
-// TestAddress02CNAMEFailure locks in the decided behavior for Address02: a
-// *recursor.CNAMEError from glue/apex NS resolution is logged as a CNAME_*
-// tag and the testcase continues (no abort), while any non-CNAME error still
-// aborts the testcase unchanged.
-func TestAddress02CNAMEFailure(t *testing.T) {
-	t.Run("cname error logs tag and continues", func(t *testing.T) {
-		ctx := testContext(t)
-
-		cnameErr := &recursor.CNAMEError{
-			Reason: recursor.CNAMEUnresolved,
-			Name:   "ns.outside.test",
-			Target: "loop.outside.test",
-			Detail: "loop",
+// cnameNSZones returns zone "tested" with NS names ns.self, a CNAME to itself, and ns1.tested.
+func cnameNSZones(t *testing.T) []recursortest.Zone {
+	t.Helper()
+	var zones []recursortest.Zone
+	for _, shape := range recursortest.Shapes() {
+		if shape.Name == "cname self-loop" {
+			zones = shape.Zones
 		}
-		tctest.Stub(t, &glueNameservers, func(_ context.Context, _ *zone.Zone) ([]nameserver.Nameserver, error) {
-			return nil, cnameErr
-		})
-		tctest.Stub(t, &apexNameservers, func(_ context.Context, _ *zone.Zone) ([]nameserver.Nameserver, error) {
-			return nil, nil
-		})
-
-		z := tctest.ZoneWithAddrs(t, "example", map[string][]string{"ns1.example": {"192.0.2.1"}})
-
-		entries, err := Address02(ctx, z)
-		if err != nil {
-			t.Fatalf("address02 must continue past a CNAME failure, got error: %v", err)
-		}
-		tctest.RequireTags(t, entries, "CNAME_TARGET_UNRESOLVED")
-	})
-
-	t.Run("non-cname error still aborts", func(t *testing.T) {
-		ctx := testContext(t)
-
-		boom := errors.New("resolver failure")
-		tctest.Stub(t, &glueNameservers, func(_ context.Context, _ *zone.Zone) ([]nameserver.Nameserver, error) {
-			return nil, boom
-		})
-
-		z := tctest.ZoneWithAddrs(t, "example", map[string][]string{"ns1.example": {"192.0.2.1"}})
-
-		entries, err := Address02(ctx, z)
-		if !errors.Is(err, boom) {
-			t.Fatalf("expected the non-CNAME error to propagate, got: %v", err)
-		}
-		tctest.RequireNoTag(t, entries, "CNAME_TARGET_UNRESOLVED")
+	}
+	if len(zones) == 0 {
+		t.Fatalf("no cname self-loop shape")
+	}
+	return append(zones, recursortest.Zone{
+		Name: "tested", NS: []string{"ns.self", "ns1.tested"}, Glue: map[string]string{"ns1.tested": "192.0.2.50"},
+		Answer: func(qname string, qtype string) packet.Packet {
+			switch {
+			case qname == "tested" && qtype == "NS":
+				return tctest.Response(tctest.Answers(tctest.NSRR("tested", "ns.self"), tctest.NSRR("tested", "ns1.tested")))
+			case qname == "ns1.tested" && qtype == "A":
+				return tctest.Response(tctest.Answers(tctest.ARR(qname, "192.0.2.50")))
+			}
+			return tctest.Response(tctest.Authority(tctest.SOARR("tested")))
+		},
 	})
 }
 
-// TestAddress03CNAMEFailureLogsTagAndContinues verifies Address03 emits the
-// matching CNAME_* tag and continues when apex NS resolution fails with a
-// *recursor.CNAMEError.
-func TestAddress03CNAMEFailureLogsTagAndContinues(t *testing.T) {
-	ctx := testContext(t)
-
-	cnameErr := &recursor.CNAMEError{
-		Reason: recursor.CNAMEChainTooLong,
-		Name:   "ns.outside.test",
-		Target: "deep.outside.test",
+func TestAddressCNAMEOnNSName(t *testing.T) {
+	tests := []struct {
+		name string
+		run  func(context.Context, *zone.Zone) ([]*logger.Entry, error)
+	}{
+		{"address02", Address02},
+		{"address03", Address03},
 	}
-	tctest.Stub(t, &apexNameservers, func(_ context.Context, _ *zone.Zone) ([]nameserver.Nameserver, error) {
-		return nil, cnameErr
-	})
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := testContext(t)
+			r, _ := recursortest.Recursor(t, ctx, cnameNSZones(t)...)
+			z := tctest.Zone(t, "tested", r)
 
+			entries, err := tt.run(ctx, z)
+			if err != nil {
+				t.Fatalf("%s: %v", tt.name, err)
+			}
+			var cname []*logger.Entry
+			for _, e := range entries {
+				if e.Tag == "CNAME_TARGET_UNRESOLVED" {
+					cname = append(cname, e)
+				}
+			}
+			if len(cname) != 1 {
+				t.Fatalf("CNAME_TARGET_UNRESOLVED entries = %d, want 1", len(cname))
+			}
+			if got := cname[0].Args["query_name"]; got != "ns.self" {
+				t.Fatalf("query_name = %v, want ns.self", got)
+			}
+			tctest.RequireTags(t, entries, "TEST_CASE_END")
+		})
+	}
+}
+
+func TestAddress02NonCNAMEErrorAborts(t *testing.T) {
+	ctx := testContext(t)
+	boom := errors.New("resolver failure")
+	tctest.Stub(t, &glueNameservers, func(_ context.Context, _ *zone.Zone) ([]nameserver.Nameserver, error) {
+		return nil, boom
+	})
 	z := tctest.ZoneWithAddrs(t, "example", map[string][]string{"ns1.example": {"192.0.2.1"}})
 
-	entries, err := Address03(ctx, z)
-	if err != nil {
-		t.Fatalf("address03 must continue past a CNAME failure, got error: %v", err)
+	entries, err := Address02(ctx, z)
+	if !errors.Is(err, boom) {
+		t.Fatalf("expected the non-CNAME error to propagate, got: %v", err)
 	}
-	tctest.RequireTags(t, entries, "CNAME_CHAIN_TOO_LONG")
+	tctest.RequireNoTag(t, entries, "CNAME_TARGET_UNRESOLVED")
 }
 
 func TestAddress03PTRMatch(t *testing.T) {

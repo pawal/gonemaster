@@ -35,14 +35,14 @@ func ds22Key(name string, qtype string) string {
 // ds22CountMu guards counts, which several query goroutines share.
 var ds22CountMu sync.Mutex
 
-// ds22Server answers from answers, counts questions, and strips RRSIGs when DO is unset.
+// ds22Server answers from answers, counts questions by name as asked, and strips RRSIGs when DO is unset.
 func ds22Server(t *testing.T, ctx context.Context, name string, ip string, answers ds22Answers, counts map[string]int) nameserver.Nameserver {
 	t.Helper()
 	return tctest.NS(t, ctx, name, ip, func(q tctest.Query) packet.Packet {
 		key := ds22Key(q.Name, q.Type)
 		if counts != nil {
 			ds22CountMu.Lock()
-			counts[key]++
+			counts[strings.TrimSuffix(q.Name, ".")+"/"+q.Type]++
 			ds22CountMu.Unlock()
 		}
 		resp, ok := answers[key]

@@ -700,6 +700,7 @@ func Metadata() map[string][]string {
 			"TEST_CASE_START",
 		},
 		"dnssec23": {
+			"DS23_DENIAL_CASE_SENSITIVE",
 			"DS23_DENIAL_PROOF_CONSISTENT",
 			"DS23_MULTIPLE_NSEC3PARAM",
 			"DS23_NO_DENIAL_PROOF",
@@ -10185,6 +10186,7 @@ const dnssec23ProbeLabel = "xn--gonemaster-dnssec23"
 
 // dnssec23ErrorTags are the DS23 tags that suppress the OK tag.
 var dnssec23ErrorTags = map[string]bool{
+	"DS23_DENIAL_CASE_SENSITIVE":     true,
 	"DS23_NO_DENIAL_PROOF":           true,
 	"DS23_NSEC3_CHAIN_NOT_PUBLISHED": true,
 	"DS23_NSEC3_DUPLICATE_NEXT":      true,
@@ -10199,6 +10201,7 @@ type dnssec23Finding struct {
 	owner   string
 	covered string
 	next    string
+	domain  string
 }
 
 // dnssec23Outcome is what one nameserver's probe response showed.
@@ -10370,7 +10373,6 @@ func dnssec23EvaluateNSEC3(ctx context.Context, ns nameserver.Nameserver, apex d
 	return findings
 }
 
-// dnssec23Evaluate reads one nameserver's proof; ok is false without a usable response.
 // dnssec23ExactMatch reports whether every answer RRSIG with owner probe has Labels equal to the labels in probe.
 func dnssec23ExactMatch(resp packet.Packet, probe dnsname.Name) bool {
 	sigs := resp.GetRecordsForName("RRSIG", probe, "answer")
@@ -10384,6 +10386,7 @@ func dnssec23ExactMatch(resp packet.Packet, probe dnsname.Name) bool {
 	return len(sigs) > 0
 }
 
+// dnssec23Evaluate reads one nameserver's proof; ok is false without a usable response.
 func dnssec23Evaluate(ctx context.Context, ns nameserver.Nameserver, apex dnsname.Name, probe string) (outcome dnssec23Outcome, ok bool) {
 	dnssecOn := true
 	opts := &nameserver.QueryOptions{DNSSEC: &dnssecOn}
@@ -10408,7 +10411,6 @@ func dnssec23Evaluate(ctx context.Context, ns nameserver.Nameserver, apex dnsnam
 	nsecs := dnssec23NSECRecords(resp, apex)
 	if len(nsec3s) == 0 && len(nsecs) == 0 {
 		outcome.findings = []dnssec23Finding{{tag: "DS23_NO_DENIAL_PROOF"}}
-		return outcome, true
 	}
 	if len(nsec3s) > 0 {
 		outcome.findings = append(outcome.findings, dnssec23EvaluateNSEC3(ctx, ns, apex, nsec3s, opts)...)
@@ -10417,6 +10419,9 @@ func dnssec23Evaluate(ctx context.Context, ns nameserver.Nameserver, apex dnsnam
 		outcome.findings = append(outcome.findings,
 			dnssec23Overlaps("DS23_NSEC_RANGES_OVERLAP", dnssec23NSECIntervals(nsecs), dns.CompareName, nil)...)
 	}
+	if finding, found := dnssec23CaseFinding(ctx, ns, apex, probe, resp, opts); found {
+		outcome.findings = append(outcome.findings, finding)
+	}
 	outcome.consistent = true
 	for _, finding := range outcome.findings {
 		if dnssec23ErrorTags[finding.tag] {
@@ -10424,6 +10429,48 @@ func dnssec23Evaluate(ctx context.Context, ns nameserver.Nameserver, apex dnsnam
 		}
 	}
 	return outcome, true
+}
+
+// dnssec23MixedCase writes every other letter of name in upper case, starting with upper case.
+func dnssec23MixedCase(name string) string {
+	b := []byte(strings.ToLower(name))
+	upper := true
+	for i, c := range b {
+		if c < 'a' || c > 'z' {
+			continue
+		}
+		if upper {
+			b[i] = c - 'a' + 'A'
+		}
+		upper = !upper
+	}
+	return string(b)
+}
+
+// dnssec23DenialSet lists the denial records of resp as type, owner and next field, lowercased and sorted.
+func dnssec23DenialSet(resp packet.Packet, apex dnsname.Name) []string {
+	var out []string
+	for _, rr := range dnssec23NSEC3Records(resp, apex) {
+		out = append(out, "NSEC3 "+strings.ToLower(rr.Hdr.Name)+" "+strings.ToLower(rr.NextDomain))
+	}
+	for _, rr := range dnssec23NSECRecords(resp, apex) {
+		out = append(out, "NSEC "+strings.ToLower(rr.Hdr.Name)+" "+strings.ToLower(rr.NextDomain))
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// dnssec23CaseFinding asks the probe name in mixed case and reports a response that differs from resp.
+func dnssec23CaseFinding(ctx context.Context, ns nameserver.Nameserver, apex dnsname.Name, probe string, resp packet.Packet, opts *nameserver.QueryOptions) (dnssec23Finding, bool) {
+	mixed := dnssec23MixedCase(probe)
+	other, _ := ns.QueryWithOptions(ctx, mixed, "A", opts)
+	if other.Msg == nil || !other.AA() || other.TC() {
+		return dnssec23Finding{}, false
+	}
+	if other.Rcode() == resp.Rcode() && slices.Equal(dnssec23DenialSet(resp, apex), dnssec23DenialSet(other, apex)) {
+		return dnssec23Finding{}, false
+	}
+	return dnssec23Finding{tag: "DS23_DENIAL_CASE_SENSITIVE", domain: mixed}, true
 }
 
 // DNSSEC23 checks that the denial records of one negative response agree with each other and with the apex NSEC3PARAM RRset.
@@ -10515,6 +10562,9 @@ func DNSSEC23(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 		args := map[string]any{}
 		if finding.owner != "" {
 			args = map[string]any{"owner": finding.owner, "next": finding.next, "covered": finding.covered}
+		}
+		if finding.domain != "" {
+			args["domain"] = finding.domain
 		}
 		setTypedServersFromEndpoints(args, byFinding[finding])
 		if err := appendLog(ctx, &results, testcase, finding.tag, args); err != nil {

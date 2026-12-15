@@ -16,6 +16,13 @@ Status: Final
   queries, which contains exactly one NSEC3 record. DNSSEC23 checks the denial
   of a name that does not exist, the only response in a run that contains
   more than one denial record.
+- Verify that a nameserver returns the same denial for the probe name in mixed
+  case. Owner names are case-insensitive (RFC 4343 section 3), canonical name
+  order lowercases every label (RFC 4034 section 6.1), and the NSEC3 hash is
+  computed over the canonical form (RFC 5155 section 5). A server that
+  compares names case-sensitively answers a mixed-case query with the wrong
+  records or none, and a validating resolver that randomizes the case of its
+  queries returns SERVFAIL for every name the zone does not hold.
 
 ## Preconditions And Inputs
 - Preconditions:
@@ -28,8 +35,8 @@ Status: Final
     and [`ZoneNameservers`](../../nameserver-resolution.md#zonenameservers),
     deduplicated by IP.
   - Per nameserver IP: the apex `DNSKEY` response, the `A` response for the
-    probe name, and, for an NSEC3 proof, the apex `NSEC3PARAM` response, all
-    with DNSSEC enabled. In a full run the `DNSKEY` and `NSEC3PARAM` responses
+    probe name, the `A` response for the mixed-case probe name, and, for an
+    NSEC3 proof, the apex `NSEC3PARAM` response, all with DNSSEC enabled. In a full run the `DNSKEY` and `NSEC3PARAM` responses
     are served from the per-nameserver query cache filled by DNSSEC10.
 - Profile/config knobs that affect behavior:
   - `net.ipv4` and `net.ipv6`: disabled transports are skipped with transport
@@ -99,10 +106,20 @@ Status: Final
       `DS23_NSEC_RANGES_OVERLAP` on X. NSEC and NSEC3 records in the same
       response are each evaluated with their own kind; DNSSEC10 reports the
       mixture.
-   8. A proof that raised none of `DS23_NO_DENIAL_PROOF`,
+   8. Query P' `A` at X with the same options as step 3.3, where P' is P with
+      every other letter in upper case, counting letters only across all
+      labels and starting with upper case (`Xn--GoNeMaStEr-DnSsEc23.` for
+      P under the root). When there is no response, or the response is not
+      `AA` or has `TC` set, X gets no comparison and no finding. Otherwise
+      compare the two responses: the RCODE, and the set of denial records
+      collected as in step 3.4, each as its type, its owner name lowercased
+      and its next field lowercased. Any difference: `DS23_DENIAL_CASE_SENSITIVE`
+      (`domain`: P') on X.
+   9. A proof that raised none of `DS23_NO_DENIAL_PROOF`,
       `DS23_NSEC3_MIXED_PARAMETERS`, `DS23_NSEC3_DUPLICATE_NEXT`,
-      `DS23_NSEC3_RANGES_OVERLAP`, `DS23_NSEC3_CHAIN_NOT_PUBLISHED` and
-      `DS23_NSEC_RANGES_OVERLAP` is consistent on X.
+      `DS23_NSEC3_RANGES_OVERLAP`, `DS23_NSEC3_CHAIN_NOT_PUBLISHED`,
+      `DS23_NSEC_RANGES_OVERLAP` and `DS23_DENIAL_CASE_SENSITIVE` is
+      consistent on X.
 4. Aggregate across nameservers: one emission per tag and per distinct
    combination of its arguments other than `servers`, with the matching
    `servers` merged and sorted. Emissions are ordered by tag, then `owner`,
@@ -163,6 +180,10 @@ For each unique child NS IP X (parallel; fan-out = resolver.defaults.parallel):
     +- nsec present
          owner inside another interval     -> DS23_NSEC_RANGES_OVERLAP
                                               (owner, next, covered)
+   P' A at X, DNSSEC=on (P with every other letter upper case)
+    +- no resp / not AA / TC               -> no comparison
+    +- RCODE or lowercased denial records
+       differ from the P response          -> DS23_DENIAL_CASE_SENSITIVE (domain)
    no error tag on X                       -> consistent on X
 
 aggregate: one emission per tag and argument set, servers merged and sorted
@@ -173,6 +194,7 @@ no ERROR DS23 tag and a consistent proof  -> DS23_DENIAL_PROOF_CONSISTENT
 ## Emitted Tags (Possible Set)
 | Tag | Emitted when |
 | --- | --- |
+| `DS23_DENIAL_CASE_SENSITIVE` | A nameserver answered the mixed-case probe name with another RCODE or another set of denial records than the probe name (RFC 4343 section 3, RFC 4034 section 6.1, RFC 5155 section 5). |
 | `DS23_DENIAL_PROOF_CONSISTENT` | No ERROR-level `DS23_*` tag was emitted and at least one nameserver returned a proof that passed every rule. |
 | `DS23_MULTIPLE_NSEC3PARAM` | The apex NSEC3PARAM RRset on a nameserver has more than one record. |
 | `DS23_NO_DENIAL_PROOF` | A nameserver that serves an apex DNSKEY RRset answered the probe authoritatively with neither NSEC nor NSEC3 records, and the answer is neither an exact match nor a DNAME redirection (RFC 4035 section 3.1.3, RFC 5155 section 7.2). |
@@ -189,6 +211,8 @@ no ERROR DS23 tag and a consistent proof  -> DS23_DENIAL_PROOF_CONSISTENT
 ## Tag Arguments
 | Tag | Argument key | Type | Meaning |
 | --- | --- | --- | --- |
+| `DS23_DENIAL_CASE_SENSITIVE` | `domain` | `string` | The mixed-case probe name P'. |
+| `DS23_DENIAL_CASE_SENSITIVE` | `servers` | `array<object>` | Nameservers whose answer changed with the case of the probe name. |
 | `DS23_DENIAL_PROOF_CONSISTENT` | `servers` | `array<object>` | Nameservers whose proof passed every rule (`{ns,address}` objects). |
 | `DS23_MULTIPLE_NSEC3PARAM` | `servers` | `array<object>` | Nameservers whose apex NSEC3PARAM RRset has more than one record. |
 | `DS23_NO_DENIAL_PROOF` | `servers` | `array<object>` | Nameservers that answered the probe without NSEC or NSEC3 records. |
@@ -218,6 +242,7 @@ no ERROR DS23 tag and a consistent proof  -> DS23_DENIAL_PROOF_CONSISTENT
 ## Severity Levels Per Tag
 | Tag | Level | Notes |
 | --- | --- | --- |
+| `DS23_DENIAL_CASE_SENSITIVE` | `ERROR` | Default from `share/profile.json` (`test_levels.DNSSEC`). Every negative answer of the zone fails at a validating resolver that randomizes the case of its queries. |
 | `DS23_DENIAL_PROOF_CONSISTENT` | `INFO` | Default from `share/profile.json` (`test_levels.DNSSEC`). |
 | `DS23_MULTIPLE_NSEC3PARAM` | `NOTICE` | Default from `share/profile.json` (`test_levels.DNSSEC`). RFC 5155 section 7.3 permits more than one chain; this is the state during a parameter rollover. |
 | `DS23_NO_DENIAL_PROOF` | `ERROR` | Default from `share/profile.json` (`test_levels.DNSSEC`). |
@@ -298,6 +323,17 @@ no ERROR DS23 tag and a consistent proof  -> DS23_DENIAL_PROOF_CONSISTENT
 - Records are not verified cryptographically. Step 3.3 reads only the
   Labels field of the answer RRSIG RRs. DNSSEC10 owns NSEC and NSEC3
   signature checks.
+- `DS23_DENIAL_CASE_SENSITIVE` compares records and does not prove the
+  second denial. A signer that builds records per query, with minimally
+  covering records (RFC 4470) or compact denial of existence (RFC 9824),
+  derives them from the query name, so the two sets are equal once
+  lowercased. A zone re-signed between the two queries can differ in its
+  records and give a false finding; the queries are sent back to back.
+- Step 3.8 runs for every X that reached step 3.4, including X with
+  `DS23_NO_DENIAL_PROOF`: a server that returns denial records for one case
+  only is case-sensitive.
+- The query cache keys on the name as given, so the P' query is not answered
+  from the P entry.
 - Several nameserver names sharing one IP are evaluated once; the `servers`
   argument lists the `{ns,address}` endpoints.
 - Running `--testcase dnssec23` alone makes the `DNSKEY` and `NSEC3PARAM`
@@ -309,6 +345,7 @@ Implementation-defined choices, none of them mandated by the protocol:
 
 - The probe label `xn--gonemaster-dnssec23` and the query type `A`. Any
   non-existent name and query type returns an equivalent proof.
+- The mixed-case form of P' is constant, so a saved cache replays it.
 - Child nameservers are deduplicated by IP, and one task runs per unique IP.
 - A duplicate next field suppresses the overlap finding for the same pair, so
   one fault yields one finding.
@@ -329,8 +366,10 @@ Implementation-defined choices, none of them mandated by the protocol:
   - RFC 4034 section 3.1.3 (the RRSIG Labels field).
   - RFC 4035 sections 3.1.3 (denial of existence in authoritative responses),
     5.3.1 (Labels field bound) and 5.3.4 (wildcard expansion proof).
+  - RFC 4343 section 3 (case insensitivity of owner names).
   - RFC 4470 section 3 (minimally covering NSEC records).
-  - RFC 5155 sections 1.3 (hash order), 3.1.7 (Next Hashed Owner Name), 7.1
+  - RFC 5155 sections 1.3 (hash order), 3.1.7 (Next Hashed Owner Name), 5
+    (the hash over the canonical owner name), 7.1
     (NSEC3 chain construction), 7.2 (one chain per response), 7.3 (NSEC3PARAM
     as the chain indication), 7.5 (dynamic update) and 10.4 (transition
     order).

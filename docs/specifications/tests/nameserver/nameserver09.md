@@ -161,6 +161,7 @@ emit TEST_CASE_END
   - `no`
 
 ## Edge Cases And Limitations
+- Denial records are not compared. DNSSEC23 compares the denial records of its probe name in lowercase and in mixed case.
 - If both queries for a nameserver return no DNS message, that nameserver does not set mismatch and emits no `CASE_QUERY_*` tag.
 - In the answer-comparison branch (`len(p1.Answer()) > 0`), a missing/no-message second response is treated as `CASE_QUERY_DIFFERENT_ANSWER` (not `CASE_QUERY_NO_ANSWER`).
 - `CASE_QUERIES_RESULTS_OK` can still be emitted when all nameservers were skipped by transport-disable checks.

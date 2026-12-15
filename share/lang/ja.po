@@ -2539,6 +2539,10 @@ msgctxt "DNSSEC:DS22_ZONE_NOT_SECURE"
 msgid "The zone is not signed or has no DS record at the parent; the address records of in-domain name servers are not validated."
 msgstr "ゾーンは署名されていないか、親に DS レコードがありません。in-domain ネームサーバーのアドレスレコードは検証されません。"
 
+msgctxt "DNSSEC:DS23_DENIAL_CASE_SENSITIVE"
+msgid "The response for {domain} differs from the response for the same name in lower case on name server(s) {servers}; the denial of existence depends on the case of the query name."
+msgstr "ネームサーバー {servers} で、{domain} に対する応答が、同じ名前を小文字で問い合わせた場合の応答と異なります。不存在の証明が問い合わせ名の大文字・小文字に依存しています。"
+
 msgctxt "DNSSEC:DS23_DENIAL_PROOF_CONSISTENT"
 msgid "The NSEC or NSEC3 records in the denial of existence response are consistent on name server(s) {servers}."
 msgstr "名前の不存在を証明する応答の NSEC または NSEC3 レコードは、ネームサーバー {servers} で整合しています。"

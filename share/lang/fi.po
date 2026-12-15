@@ -2323,6 +2323,10 @@ msgctxt "DNSSEC:DS22_ZONE_NOT_SECURE"
 msgid "The zone is not signed or has no DS record at the parent; the address records of in-domain name servers are not validated."
 msgstr "Vyöhykettä ei ole allekirjoitettu tai sillä ei ole DS-tietuetta ylemmällä vyöhykkeellä; in-domain-nimipalvelimien osoitetietueita ei validoida."
 
+msgctxt "DNSSEC:DS23_DENIAL_CASE_SENSITIVE"
+msgid "The response for {domain} differs from the response for the same name in lower case on name server(s) {servers}; the denial of existence depends on the case of the query name."
+msgstr "Nimen {domain} vastaus eroaa saman pienillä kirjaimilla kirjoitetun nimen vastauksesta nimipalvelimilla {servers}; olemattomuuden todiste riippuu kyselynimen kirjainkoosta."
+
 msgctxt "DNSSEC:DS23_DENIAL_PROOF_CONSISTENT"
 msgid "The NSEC or NSEC3 records in the denial of existence response are consistent on name server(s) {servers}."
 msgstr "Nimen olemattomuuden todistavan vastauksen NSEC- tai NSEC3-tietueet ovat keskenään johdonmukaisia nimipalvelimilla {servers}."

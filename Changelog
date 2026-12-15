@@ -8,6 +8,7 @@ All notable changes to all gonemaster components will be documented in this file
 
 - server: `gonemaster_testcase_errors_total{testcase}` and a `testcase error` log line with the stack of a panic
 - ui-public: a notice when a check did not complete, and the findings of a failed test
+- dnssec23: `DS23_DENIAL_CASE_SENSITIVE` (ERROR) for a denial that changes with the case of the query name
 
 ### Changed
 

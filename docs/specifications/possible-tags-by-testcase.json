@@ -14,7 +14,7 @@
   "summary": {
     "module_count": 9,
     "testcase_count": 87,
-    "unique_tag_count": 633
+    "unique_tag_count": 634
   },
   "modules": {
     "address": {
@@ -713,6 +713,7 @@
         "TEST_CASE_START"
       ],
       "dnssec23": [
+        "DS23_DENIAL_CASE_SENSITIVE",
         "DS23_DENIAL_PROOF_CONSISTENT",
         "DS23_MULTIPLE_NSEC3PARAM",
         "DS23_NO_DENIAL_PROOF",

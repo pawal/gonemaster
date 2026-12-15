@@ -18,6 +18,7 @@ All notable changes to all gonemaster components will be documented in this file
 
 ### Fixed
 
+- nameserver06: a CNAME RR on a nameserver name gives `CAN_NOT_BE_RESOLVED` or `NO_RESOLUTION` with reason `cname`; the testcase ended without a result
 - ui-public: correct the `NOT_IN_DOMAIN_ADDR_MISMATCH` explanation
 - server: concurrent lookups of one external registry dataset or RDAP record start one fetch, not two
 

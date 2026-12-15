@@ -766,32 +766,51 @@ func TestNameserver06AddressOutcomes(t *testing.T) {
 }
 
 func TestNameserver06CNAMEOutcome(t *testing.T) {
-	ctx := tctest.Context(t)
-	r, _ := recursortest.Recursor(t, ctx, ns06Shape(t, "cname self-loop").Zones...)
-	z := tctest.Zone(t, "example", r)
-	tctest.Stub(t, &glueNames, func(_ context.Context, _ *zone.Zone) ([]dnsname.Name, error) {
-		return []dnsname.Name{dnsname.New("ns.self"), dnsname.New("ns1.example")}, nil
-	})
-	tctest.Stub(t, &apexNSNames, func(_ context.Context, _ *zone.Zone) ([]dnsname.Name, error) {
-		return nil, nil
-	})
-	ns1 := tctest.NS(t, ctx, "ns1.example", "192.0.2.7", nil)
-	// Zone.Glue ends on the CNAME error, so the seam resolves the name itself.
-	tctest.Stub(t, &allNameservers, func(ctx context.Context, z *zone.Zone) ([]ens.Nameserver, error) {
-		_, _ = z.Recursor().GetAddressesFor(ctx, "ns.self")
-		return []ens.Nameserver{ns1}, nil
-	})
-
-	entries, err := Nameserver06(ctx, z)
-	if err != nil {
-		t.Fatalf("nameserver06: %v", err)
+	tests := []struct {
+		name    string
+		tested  recursortest.Zone
+		tag     string
+		queries int64
+	}{
+		{"one name is a cname", recursortest.Zone{
+			Name: "tested", NS: []string{"ns.self", "ns1.tested"}, Glue: map[string]string{"ns1.tested": "192.0.2.50"},
+			Answer: func(qname string, qtype string) packet.Packet {
+				if qname == "ns1.tested" && qtype == "A" {
+					return dnstest.Response(dnstest.Answers(dnstest.ARR(qname, "192.0.2.50")))
+				}
+				return dnstest.NoData(qname)
+			},
+		}, "CAN_NOT_BE_RESOLVED", 9},
+		{"the only name is a cname", recursortest.Zone{Name: "tested", NS: []string{"ns.self"}}, "NO_RESOLUTION", 4},
 	}
-	entry := tctest.RequireTag(t, entries, "CAN_NOT_BE_RESOLVED")
-	tctest.RequireArgShape(t, entry, tctest.ArgShape{})
-	servers := tctest.Servers(t, entry.Args["servers"])
-	want := map[string]any{"ns": "ns.self", "reason": "cname", "detail": "loop"}
-	if len(servers) != 1 || !maps.Equal(servers[0], want) {
-		t.Fatalf("servers = %#v, want [%#v]", servers, want)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := tctest.Context(t)
+			zones := append(ns06Shape(t, "cname self-loop").Zones, tt.tested)
+			r, queries := recursortest.Recursor(t, ctx, zones...)
+			z := tctest.Zone(t, "tested", r)
+
+			entries, err := Nameserver06(ctx, z)
+			if err != nil {
+				t.Fatalf("nameserver06: %v", err)
+			}
+			entry := tctest.RequireTag(t, entries, tt.tag)
+			tctest.RequireArgShape(t, entry, tctest.ArgShape{})
+			servers := tctest.Servers(t, entry.Args["servers"])
+			want := map[string]any{"ns": "ns.self", "reason": "cname", "detail": "loop"}
+			if len(servers) != 1 || !maps.Equal(servers[0], want) {
+				t.Fatalf("servers = %#v, want [%#v]", servers, want)
+			}
+			// Reruns read the cache, so the total stays within the distinct exchanges.
+			for range 2 {
+				if _, err := Nameserver06(ctx, z); err != nil {
+					t.Fatalf("nameserver06 rerun: %v", err)
+				}
+			}
+			if got := queries.Load(); got > tt.queries {
+				t.Fatalf("queries = %d, want at most %d", got, tt.queries)
+			}
+		})
 	}
 }
 

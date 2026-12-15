@@ -2354,6 +2354,10 @@ msgctxt "DNSSEC:DS22_ZONE_NOT_SECURE"
 msgid "The zone is not signed or has no DS record at the parent; the address records of in-domain name servers are not validated."
 msgstr "La zona no está firmada o no tiene registro DS en la zona padre; los registros de dirección de los servidores de nombres dependientes (\"in-domain\") no se validan."
 
+msgctxt "DNSSEC:DS23_DENIAL_CASE_SENSITIVE"
+msgid "The response for {domain} differs from the response for the same name in lower case on name server(s) {servers}; the denial of existence depends on the case of the query name."
+msgstr "La respuesta para {domain} difiere de la respuesta para el mismo nombre en minúsculas en los servidores de nombres {servers}; la prueba de inexistencia depende de las mayúsculas y minúsculas del nombre consultado."
+
 msgctxt "DNSSEC:DS23_DENIAL_PROOF_CONSISTENT"
 msgid "The NSEC or NSEC3 records in the denial of existence response are consistent on name server(s) {servers}."
 msgstr "Los registros NSEC o NSEC3 de la respuesta que prueba la inexistencia de un nombre son coherentes en los servidores de nombres {servers}."

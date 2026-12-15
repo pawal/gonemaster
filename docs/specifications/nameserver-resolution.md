@@ -206,6 +206,10 @@ section, NS RRs in the authority section and no SOA RR there is a referral.
 - The addresses of an NS name, and the CNAME RRs that lead to them, come from
   the answer section of a NOERROR response to that lookup only (RFC 2181
   section 5.4.1). A response with another RCODE gives no addresses.
+- When `resolver.defaults.unordered` is false and `resolver.defaults.parallel`
+  is above 1, the A and AAAA walks of a lookup that no other lookup started
+  run in parallel. The A and AAAA walks of a lookup started on a chain run in
+  turn.
 - The walk follows at most 20 referrals; the next one ends it and logs
   `LOOP_PROTECTION` in module `SYSTEM`.
 - The chain of a lookup is the lookup and every lookup it starts for the

@@ -8,6 +8,8 @@ Status: Final
 - Compare not-in-domain glue addresses against recursive public lookup results.
 - List the sibling glue the parent referrals include.
 - Report each parent nameserver whose referral lacks glue that another parent nameserver's referral includes.
+- Report sibling domain name servers without glue whose address lookup fails on a loop (RFC 9471 section 3.2).
+- Report a zone and a sibling zone that resolve only through sibling glue (RFC 9471 section 3.2).
 
 ## Preconditions And Inputs
 - Preconditions:
@@ -19,6 +21,8 @@ Status: Final
   - Recursive lookup results via `recurse` for not-in-domain checks and referral fallbacks.
   - The parent zone name, memoized by the parent lookup behind `queryParentAll`.
   - The source address of each parent response (`AnswerFrom`). A response does not record the name of the parent nameserver that sent it.
+  - The [address outcome](../../nameserver-resolution.md#address-outcomes) of each sibling domain name server via `AddressOutcome`. Reading it sends no query.
+  - The parent nameservers, memoized by the parent lookup behind `queryParentAll`, and the responses in their per-run query cache. The cache is read with `no_network` set: a response not in the cache returns an error and sends no query.
 - Profile/config knobs that affect behavior:
   - `net.ipv4` and `net.ipv6`: filter which child nameserver addresses are queried.
 
@@ -46,28 +50,37 @@ Status: Final
    Unless the input is undelegated, and when the parent zone name is known, collect every extended glue item whose owner name is at or below the parent zone name. Their owner names are sibling domain name servers (RFC 9499 section 7). If any exist, emit `SIBLING_GLUE_PRESENT` with `servers`.
 
    Unless the input is undelegated, compare each usable referral with the glue union. Its omitted items are the glue union items whose owner name is in the authority NS set of that response and that its additional section does not contain. Glue union items for a name outside that NS set are not compared. An omitted item whose owner name is at or below the child zone name is in-domain. When the parent zone name is known, an omitted item whose owner name is at or below the parent zone name and not at or below the child zone name is sibling. Other omitted items are not reported. Per source address, in response order and once per address, emit `IN_DOMAIN_GLUE_OMITTED` when in-domain items were omitted (RFC 9471 section 3.1), then `SIBLING_GLUE_OMITTED` when sibling items were omitted (RFC 9471 section 3.2), each with `address`, `servers` and `size`.
-8. Build in-domain NS name set from [`AllNSNames`](../../nameserver-resolution.md#allnsnames), and in-domain child NS servers from [`AllNameservers`](../../nameserver-resolution.md#allnameservers) (respecting enabled IP versions).
-9. If [`AllNameservers`](../../nameserver-resolution.md#allnameservers) yields no usable in-domain child NS servers:
+8. Build in-domain NS name set from [`AllNSNames`](../../nameserver-resolution.md#allnsnames), and in-domain child NS servers from [`AllNameservers`](../../nameserver-resolution.md#allnameservers) (respecting enabled IP versions). `AllNameservers` resolves every NS name of the delegation through `GetAddressesFor`, which records the address outcome of a name without an address, and whose walk asks a parent nameserver for the A and AAAA records of a sibling domain name server.
+9. Unless the input is undelegated, and when the parent zone name is known, collect each NS name of the usable referrals that is a sibling domain name server (at or below the parent zone name and not at or below the child zone name), has no address in the glue union, and has an address outcome with reason `loop`. If any exist and step 10 emits no `SIBLING_GLUE_DEPENDENCY`, emit `SIBLING_GLUE_CYCLE` with `servers` (RFC 9471 section 3.2: a domain with cyclically dependent sibling name servers fails to resolve when the referral omits their glue).
+10. Unless the input is undelegated, and when the parent zone name is known, test whether the child zone Z and a sibling zone S resolve only through sibling glue (RFC 9471 section 3.2). Each check below that fails ends the step with no emission.
+    - Every NS name of the usable referrals is at or below Z or is a sibling domain name server, and at least one is a sibling domain name server.
+    - No NS name of the usable referrals at or below Z has an address in the glue union.
+    - Read the parent referral for S from the query cache of the parent nameservers. For each sibling domain name server in sorted order, for query type A and then AAAA, ask each parent nameserver in order for the name with class IN and no other query option, as the recursor asks, under `no_network`. The referral for S is the first response that meets all of the following: TC is clear, RCODE is NOERROR, the answer section is empty, the authority section contains NS records, S, the owner name of the first of them, is below the parent zone name, the sibling domain name server is at or below S, S is not at or below Z, and Z is not at or below S. The NS names of S are the NS records owned by S in the authority section; the glue of S is the A and AAAA records in the additional section owned by those names.
+    - Every NS name of Z is at or below Z or S.
+    - Every NS name of S is at or below Z or S, and at least one is at or below Z.
+    - No NS name of S at or below S has glue in the referral for S.
+    - The sibling glue the zones rely on is the glue union items whose owner name is at or below S, and the glue of S whose owner name is at or below Z. If it is not empty, emit `SIBLING_GLUE_DEPENDENCY` with `domain`, `zone` and `servers`.
+11. If [`AllNameservers`](../../nameserver-resolution.md#allnameservers) yields no usable in-domain child NS servers:
    - Materialize child NS server endpoints from in-domain strict glue, respecting enabled IP versions.
    - Query those endpoints for the child-zone NS set and merge any in-domain names into the in-domain NS name set.
-10. For each in-domain NS name:
+12. For each in-domain NS name:
    - Query every in-domain child NS server for A and AAAA with RD off (`getAddrRRs`).
    - `getAddrRRs` emits `NO_RESPONSE` on no response and `CHILD_NS_FAILED` on unusable non-referral/non-NXDOMAIN authoritative behavior.
    - Referral responses trigger recursive fallback lookup and use resulting answer data if available.
    - Otherwise accumulate child authoritative `owner/ip` pairs.
-11. If no in-domain address lookup path was usable for any in-domain NS name, emit `CHILD_ZONE_LAME`, emit `TEST_CASE_END`, and return.
-12. Compare in-domain glue against child address data (RFC 1034 section 4.2.2), per NS name. Only names carrying at least one glue address take part; a name with no glue anywhere in the union is not compared, and is reported as missing glue by Delegation01 instead. For each such name, in sorted order:
+13. If no in-domain address lookup path was usable for any in-domain NS name, emit `CHILD_ZONE_LAME`, emit `TEST_CASE_END`, and return.
+14. Compare in-domain glue against child address data (RFC 1034 section 4.2.2), per NS name. Only names carrying at least one glue address take part; a name with no glue anywhere in the union is not compared, and is reported as missing glue by Delegation01 instead. For each such name, in sorted order:
    - Child serves no address record for the name -> emit `MISSING_ADDRESS_CHILD` with `ns`, and compare nothing further for that name.
    - Otherwise, glue addresses the child does not serve -> emit `IN_DOMAIN_ADDR_MISMATCH` with `ns`, `parent_servers` holding only those unconfirmed glue addresses, and `zone_servers` holding the child addresses for that name.
    - Otherwise, child addresses absent from that name's glue accumulate into the aggregate `EXTRA_ADDRESS_CHILD`. A name with an in-domain mismatch contributes nothing, since its `zone_servers` already lists the child addresses.
-13. For each not-in-domain NS name in extended glue:
+15. For each not-in-domain NS name in extended glue:
    - Recurse A and AAAA, build child/public `owner/ip` set.
    - A lookup is settled when it returns NOERROR with answer records, or NXDOMAIN or NODATA with AA set. Glue addresses of a family whose lookup is not settled are not compared.
    - If any compared parent glue item for that name is missing from child/public set, emit `NOT_IN_DOMAIN_ADDR_MISMATCH` (RFC 1034 section 4.2.2).
-14. If no address fault was found, emit `ADDRESSES_MATCH`. A delegation carrying no glue at all reaches this point with nothing to disagree about and is reported as matching. The delegation NS-set tags from step 6 do not affect this guard.
-15. Emit `TEST_CASE_END`.
+16. If no address fault was found, emit `ADDRESSES_MATCH`. A delegation carrying no glue at all reaches this point with nothing to disagree about and is reported as matching. The delegation NS-set tags from step 6 do not affect this guard.
+17. Emit `TEST_CASE_END`.
 
-### Parent Glue and Child Address Lookup (steps 2-10)
+### Parent Glue and Child Address Lookup (steps 2-12)
 
 {{% expand "Show diagram" %}}
 ```
@@ -118,6 +131,27 @@ build in-domain name set + NS server set:
        fall back to strictGlue endpoints (filtered by Net.IPv4/IPv6)
        extend inBailiwickNames with names learned from those endpoints
 
+sibling cycle (skipped for undelegated input or an unknown parent name):
+   referral NS names with parentName.IsInBailiwick(nsName)
+   AND NOT z.Name.IsInBailiwick(nsName)
+   AND no glue union item for nsName
+   AND AddressOutcome(nsName).Reason == "loop"
+   non-empty AND no SIBLING_GLUE_DEPENDENCY
+             -> SIBLING_GLUE_CYCLE (servers: ns, loop_name)
+
+sibling dependency (skipped for undelegated input or an unknown parent name):
+   every referral NS name in Z or sibling, at least one sibling,
+   no in-domain NS name with glue in the union
+   cache-only read, no_network set:
+      for sibling name (sorted), qtype A then AAAA, parent server:
+         first usable referral below parentName to S containing the name
+   none cached                                   -> no emission
+   NS names of Z all in Z or S
+   NS names of S all in Z or S, at least one in Z,
+   no NS name of S in S with glue in that referral
+   glue = union items owned in S + S referral glue owned in Z
+   non-empty -> SIBLING_GLUE_DEPENDENCY (domain, zone, servers)
+
 For each in-domain NS name:
    for each in-domain child NS server:
      getAddrRRs(ns, name, "A")    \
@@ -135,7 +169,7 @@ For each in-domain NS name:
 ```
 {{% /expand %}}
 
-### Domain-Relation Comparison and Final Emission (steps 11-15)
+### Domain-Relation Comparison and Final Emission (steps 13-17)
 
 {{% expand "Show diagram" %}}
 ```
@@ -185,6 +219,8 @@ emit TEST_CASE_END
 | `MULTIPLE_DELEGATION_NS_SET` | Responding parent nameservers serve more than one distinct delegation NS name set; RFC 1034 section 4.3.5 distributes zone changes to every authoritative server. |
 | `NO_RESPONSE` | A child nameserver did not return a response for an in-domain A/AAAA lookup. |
 | `NOT_IN_DOMAIN_ADDR_MISMATCH` | Not-in-domain glue contains addresses not found in a settled recursive A/AAAA lookup. |
+| `SIBLING_GLUE_CYCLE` | A sibling domain name server of the usable referrals has no address in the glue union, its address outcome has reason `loop`, and `SIBLING_GLUE_DEPENDENCY` is not emitted; RFC 9471 section 3.2: a domain with cyclically dependent sibling name servers fails to resolve when the referral omits their glue. Emitted once. Not emitted for undelegated input or when the parent zone name is unknown. |
+| `SIBLING_GLUE_DEPENDENCY` | Every NS name of the child zone and of a sibling zone is in one of the two zones, each zone has an NS name in the other, neither has an in-domain NS name with glue, and the referrals contain sibling glue (RFC 9471 section 3.2). The referral for the sibling zone is read from the parent nameservers' query cache. Emitted once. Not emitted for undelegated input or when the parent zone name is unknown. |
 | `SIBLING_GLUE_OMITTED` | A usable referral does not contain glue that another usable referral contains for a sibling domain name server in its own authority NS set (RFC 9471 section 3.2). Emitted once per parent server address. Not emitted for undelegated input or when the parent zone name is unknown. |
 | `SIBLING_GLUE_PRESENT` | Usable referrals include glue whose owner name is at or below the parent zone name and not at or below the child zone name (RFC 9499 section 7). Not emitted for undelegated input. |
 | `TEST_CASE_END` | Testcase completion marker is emitted. |
@@ -213,6 +249,10 @@ emit TEST_CASE_END
 | `NO_RESPONSE` | `address` | `string` | Nameserver IP address for the same endpoint. |
 | `NOT_IN_DOMAIN_ADDR_MISMATCH` | `parent_servers` | `array<object>` | Structured parent not-in-domain glue endpoint list for one NS name. |
 | `NOT_IN_DOMAIN_ADDR_MISMATCH` | `zone_servers` | `array<object>` | Structured recursively resolved endpoint list for the same NS name. |
+| `SIBLING_GLUE_CYCLE` | `servers` | `array<object>` | Sibling domain name servers, sorted; each item is `{ "ns": "...", "loop_name": "..." }`, with `loop_name` from the [address outcome](../../nameserver-resolution.md#address-outcomes) of the name. |
+| `SIBLING_GLUE_DEPENDENCY` | `domain` | `string` | Tested zone name. |
+| `SIBLING_GLUE_DEPENDENCY` | `zone` | `string` | The sibling zone: the owner name of the NS records in the parent referral read from the cache. |
+| `SIBLING_GLUE_DEPENDENCY` | `servers` | `array<object>` | Sorted sibling glue the two zones rely on: glue union items owned at or below the sibling zone, and glue of the sibling zone owned at or below the tested zone; each item is `{ "ns": "...", "address": "..." }`. |
 | `SIBLING_GLUE_OMITTED` | `address` | `string` | Source address of the referral (`AnswerFrom`). No `ns` argument is emitted: the response does not record the parent nameserver name. |
 | `SIBLING_GLUE_OMITTED` | `servers` | `array<object>` | Sorted sibling glue union items that the referral does not contain; each item is `{ "ns": "...", "address": "..." }`. |
 | `SIBLING_GLUE_OMITTED` | `size` | `int` | Wire length of the referral in octets. |
@@ -234,6 +274,8 @@ emit TEST_CASE_END
 | `MULTIPLE_DELEGATION_NS_SET` | `WARNING` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). |
 | `NO_RESPONSE` | `DEBUG` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). |
 | `NOT_IN_DOMAIN_ADDR_MISMATCH` | `ERROR` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). |
+| `SIBLING_GLUE_CYCLE` | `ERROR` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). RFC 9471 section 3.2: the zone fails to resolve through these name servers. |
+| `SIBLING_GLUE_DEPENDENCY` | `NOTICE` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). RFC 9471 section 3.2: both zones fail to resolve when the parent omits the sibling glue. |
 | `SIBLING_GLUE_OMITTED` | `INFO` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). RFC 9471 section 3.2: a referral SHOULD include all available glue and MAY set TC=1 when sibling glue does not fit. |
 | `SIBLING_GLUE_PRESENT` | `INFO` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). RFC 9471 section 3.2: a referral SHOULD include all available glue. |
 | `TEST_CASE_END` | `DEBUG` | Default from `share/profile.json` (`test_levels.CONSISTENCY`). |
@@ -265,6 +307,8 @@ Deployed parents do omit in-domain referral glue with TC clear, contrary to RFC 
 
 - **Cross-parent equality uses the authority section only**. An incomplete NS RRset can reach the client only together with TC=1 (RFC 2181 section 5.1), so a difference observed between TC-clear authority sections is real. Glue may arrive incomplete with no signal at all, so it cannot key a cross-parent equality check; glue faults are instead reported from the union of glue across all parents, where omission can only hide a fault and never invent one.
 - **Omitted glue is reported per parent server, apart from the delegation key**. A usable referral that does not contain a glue union item for a name in its own NS set either omitted available glue or was generated from different zone data. For an in-domain name the first breaks RFC 9471 section 3.1 and the second RFC 1034 section 4.3.5. For a sibling name RFC 9471 section 3.2 permits the omission.
+- **The address outcome does not tell omitted sibling glue from present sibling glue**. The recursor uses an A or AAAA RR of an NS name as glue only when the NS name is at or below the referral zone ([Recursor Referrals](../../nameserver-resolution.md#recursor-referrals)), so in a cycle of sibling zones the address outcome of the names has reason `loop` whether or not the referrals contain sibling glue. `SIBLING_GLUE_CYCLE` therefore requires that the glue union has no address for the name, and is not emitted when `SIBLING_GLUE_DEPENDENCY` finds sibling glue that resolves the cycle.
+- **The referral for a sibling zone is read from the query cache only**. No query is added for `SIBLING_GLUE_DEPENDENCY`. The recursor asks a parent nameserver for the A or AAAA records of a sibling domain name server with class IN and no other query option, and the response stays in that parent address's per-run query cache. Consistency05 asks each parent nameserver the same question with `no_network` set and a logger that discards its entries; a cache miss returns an error and sends nothing. Both query types are read, since the walk that reaches the parent first can be the AAAA walk.
 - **TC-set responses are skipped by this testcase**, not only by the transport. Truncated responses are normally replaced by a TCP retry (`resolver.defaults.fallback`), but with fallback disabled the truncated UDP response is returned as is, and per RFC 2181 section 9 its partial authority section would otherwise fabricate a set difference.
 
 The same asymmetry governs the address comparison:
@@ -306,3 +350,13 @@ The same asymmetry governs the address comparison:
 - With undelegated input the parent referral is synthesized from the supplied nameservers, so neither tag is emitted.
 - `ADDRESSES_MATCH` does not depend on `IN_DOMAIN_GLUE_OMITTED` or `SIBLING_GLUE_OMITTED`.
 - Disabled IP versions affect child authoritative probes indirectly by filtering queried child servers.
+- `SIBLING_GLUE_CYCLE` reads the address outcome recorded by the lookups of the run. A name with no outcome, or with a reason other than `loop`, is not reported. A loop through more than two zones is reported.
+- A sibling domain name server with glue in the union is not reported by `SIBLING_GLUE_CYCLE`.
+- `SIBLING_GLUE_DEPENDENCY` covers two zones and does not report a ring of three or more zones. `SIBLING_GLUE_CYCLE` reports the sibling domain name servers of such a ring that have no glue in the union.
+- When the child zone or the sibling zone has an NS name outside both zones, `SIBLING_GLUE_DEPENDENCY` is not emitted.
+- A zone with an in-domain NS name that has glue resolves without sibling glue, so `SIBLING_GLUE_DEPENDENCY` is not emitted. An in-domain NS name without glue does not prevent the emission; Delegation01 reports the missing glue.
+- When neither referral contains the sibling glue, the zones do not resolve: `SIBLING_GLUE_DEPENDENCY` is not emitted, and `SIBLING_GLUE_CYCLE` reports the names whose outcome has reason `loop`.
+- The NS names and glue of the sibling zone come from one cached referral. `SIBLING_GLUE_DEPENDENCY` is not emitted when the cache of no parent nameserver contains a usable referral for a sibling domain name server, for example when the parent is also authoritative for the sibling zone and answers instead of referring.
+- When only the referral for the sibling zone contains sibling glue, a resolver that uses sibling glue resolves both zones through it: `SIBLING_GLUE_DEPENDENCY` is emitted and `SIBLING_GLUE_CYCLE` is not.
+- `SIBLING_GLUE_CYCLE` and `SIBLING_GLUE_DEPENDENCY` are emitted before any child lookup, so `CHILD_ZONE_LAME` does not suppress them.
+- `ADDRESSES_MATCH` does not depend on `SIBLING_GLUE_CYCLE` or `SIBLING_GLUE_DEPENDENCY`.

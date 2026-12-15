@@ -52,7 +52,7 @@ name; the query trace applies that full set to nameserver and query names.
 
 | Key | Type | Meaning | Notes |
 | --- | --- | --- | --- |
-| `servers` | `array<object>` | Endpoint list for machine use. | Items use `{ "ns": "...", "address": "..." }`; the items of `CAN_NOT_BE_RESOLVED` and `NO_RESOLUTION` add the [address outcome keys](#address-outcome-keys). |
+| `servers` | `array<object>` | Endpoint list for machine use. | Items use `{ "ns": "...", "address": "..." }`; the items of `CAN_NOT_BE_RESOLVED` and `NO_RESOLUTION` add the [address outcome keys](#address-outcome-keys), and the items of `SIBLING_GLUE_CYCLE` add `loop_name`. |
 | `addresses` | `array<string>` | IP address list. | |
 | `asns` | `array<int>` | ASN list. | Integer ASN values. |
 | `prefixes` | `array<string>` | CIDR prefix list. | |
@@ -76,11 +76,11 @@ name; the query trace applies that full set to nameserver and query names.
 
 ## Address Outcome Keys
 
-Keys of a `servers` item of `CAN_NOT_BE_RESOLVED` and `NO_RESOLUTION`, beside `ns` and `reason`.
+Keys of a `servers` item of `CAN_NOT_BE_RESOLVED` and `NO_RESOLUTION`, beside `ns` and `reason`. A `servers` item of `SIBLING_GLUE_CYCLE` has `ns` and `loop_name`.
 
 | Key | Type | Meaning | Notes |
 | --- | --- | --- | --- |
-| `loop_name` | `string` | Name at which the loop that left the item without an address closes. | Present when `reason` is `loop`. Defined in [Address Outcomes](nameserver-resolution.md#address-outcomes). |
+| `loop_name` | `string` | Name at which the loop that left the item without an address closes. | Present when `reason` is `loop`, and on every item of `SIBLING_GLUE_CYCLE`. Defined in [Address Outcomes](nameserver-resolution.md#address-outcomes). |
 | `detail` | `string` | Sub-reason of `reason`. | Present when `reason` is `cname` (the CNAME error) or `rcode` (the RCODE mnemonic). |
 
 ## Denial Of Existence Keys

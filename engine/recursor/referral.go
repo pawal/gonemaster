@@ -160,6 +160,9 @@ func (r *Recursor) startAtRoot(ctx context.Context, state *recurseState) error {
 		state.ns = append(state.ns, server)
 	}
 	state.atRoot = true
+	state.lock()
+	state.set = &nsSet{}
+	state.unlock()
 	return nil
 }
 

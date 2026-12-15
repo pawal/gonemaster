@@ -24,6 +24,7 @@ import (
 	"codeberg.org/pawal/gonemaster/engine/nsdiscovery"
 	"codeberg.org/pawal/gonemaster/engine/packet"
 	"codeberg.org/pawal/gonemaster/engine/profile"
+	"codeberg.org/pawal/gonemaster/engine/recursor"
 	"codeberg.org/pawal/gonemaster/engine/test/internal/queryopts"
 	"codeberg.org/pawal/gonemaster/engine/test/internal/runner"
 	"codeberg.org/pawal/gonemaster/engine/test/internal/testcase"
@@ -998,12 +999,14 @@ func Nameserver06(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 	if len(withoutIP) > 0 && len(withIP) > 0 {
 		args := map[string]any{}
 		setTypedServersFromNames(args, withoutIP)
+		setAddressOutcomes(args, z.Recursor())
 		if err := appendLog(ctx, &results, testcase, "CAN_NOT_BE_RESOLVED", args); err != nil {
 			return results, err
 		}
 	} else if len(withIP) == 0 {
 		args := map[string]any{}
 		setTypedServersFromNames(args, withoutIP)
+		setAddressOutcomes(args, z.Recursor())
 		if err := appendLog(ctx, &results, testcase, "NO_RESOLUTION", args); err != nil {
 			return results, err
 		}
@@ -2766,6 +2769,25 @@ func setTypedServersFromNames(args map[string]any, values []string) {
 		return
 	}
 	args["servers"] = servers
+}
+
+// setAddressOutcomes adds to each servers item why the recursor found no address for it.
+func setAddressOutcomes(args map[string]any, r *recursor.Recursor) {
+	servers, _ := args["servers"].([]map[string]any)
+	for _, item := range servers {
+		name, _ := item["ns"].(string)
+		outcome, ok := r.AddressOutcome(name)
+		if !ok {
+			continue
+		}
+		item["reason"] = outcome.Reason
+		if outcome.LoopName != "" {
+			item["loop_name"] = outcome.LoopName
+		}
+		if outcome.Detail != "" {
+			item["detail"] = outcome.Detail
+		}
+	}
 }
 
 func sortedKeys(values map[string]bool) []string {

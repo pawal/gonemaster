@@ -37,7 +37,7 @@
     return LEVELS.filter((l) => counts[l]).map((l) => ({ level: l, count: counts[l] }));
   }
 
-  let { publicID, domain = "", locale = "en", finishedAt = null, scoringEnabled = false, nameserverTimingsEnabled = true, dnssecChainEnabled = false, asnNamesEnabled = false, ontestparent, onscore } = $props();
+  let { publicID, domain = "", locale = "en", finishedAt = null, scoringEnabled = false, nameserverTimingsEnabled = true, dnssecChainEnabled = false, asnNamesEnabled = false, partial = false, ontestparent, onscore } = $props();
 
   let finishedStr = $derived((() => {
     if (!finishedAt) return "";
@@ -156,6 +156,15 @@
     return { tested, parent };
   })());
 
+  // Testcases and modules that ended on an internal error.
+  let incomplete = $derived(entries
+    .filter((e) => e.tag === "TESTCASE_ERROR" || e.tag === "MODULE_ERROR")
+    .map((e) => (e.tag === "TESTCASE_ERROR" ? e.args?.testcase : e.args?.module) || "")
+    .filter((name, i, names) => name && names.indexOf(name) === i));
+
+  // A failed run with nothing stored shows no findings card.
+  let hidden = $derived(partial && !loading && !errorKey && entries.length === 0);
+
   // ── Scoring helpers ──────────────────────────────────────────────────────────
 
   // Fixed display order for scoring categories.
@@ -256,6 +265,7 @@
   };
 </script>
 
+{#if !hidden}
 <div class="card stack" data-testid="results-view">
   {#if errorKey}
     <p class="error-box" role="alert">{$t(errorKey)}</p>
@@ -276,6 +286,15 @@
               onclick={() => ontestparent?.(noZone.parent)}
             >{$t("pub.no_zone_test_parent", { parent: noZone.parent })}</button>
           {/if}
+        </div>
+      </div>
+    {/if}
+    {#if incomplete.length > 0}
+      <div class="no-zone-callout" data-testid="incomplete-callout" role="status">
+        <span class="no-zone-icon" aria-hidden="true">⚠</span>
+        <div class="no-zone-content">
+          <p class="no-zone-heading">{$t("pub.incomplete_heading")}</p>
+          <p class="no-zone-body">{$t("pub.incomplete_body", { names: incomplete.join(", ") })}</p>
         </div>
       </div>
     {/if}
@@ -345,9 +364,13 @@
       </div>
     {/if}
 
-    <div class="status-banner {bannerCls}" data-testid="result-banner" role="status">
-      {$t(statusKey)}
-    </div>
+    {#if partial}
+      <h3 data-testid="partial-heading">{$t("pub.partial_findings")}</h3>
+    {:else}
+      <div class="status-banner {bannerCls}" data-testid="result-banner" role="status">
+        {$t(statusKey)}
+      </div>
+    {/if}
     {#each moduleNames as moduleName}
       {@const mod = modules[moduleName]}
       {@const modEntries = allModuleEntries(mod)}
@@ -519,6 +542,7 @@
     {/if}
   {/if}
 </div>
+{/if}
 
 <style>
   /* Prominent alert when the tested name is not a DNS zone. Mirrors the

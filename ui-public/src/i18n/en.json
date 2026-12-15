@@ -200,7 +200,10 @@
   "pub.expired_body": "This result has expired or does not exist.",
   "pub.expired_new_test": "Run new test",
   "pub.failed_heading": "Test could not be completed",
-  "pub.failed_body": "The test of {domain} stopped with an error and produced no result.",
+  "pub.failed_body": "The test of {domain} stopped with an error before it completed.",
+  "pub.incomplete_heading": "Some checks did not complete",
+  "pub.incomplete_body": "An internal error stopped {names}. The other findings and the grade come from the checks that completed. Run the test again, and report it if it repeats.",
+  "pub.partial_findings": "Findings logged before the test stopped",
   "pub.error_domain_required": "Please enter a domain name.",
   "pub.error_domain_invalid": "Invalid domain name.",
   "pub.error_rate_limited": "Too many requests - please wait {seconds} seconds.",
@@ -1155,5 +1158,9 @@
   "pub.tag.consistency.SIBLING_GLUE_CYCLE.header": "Nameservers in a lookup loop",
   "pub.tag.consistency.SIBLING_GLUE_CYCLE.desc": "Your domain uses nameservers whose names are in a sibling domain, another domain under the same parent zone, and the parent zone publishes no glue addresses for them. Looking up their addresses leads back to names that can only be found through these same nameservers, so resolvers cannot reach them. Have glue addresses published at the parent for these nameservers, or add a nameserver whose address can be found without them.",
   "pub.tag.consistency.SIBLING_GLUE_DEPENDENCY.header": "Domains depend on each other's nameservers",
-  "pub.tag.consistency.SIBLING_GLUE_DEPENDENCY.desc": "Your domain and a sibling domain under the same parent zone use each other's nameservers, and neither has a nameserver that resolvers can reach without the other. Both domains resolve only because the parent zone includes glue addresses for these nameservers in its referrals, and a parent zone may leave such glue out. Adding a nameserver whose address does not depend on either domain removes the risk."
+  "pub.tag.consistency.SIBLING_GLUE_DEPENDENCY.desc": "Your domain and a sibling domain under the same parent zone use each other's nameservers, and neither has a nameserver that resolvers can reach without the other. Both domains resolve only because the parent zone includes glue addresses for these nameservers in its referrals, and a parent zone may leave such glue out. Adding a nameserver whose address does not depend on either domain removes the risk.",
+  "pub.tag.system.TESTCASE_ERROR.header": "Check did not complete",
+  "pub.tag.system.TESTCASE_ERROR.desc": "An internal error in this service stopped one check before it finished, so the results lack what that check would have found. The other checks ran, and the grade comes from them. The error is not a fault found in your domain. Run the test again; if it repeats, report it together with the domain name.",
+  "pub.tag.system.MODULE_ERROR.header": "Group of checks did not complete",
+  "pub.tag.system.MODULE_ERROR.desc": "An internal error in this service stopped a group of checks before it finished, so the results lack what those checks would have found. The other checks ran, and the grade comes from them. The error is not a fault found in your domain. Run the test again; if it repeats, report it together with the domain name."
 }

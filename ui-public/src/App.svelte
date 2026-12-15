@@ -385,6 +385,18 @@
       />
     {:else if jobStatus === "failed"}
       <FailedResult domain={jobDomain} onnewtest={goHome} />
+      <Results
+        publicID={publicID}
+        domain={jobDomain}
+        locale={resultLocale}
+        finishedAt={jobFinishedAt}
+        {scoringEnabled}
+        {nameserverTimingsEnabled}
+        {dnssecChainEnabled}
+        {asnNamesEnabled}
+        partial
+        ontestparent={onTestParent}
+      />
     {:else}
       <ExpiredResult onnewtest={goHome} />
     {/if}

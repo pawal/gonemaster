@@ -434,6 +434,40 @@ describe("Results", () => {
     expect(fetch.mock.calls[1][0]).toContain("locale=sv");
   });
 
+  // Incomplete result callout
+
+  it("names each testcase and module that did not complete", async () => {
+    renderResults(resultResp([
+      taggedEntry("TESTCASE_ERROR", { testcase: "Basic02", exception: "panic: boom" }, "ERROR"),
+      taggedEntry("TESTCASE_ERROR", { testcase: "Basic02", exception: "panic: boom" }, "ERROR"),
+      taggedEntry("MODULE_ERROR", { module: "Zone", exception: "boom" }, "ERROR"),
+    ]), { domain: "example.com" });
+    await waitFor(() => expect(screen.getByTestId("incomplete-callout")).toBeTruthy());
+    expect(screen.getByTestId("incomplete-callout").textContent).toContain("An internal error stopped Basic02, Zone.");
+  });
+
+  it("shows no incomplete callout for a complete result", async () => {
+    renderResults(resultResp([taggedEntry("B01_CHILD_FOUND", { domain: "example.com" })]), { domain: "example.com" });
+    await waitFor(() => expect(screen.getByTestId("result-banner")).toBeTruthy());
+    expect(screen.queryByTestId("incomplete-callout")).toBeNull();
+  });
+
+  // Partial findings of a failed run
+
+  it("lists partial findings under a heading instead of the status banner", async () => {
+    renderResults(resultResp([taggedEntry("B01_CHILD_FOUND", { domain: "example.com" })]), { domain: "example.com", partial: true });
+    await waitFor(() => expect(screen.getByTestId("partial-heading")).toBeTruthy());
+    expect(screen.getByTestId("partial-heading").textContent).toBe("Findings logged before the test stopped");
+    expect(screen.queryByTestId("result-banner")).toBeNull();
+  });
+
+  it("renders nothing for a failed run without stored findings", async () => {
+    renderResults(jsonResponse({ status: "failed", summary: { total: 0 } }), { domain: "example.com", partial: true });
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledOnce());
+    await waitFor(() => expect(screen.queryByTestId("results-loading")).toBeNull());
+    expect(screen.queryByTestId("results-view")).toBeNull();
+  });
+
   // Not-a-DNS-zone callout
 
   it("shows the callout and calls ontestparent with the found parent zone", async () => {

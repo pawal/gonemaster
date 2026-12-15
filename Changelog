@@ -20,6 +20,7 @@ All notable changes to all gonemaster components will be documented in this file
 ### Fixed
 
 - nameserver06: a CNAME on a nameserver name no longer ends the testcase without a result
+- engine: a delegation loop no longer exhausts the query bound with `unordered` off and `parallel` above 1
 - ui-public: correct the `NOT_IN_DOMAIN_ADDR_MISMATCH` explanation
 - server: concurrent lookups of one external registry dataset or RDAP record start one fetch, not two
 

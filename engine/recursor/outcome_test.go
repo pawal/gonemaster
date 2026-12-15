@@ -214,3 +214,41 @@ func TestSiblingGlueUnusedWhenTheNameResolves(t *testing.T) {
 		t.Fatalf("queries to the sibling glue address = %d, want 0", got)
 	}
 }
+
+func TestFanOutStaysBoundedInOrderedParallelMode(t *testing.T) {
+	var shape recursortest.Shape
+	for _, candidate := range recursortest.Shapes() {
+		if candidate.Name == "fan-out" {
+			shape = candidate
+		}
+	}
+	if shape.Outer == "" {
+		t.Fatalf("no fan-out shape")
+	}
+	ctx, prof, log := testhelpers.Context(t)
+	if err := prof.Set("resolver.defaults.unordered", false); err != nil {
+		t.Fatalf("set unordered: %v", err)
+	}
+	if err := prof.Set("resolver.defaults.parallel", 2); err != nil {
+		t.Fatalf("set parallel: %v", err)
+	}
+	r, _ := recursortest.Recursor(t, ctx, shape.Zones...)
+	_, _ = r.GetAddressesFor(ctx, shape.Outer)
+
+	stops, limits := 0, 0
+	for _, entry := range log.Entries() {
+		switch entry.Tag {
+		case "LOOP_PROTECTION":
+			stops++
+		case "LIMIT_REACHED":
+			limits++
+		}
+	}
+	if limits != 0 {
+		t.Fatalf("LIMIT_REACHED entries = %d, want 0", limits)
+	}
+	// The count varies with the order of the parallel walks; it is above 100000 when nested lookups run in parallel.
+	if stops == 0 || stops > 5000 {
+		t.Fatalf("LOOP_PROTECTION entries = %d, want 1 to 5000", stops)
+	}
+}

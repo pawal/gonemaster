@@ -650,7 +650,7 @@
             "LIMIT_REACHED": "NOTICE",
             "LOGGER_CALLBACK_ERROR": "DEBUG",
             "LOOP_PROTECTION": "DEBUG2",
-            "MODULE_ERROR": "CRITICAL",
+            "MODULE_ERROR": "ERROR",
             "MODULE_END": "DEBUG",
             "NON_GLOBAL_QUERY_BLOCKED": "NOTICE",
             "NO_NETWORK": "CRITICAL",
@@ -667,6 +667,7 @@
             "SKIP_IPV4_DISABLED": "DEBUG",
             "SKIP_IPV6_DISABLED": "DEBUG",
             "START_TIME": "DEBUG",
+            "TESTCASE_ERROR": "ERROR",
             "TEST_TARGET": "DEBUG",
             "UNKNOWN_METHOD": "CRITICAL",
             "UNKNOWN_MODULE": "CRITICAL"

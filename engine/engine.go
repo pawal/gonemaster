@@ -115,6 +115,8 @@ type RunRequest struct {
 	// extracted from cached responses at the end of a full successful run.
 	// Extraction is cache-only and skipped when this is nil.
 	DNSSECChainSink func(*dnssecchain.Summary)
+	// OnTestcaseError, when set, receives each testcase that ended on an error; stack is set for a panic.
+	OnTestcaseError func(testcase string, err error, stack []byte)
 }
 
 // LogEntry is one event from a test run, suitable for JSON output.
@@ -670,6 +672,7 @@ func RunWithRunner(req RunRequest, runner *Runner) (_ []LogEntry, err error) {
 		runner.Logger.SetProfile(runner.Profile)
 	}
 	ctx = WithRunner(ctx, runner)
+	ctx = util.WithTestcaseErrorHook(ctx, req.OnTestcaseError)
 	if req.DNSSECChainSink != nil {
 		ctx = dnssecchain.WithNSNames(ctx)
 	}
@@ -710,7 +713,15 @@ func RunWithRunner(req RunRequest, runner *Runner) (_ []LogEntry, err error) {
 
 	entries, err := runWithContext(ctx, req, module, testcases)
 	if err != nil {
-		return nil, err
+		if len(entries) == 0 || ctx.Err() == nil {
+			return nil, err
+		}
+		allEntries := append(runner.Logger.Entries()[:prefixCount], entries...)
+		partial, convErr := convertEntries(allEntries, req.MinLevel)
+		if convErr != nil {
+			return nil, err
+		}
+		return partial, err
 	}
 
 	if req.NameserverCache != nil {
@@ -769,6 +780,22 @@ func Run(req RunRequest) (_ []LogEntry, err error) {
 	return RunWithRunner(req, runner)
 }
 
+// moduleRuns maps each module to its display name and entry point.
+var moduleRuns = map[string]struct {
+	display string
+	fn      func(context.Context, *zone.Zone) ([]*logger.Entry, error)
+}{
+	"basic":        {"Basic", basic.All},
+	"syntax":       {"Syntax", syntax.All},
+	"address":      {"Address", address.AddressAll},
+	"connectivity": {"Connectivity", connectivity.All},
+	"consistency":  {"Consistency", consistency.All},
+	"dnssec":       {"DNSSEC", dnssec.All},
+	"delegation":   {"Delegation", delegation.All},
+	"nameserver":   {"Nameserver", nameserver.All},
+	"zone":         {"Zone", zonetest.All},
+}
+
 func runWithContext(ctx context.Context, req RunRequest, module string, testcases []string) ([]*logger.Entry, error) {
 	normalizedNameservers, normalizedDSInfo, err := NormalizeUndelegatedInputs(req.UndelegatedNameservers, req.UndelegatedDSInfo)
 	if err != nil {
@@ -801,28 +828,19 @@ func runWithContext(ctx context.Context, req RunRequest, module string, testcase
 	}
 	log := util.LoggerFromContext(ctx)
 
+	// runModule returns an error only when the run context is done; any other error is logged and the run continues.
 	runModule := func(name string, fn func(context.Context, *zone.Zone) ([]*logger.Entry, error)) ([]*logger.Entry, error) {
 		result, runErr := fn(ctx, &z)
+		if runErr != nil && ctx.Err() != nil {
+			return result, runErr
+		}
 		if runErr != nil {
-			log.Add("MODULE_ERROR", map[string]any{"module": name, "exception": runErr.Error()}, "", "")
+			if entry, err := log.Add("MODULE_ERROR", map[string]any{"module": name, "exception": runErr.Error()}, "", ""); err == nil && entry != nil {
+				result = append(result, entry)
+			}
 		}
 		log.Add("MODULE_END", map[string]any{"module": name}, "", "")
-		return result, runErr
-	}
-
-	moduleAll := map[string]struct {
-		display string
-		fn      func(context.Context, *zone.Zone) ([]*logger.Entry, error)
-	}{
-		"basic":        {"Basic", basic.All},
-		"syntax":       {"Syntax", syntax.All},
-		"address":      {"Address", address.AddressAll},
-		"connectivity": {"Connectivity", connectivity.All},
-		"consistency":  {"Consistency", consistency.All},
-		"dnssec":       {"DNSSEC", dnssec.All},
-		"delegation":   {"Delegation", delegation.All},
-		"nameserver":   {"Nameserver", nameserver.All},
-		"zone":         {"Zone", zonetest.All},
+		return result, nil
 	}
 
 	var entries []*logger.Entry
@@ -838,93 +856,46 @@ func runWithContext(ctx context.Context, req RunRequest, module string, testcase
 			if !selected[moduleName] {
 				continue
 			}
-			info := moduleAll[moduleName]
+			info := moduleRuns[moduleName]
 			more, runErr := runModule(info.display, info.fn)
 			entries = append(entries, more...)
 			if runErr != nil {
-				err = runErr
-				break
+				return entries, runErr
 			}
 		}
-	case module == "basic":
-		entries, err = runModule("Basic", basic.All)
-	case module == "syntax":
-		entries, err = runModule("Syntax", syntax.All)
-	case module == "address":
-		entries, err = runModule("Address", address.AddressAll)
-	case module == "connectivity":
-		entries, err = runModule("Connectivity", connectivity.All)
-	case module == "consistency":
-		entries, err = runModule("Consistency", consistency.All)
-	case module == "dnssec":
-		entries, err = runModule("DNSSEC", dnssec.All)
-	case module == "delegation":
-		entries, err = runModule("Delegation", delegation.All)
-	case module == "nameserver":
-		entries, err = runModule("Nameserver", nameserver.All)
-	case module == "zone":
-		entries, err = runModule("Zone", zonetest.All)
+	case moduleRuns[module].fn != nil:
+		info := moduleRuns[module]
+		entries, err = runModule(info.display, info.fn)
 	case module == "":
 		entries, err = runModule("Basic", basic.All)
-		if err == nil {
-			if !basic.CanContinue(ctx, &z, entries) {
-				if !basic.IsDNAMEAlias(entries) {
-					entry, addErr := util.Info(ctx, "CANNOT_CONTINUE", map[string]any{"domain": z.Name.String()})
-					if addErr != nil {
-						return nil, addErr
-					}
-					if entry != nil {
-						entries = append(entries, entry)
-					}
+		if err != nil {
+			return entries, err
+		}
+		if !basic.CanContinue(ctx, &z, entries) {
+			if !basic.IsDNAMEAlias(entries) {
+				entry, addErr := util.Info(ctx, "CANNOT_CONTINUE", map[string]any{"domain": z.Name.String()})
+				if addErr != nil {
+					return nil, addErr
 				}
-				return entries, nil
+				if entry != nil {
+					entries = append(entries, entry)
+				}
 			}
-			more, err2 := runModule("Address", address.AddressAll)
-			if err2 != nil {
-				return nil, err2
-			}
+			return entries, nil
+		}
+		for _, moduleName := range moduleOrder[1:] {
+			info := moduleRuns[moduleName]
+			more, runErr := runModule(info.display, info.fn)
 			entries = append(entries, more...)
-			more, err2 = runModule("Connectivity", connectivity.All)
-			if err2 != nil {
-				return nil, err2
+			if runErr != nil {
+				return entries, runErr
 			}
-			entries = append(entries, more...)
-			more, err2 = runModule("Consistency", consistency.All)
-			if err2 != nil {
-				return nil, err2
-			}
-			entries = append(entries, more...)
-			more, err2 = runModule("Delegation", delegation.All)
-			if err2 != nil {
-				return nil, err2
-			}
-			entries = append(entries, more...)
-			more, err2 = runModule("DNSSEC", dnssec.All)
-			if err2 != nil {
-				return nil, err2
-			}
-			entries = append(entries, more...)
-			more, err2 = runModule("Nameserver", nameserver.All)
-			if err2 != nil {
-				return nil, err2
-			}
-			entries = append(entries, more...)
-			more, err2 = runModule("Syntax", syntax.All)
-			if err2 != nil {
-				return nil, err2
-			}
-			entries = append(entries, more...)
-			more, err2 = runModule("Zone", zonetest.All)
-			if err2 != nil {
-				return nil, err2
-			}
-			entries = append(entries, more...)
 		}
 	default:
 		return nil, ErrNotImplemented
 	}
 	if err != nil {
-		return nil, err
+		return entries, err
 	}
 
 	emitDNSSECChain(ctx, req, &z)

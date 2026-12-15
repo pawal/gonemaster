@@ -91,3 +91,19 @@ Header: Parent server omits glue for your nameservers
 Description:
 
 One of the parent zone's nameservers sends a referral for your domain that leaves out glue addresses the other parent nameservers include for nameservers inside your domain. A resolver that asks this parent server gets no address for the listed nameservers and can only reach them through one of your other nameservers. The parent zone operator must make every one of its nameservers include all glue for your domain.
+
+## Tag SIBLING_GLUE_CYCLE
+
+Header: Nameservers in a lookup loop
+
+Description:
+
+Your domain uses nameservers whose names are in a sibling domain, another domain under the same parent zone, and the parent zone publishes no glue addresses for them. Looking up their addresses leads back to names that can only be found through these same nameservers, so resolvers cannot reach them. Have glue addresses published at the parent for these nameservers, or add a nameserver whose address can be found without them.
+
+## Tag SIBLING_GLUE_DEPENDENCY
+
+Header: Domains depend on each other's nameservers
+
+Description:
+
+Your domain and a sibling domain under the same parent zone use each other's nameservers, and neither has a nameserver that resolvers can reach without the other. Both domains resolve only because the parent zone includes glue addresses for these nameservers in its referrals, and a parent zone may leave such glue out. Adding a nameserver whose address does not depend on either domain removes the risk.

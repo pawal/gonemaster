@@ -9,9 +9,9 @@
   ],
   "summary": {
     "file_count": 149,
-    "log_call_count": 776,
-    "unique_tag_count": 561,
-    "unique_key_count": 93,
+    "log_call_count": 778,
+    "unique_tag_count": 563,
+    "unique_key_count": 94,
     "ns_string_call_count": 0,
     "packed_list_only_key_count": 0,
     "unresolved_log_call_count": 130
@@ -202,7 +202,7 @@
         {
           "tag": "EXTRA_ADDRESS_CHILD",
           "file": "engine/test/consistency/consistency.go",
-          "line": 1035,
+          "line": 1057,
           "shape": "unknown"
         }
       ]
@@ -857,7 +857,7 @@
         {
           "tag": "INCONSISTENT_NS_TTL",
           "file": "engine/test/consistency/consistency.go",
-          "line": 802,
+          "line": 805,
           "shape": "int"
         },
         {
@@ -869,37 +869,37 @@
         {
           "tag": "MULTIPLE_DELEGATION_NS_SET",
           "file": "engine/test/consistency/consistency.go",
-          "line": 868,
+          "line": 873,
           "shape": "int"
         },
         {
           "tag": "MULTIPLE_NS_SET",
           "file": "engine/test/consistency/consistency.go",
-          "line": 785,
+          "line": 788,
           "shape": "int"
         },
         {
           "tag": "MULTIPLE_SOA_MNAMES",
           "file": "engine/test/consistency/consistency.go",
-          "line": 1207,
+          "line": 1229,
           "shape": "int"
         },
         {
           "tag": "MULTIPLE_SOA_RNAMES",
           "file": "engine/test/consistency/consistency.go",
-          "line": 477,
+          "line": 480,
           "shape": "int"
         },
         {
           "tag": "MULTIPLE_SOA_SERIALS",
           "file": "engine/test/consistency/consistency.go",
-          "line": 322,
+          "line": 325,
           "shape": "int"
         },
         {
           "tag": "MULTIPLE_SOA_TIME_PARAMETER_SET",
           "file": "engine/test/consistency/consistency.go",
-          "line": 624,
+          "line": 627,
           "shape": "int"
         }
       ]
@@ -1424,13 +1424,13 @@
         {
           "tag": "ONE_SOA_TIME_PARAMETER_SET",
           "file": "engine/test/consistency/consistency.go",
-          "line": 615,
+          "line": 618,
           "shape": "unknown"
         },
         {
           "tag": "SOA_TIME_PARAMETER_SET",
           "file": "engine/test/consistency/consistency.go",
-          "line": 639,
+          "line": 642,
           "shape": "unknown"
         }
       ]
@@ -2046,13 +2046,13 @@
         {
           "tag": "SOA_SERIAL",
           "file": "engine/test/consistency/consistency.go",
-          "line": 310,
+          "line": 313,
           "shape": "unknown"
         },
         {
           "tag": "SOA_SERIAL_VARIATION",
           "file": "engine/test/consistency/consistency.go",
-          "line": 354,
+          "line": 357,
           "shape": "unknown"
         }
       ]
@@ -2130,13 +2130,13 @@
         {
           "tag": "ONE_SOA_TIME_PARAMETER_SET",
           "file": "engine/test/consistency/consistency.go",
-          "line": 615,
+          "line": 618,
           "shape": "unknown"
         },
         {
           "tag": "SOA_TIME_PARAMETER_SET",
           "file": "engine/test/consistency/consistency.go",
-          "line": 639,
+          "line": 642,
           "shape": "unknown"
         }
       ]
@@ -2179,13 +2179,13 @@
         {
           "tag": "ONE_SOA_MNAME",
           "file": "engine/test/consistency/consistency.go",
-          "line": 1201,
+          "line": 1223,
           "shape": "unknown"
         },
         {
           "tag": "SOA_MNAME",
           "file": "engine/test/consistency/consistency.go",
-          "line": 1217,
+          "line": 1239,
           "shape": "unknown"
         }
       ]
@@ -2348,7 +2348,7 @@
         {
           "tag": "MISSING_ADDRESS_CHILD",
           "file": "engine/test/consistency/consistency.go",
-          "line": 1006,
+          "line": 1028,
           "shape": "unknown"
         },
         {
@@ -2404,7 +2404,7 @@
         {
           "tag": "MULTIPLE_DELEGATION_NS_SET",
           "file": "engine/test/consistency/consistency.go",
-          "line": 868,
+          "line": 873,
           "shape": "unknown"
         }
       ]
@@ -2974,7 +2974,7 @@
         {
           "tag": "ONE_SOA_TIME_PARAMETER_SET",
           "file": "engine/test/consistency/consistency.go",
-          "line": 615,
+          "line": 618,
           "shape": "unknown"
         },
         {
@@ -3004,7 +3004,7 @@
         {
           "tag": "SOA_TIME_PARAMETER_SET",
           "file": "engine/test/consistency/consistency.go",
-          "line": 639,
+          "line": 642,
           "shape": "unknown"
         }
       ]
@@ -3111,7 +3111,7 @@
         {
           "tag": "ONE_SOA_TIME_PARAMETER_SET",
           "file": "engine/test/consistency/consistency.go",
-          "line": 615,
+          "line": 618,
           "shape": "unknown"
         },
         {
@@ -3141,7 +3141,7 @@
         {
           "tag": "SOA_TIME_PARAMETER_SET",
           "file": "engine/test/consistency/consistency.go",
-          "line": 639,
+          "line": 642,
           "shape": "unknown"
         }
       ]
@@ -3167,7 +3167,7 @@
         {
           "tag": "ONE_SOA_RNAME",
           "file": "engine/test/consistency/consistency.go",
-          "line": 471,
+          "line": 474,
           "shape": "unknown"
         },
         {
@@ -3203,7 +3203,7 @@
         {
           "tag": "SOA_RNAME",
           "file": "engine/test/consistency/consistency.go",
-          "line": 487,
+          "line": 490,
           "shape": "unknown"
         }
       ]
@@ -3223,7 +3223,7 @@
         {
           "tag": "ONE_SOA_SERIAL",
           "file": "engine/test/consistency/consistency.go",
-          "line": 316,
+          "line": 319,
           "shape": "unknown"
         }
       ]
@@ -3244,13 +3244,13 @@
         {
           "tag": "SOA_SERIAL",
           "file": "engine/test/consistency/consistency.go",
-          "line": 310,
+          "line": 313,
           "shape": "unknown"
         },
         {
           "tag": "SOA_SERIAL_VARIATION",
           "file": "engine/test/consistency/consistency.go",
-          "line": 354,
+          "line": 357,
           "shape": "unknown"
         }
       ]
@@ -3271,13 +3271,33 @@
         {
           "tag": "SOA_SERIAL",
           "file": "engine/test/consistency/consistency.go",
-          "line": 310,
+          "line": 313,
           "shape": "unknown"
         },
         {
           "tag": "SOA_SERIAL_VARIATION",
           "file": "engine/test/consistency/consistency.go",
-          "line": 354,
+          "line": 357,
+          "shape": "unknown"
+        }
+      ]
+    },
+    "servers": {
+      "tags": [
+        "SIBLING_GLUE_CYCLE"
+      ],
+      "shapes": [
+        "unknown"
+      ],
+      "producer_files": [
+        "engine/test/consistency/consistency.go"
+      ],
+      "occurrences": 1,
+      "samples": [
+        {
+          "tag": "SIBLING_GLUE_CYCLE",
+          "file": "engine/test/consistency/consistency.go",
+          "line": 957,
           "shape": "unknown"
         }
       ]
@@ -3580,7 +3600,7 @@
         {
           "tag": "INCONSISTENT_NS_TTL",
           "file": "engine/test/consistency/consistency.go",
-          "line": 802,
+          "line": 805,
           "shape": "int"
         }
       ]
@@ -3600,7 +3620,7 @@
         {
           "tag": "INCONSISTENT_NS_TTL",
           "file": "engine/test/consistency/consistency.go",
-          "line": 802,
+          "line": 805,
           "shape": "int"
         }
       ]
@@ -3885,7 +3905,7 @@
     {
       "tag": "CHILD_NS_FAILED",
       "file": "engine/test/consistency/consistency.go",
-      "line": 1498,
+      "line": 1703,
       "args_expr": "withNameserverArgs(ns, nil)"
     },
     {
@@ -3945,7 +3965,7 @@
     {
       "tag": "IPV4_DISABLED",
       "file": "engine/test/consistency/consistency.go",
-      "line": 1567,
+      "line": 1772,
       "args_expr": "withNameserverArgs(ns, map[string]any{\n\t\"query_type\": rrtype,\n})"
     },
     {
@@ -4035,7 +4055,7 @@
     {
       "tag": "IPV6_DISABLED",
       "file": "engine/test/consistency/consistency.go",
-      "line": 1557,
+      "line": 1762,
       "args_expr": "withNameserverArgs(ns, map[string]any{\n\t\"query_type\": rrtype,\n})"
     },
     {
@@ -4161,37 +4181,37 @@
     {
       "tag": "NO_RESPONSE",
       "file": "engine/test/consistency/consistency.go",
-      "line": 244,
+      "line": 247,
       "args_expr": "withNameserverArgs(ns, nil)"
     },
     {
       "tag": "NO_RESPONSE",
       "file": "engine/test/consistency/consistency.go",
-      "line": 422,
+      "line": 425,
       "args_expr": "withNameserverArgs(ns, nil)"
     },
     {
       "tag": "NO_RESPONSE",
       "file": "engine/test/consistency/consistency.go",
-      "line": 557,
+      "line": 560,
       "args_expr": "withNameserverArgs(ns, nil)"
     },
     {
       "tag": "NO_RESPONSE",
       "file": "engine/test/consistency/consistency.go",
-      "line": 710,
+      "line": 713,
       "args_expr": "withNameserverArgs(ns, nil)"
     },
     {
       "tag": "NO_RESPONSE",
       "file": "engine/test/consistency/consistency.go",
-      "line": 1152,
+      "line": 1174,
       "args_expr": "withNameserverArgs(ns, nil)"
     },
     {
       "tag": "NO_RESPONSE",
       "file": "engine/test/consistency/consistency.go",
-      "line": 1478,
+      "line": 1683,
       "args_expr": "withNameserverArgs(ns, nil)"
     },
     {
@@ -4257,61 +4277,61 @@
     {
       "tag": "NO_RESPONSE_NS_QUERY",
       "file": "engine/test/consistency/consistency.go",
-      "line": 719,
+      "line": 722,
       "args_expr": "withNameserverArgs(ns, nil)"
     },
     {
       "tag": "NO_RESPONSE_NS_QUERY",
       "file": "engine/test/consistency/consistency.go",
-      "line": 741,
+      "line": 744,
       "args_expr": "withNameserverArgs(ns, nil)"
     },
     {
       "tag": "NO_RESPONSE_SOA_QUERY",
       "file": "engine/test/consistency/consistency.go",
-      "line": 253,
+      "line": 256,
       "args_expr": "withNameserverArgs(ns, nil)"
     },
     {
       "tag": "NO_RESPONSE_SOA_QUERY",
       "file": "engine/test/consistency/consistency.go",
-      "line": 261,
+      "line": 264,
       "args_expr": "withNameserverArgs(ns, nil)"
     },
     {
       "tag": "NO_RESPONSE_SOA_QUERY",
       "file": "engine/test/consistency/consistency.go",
-      "line": 431,
+      "line": 434,
       "args_expr": "withNameserverArgs(ns, nil)"
     },
     {
       "tag": "NO_RESPONSE_SOA_QUERY",
       "file": "engine/test/consistency/consistency.go",
-      "line": 439,
+      "line": 442,
       "args_expr": "withNameserverArgs(ns, nil)"
     },
     {
       "tag": "NO_RESPONSE_SOA_QUERY",
       "file": "engine/test/consistency/consistency.go",
-      "line": 566,
+      "line": 569,
       "args_expr": "withNameserverArgs(ns, nil)"
     },
     {
       "tag": "NO_RESPONSE_SOA_QUERY",
       "file": "engine/test/consistency/consistency.go",
-      "line": 574,
+      "line": 577,
       "args_expr": "withNameserverArgs(ns, nil)"
     },
     {
       "tag": "NO_RESPONSE_SOA_QUERY",
       "file": "engine/test/consistency/consistency.go",
-      "line": 1161,
+      "line": 1183,
       "args_expr": "withNameserverArgs(ns, nil)"
     },
     {
       "tag": "NO_RESPONSE_SOA_QUERY",
       "file": "engine/test/consistency/consistency.go",
-      "line": 1169,
+      "line": 1191,
       "args_expr": "withNameserverArgs(ns, nil)"
     },
     {

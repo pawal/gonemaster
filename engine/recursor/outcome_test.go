@@ -2,6 +2,7 @@ package recursor_test
 
 import (
 	"errors"
+	"sync/atomic"
 	"testing"
 
 	"codeberg.org/pawal/gonemaster/engine/internal/dnstest"
@@ -23,8 +24,9 @@ func TestAddressOutcomeShapes(t *testing.T) {
 		"cname into a looping zone":  {Reason: "loop", LoopName: "ns.mx"},
 		"nodata":                     {Reason: "nodata"},
 		"no response":                {Reason: "no-response"},
-		"recovered loop on an infrastructure name": {Reason: "rcode", Detail: "SERVFAIL"},
-		"revisit of a missing name":                {Reason: "no-response"},
+		"recovered loop on an infrastructure name":        {Reason: "rcode", Detail: "SERVFAIL"},
+		"revisit of a missing name":                       {Reason: "no-response"},
+		"mutual delegation with unanswering sibling glue": {Reason: "no-response"},
 	}
 	modes := []struct {
 		name      string
@@ -154,5 +156,61 @@ func TestAddressOutcomeAbsentForResolvedName(t *testing.T) {
 	}
 	if got, ok := r.AddressOutcome("ns.ok"); ok {
 		t.Fatalf("outcome = %+v for a resolved name, want none", got)
+	}
+}
+
+func TestSiblingGlueResolvesMutualDelegation(t *testing.T) {
+	answer := func(addrs map[string]string) func(string, string) packet.Packet {
+		return func(qname string, qtype string) packet.Packet {
+			if addr, ok := addrs[qname]; ok && qtype == "A" {
+				return dnstest.Response(dnstest.Answers(dnstest.ARR(qname, addr)))
+			}
+			return dnstest.NoData(qname)
+		}
+	}
+	ctx, _, _ := testhelpers.Context(t)
+	r, queries := recursortest.Recursor(t, ctx,
+		recursortest.Zone{Name: "wa", NS: []string{"ns.wb"}, Glue: map[string]string{"ns.wb": "192.0.2.101"}, Answer: answer(map[string]string{"ns.wa": "192.0.2.102"})},
+		recursortest.Zone{Name: "wb", NS: []string{"ns.wa"}, Glue: map[string]string{"ns.wa": "192.0.2.102"}, Answer: answer(map[string]string{"ns.wb": "192.0.2.101"})},
+	)
+
+	addrs, err := r.GetAddressesFor(ctx, "ns.wb")
+	if err != nil {
+		t.Fatalf("get addresses: %v", err)
+	}
+	if len(addrs) != 1 || addrs[0].String() != "192.0.2.101" {
+		t.Fatalf("addresses = %v, want [192.0.2.101]", addrs)
+	}
+	if got, ok := r.AddressOutcome("ns.wb"); ok {
+		t.Fatalf("outcome = %+v, want none", got)
+	}
+	first := queries.Load()
+	if _, err := r.GetAddressesFor(ctx, "ns.wb"); err != nil {
+		t.Fatalf("get addresses again: %v", err)
+	}
+	if again := queries.Load() - first; again != 0 {
+		t.Fatalf("second lookup sent %d queries, want 0", again)
+	}
+}
+
+func TestSiblingGlueUnusedWhenTheNameResolves(t *testing.T) {
+	var glueQueries atomic.Int64
+	ctx, _, _ := testhelpers.Context(t)
+	r, _ := recursortest.Recursor(t, ctx,
+		recursortest.Zone{Name: "ua", NS: []string{"ns.ub"}, Glue: map[string]string{"ns.ub": "192.0.2.111"}, Answer: func(string, string) packet.Packet {
+			glueQueries.Add(1)
+			return packet.Packet{}
+		}},
+		recursortest.Zone{Name: "ub", NS: []string{"a.ub"}, Glue: map[string]string{"a.ub": "192.0.2.112"}, Answer: func(qname string, qtype string) packet.Packet {
+			if qname == "ns.ub" && qtype == "A" {
+				return dnstest.Response(dnstest.Answers(dnstest.ARR(qname, "192.0.2.113")))
+			}
+			return dnstest.NoData(qname)
+		}},
+	)
+
+	_, _ = r.GetAddressesFor(ctx, "www.ua")
+	if got := glueQueries.Load(); got != 0 {
+		t.Fatalf("queries to the sibling glue address = %d, want 0", got)
 	}
 }

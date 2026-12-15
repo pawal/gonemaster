@@ -8,17 +8,18 @@ All notable changes to all gonemaster components will be documented in this file
 
 - consistency05: `SIBLING_GLUE_PRESENT` at INFO lists the sibling glue the parent referrals include
 - consistency05: `IN_DOMAIN_GLUE_OMITTED` (WARNING) and `SIBLING_GLUE_OMITTED` (INFO) for glue one parent nameserver omits
-- consistency05: `SIBLING_GLUE_CYCLE` (ERROR) and `SIBLING_GLUE_DEPENDENCY` (NOTICE) for cyclically dependent sibling name servers
+- consistency05: `SIBLING_GLUE_CYCLE` (ERROR) and `SIBLING_GLUE_DEPENDENCY` (NOTICE)
 
 ### Changed
 
 - delegation03: the synthesized referral includes all in-domain glue; the size class can grow
 - delegation03: `REFERRAL_SIZE_LARGE` is INFO, was NOTICE
-- engine: `CAN_NOT_BE_RESOLVED`, `NO_RESOLUTION` and `CNAME_TARGET_UNRESOLVED` name the cause of a failed lookup in `reason`
+- engine: `CAN_NOT_BE_RESOLVED`, `NO_RESOLUTION` and `CNAME_TARGET_UNRESOLVED` have `reason`
+- engine: the recursor falls back to sibling glue when an NS name has no address
 
 ### Fixed
 
-- nameserver06: a CNAME RR on a nameserver name gives `CAN_NOT_BE_RESOLVED` or `NO_RESOLUTION` with reason `cname`; the testcase ended without a result
+- nameserver06: a CNAME on a nameserver name no longer ends the testcase without a result
 - ui-public: correct the `NOT_IN_DOMAIN_ADDR_MISMATCH` explanation
 - server: concurrent lookups of one external registry dataset or RDAP record start one fetch, not two
 

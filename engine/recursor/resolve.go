@@ -211,6 +211,10 @@ func (r *Recursor) getAddressesFor(ctx context.Context, name string, via string,
 	if profile.FromContext(ctx).Resolver.Defaults.Unordered || isUnorderedContext(ctx) {
 		parallelism = 1
 	}
+	// A nested lookup shares the started names of its chain, so its two walks run in turn.
+	if state.path != nil {
+		parallelism = 1
+	}
 	if parallelism == 1 {
 		pa, aState, err = r.recurseFromRoot(ctx, name, "A", "IN", func() *recurseState {
 			return &recurseState{

@@ -196,6 +196,13 @@ section, NS RRs in the authority section and no SOA RR there is a referral.
 - An A or AAAA RR of an NS name is glue when the NS name is at or below the
   referral zone (RFC 1034 section 4.3.2). The recursor resolves an NS name
   without glue in a lookup of its own.
+- An A or AAAA RR of an NS name that is not at or below the referral zone, and
+  is at or below the zone of the servers that sent the referral, is sibling
+  glue (RFC 9471 section 2.2). The walk sends its query to the sibling glue
+  addresses of an NS name only when the lookup of that name gives no address.
+  The lookup of the name does not return these addresses, and the stop of
+  that lookup is then not a loop of an [address outcome](#address-outcomes).
+  A walk that starts at servers whose zone is not known uses no sibling glue.
 - The addresses of an NS name, and the CNAME RRs that lead to them, come from
   the answer section of a NOERROR response to that lookup only (RFC 2181
   section 5.4.1). A response with another RCODE gives no addresses.

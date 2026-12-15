@@ -239,6 +239,7 @@ _Do not edit by hand - regenerate with the command above._
 | `DS22_NS_ADDRESS_UNSIGNED` | `ERROR` | [dnssec22](../tests/dnssec/dnssec22.md) | yes |
 | `DS22_NS_ADDRESS_VALIDATES` | `INFO` | [dnssec22](../tests/dnssec/dnssec22.md) | yes |
 | `DS22_ZONE_NOT_SECURE` | `INFO` | [dnssec22](../tests/dnssec/dnssec22.md) | yes |
+| `DS23_DENIAL_CASE_SENSITIVE` | `ERROR` | [dnssec23](../tests/dnssec/dnssec23.md) | yes |
 | `DS23_DENIAL_PROOF_CONSISTENT` | `INFO` | [dnssec23](../tests/dnssec/dnssec23.md) | yes |
 | `DS23_MULTIPLE_NSEC3PARAM` | `NOTICE` | [dnssec23](../tests/dnssec/dnssec23.md) | yes |
 | `DS23_NO_DENIAL_PROOF` | `ERROR` | [dnssec23](../tests/dnssec/dnssec23.md) | yes |

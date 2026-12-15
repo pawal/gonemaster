@@ -1583,8 +1583,8 @@ msgid "Logger callback died with error: {exception}"
 msgstr "ロガーのコールバックがエラーで終了しました: {exception}"
 
 msgctxt "SYSTEM:MODULE_ERROR"
-msgid "Fatal error in {module}: {msg}"
-msgstr "{module} で致命的エラーが発生しました: {msg}"
+msgid "Fatal error in {module}: {exception}"
+msgstr "{module} で致命的エラーが発生しました: {exception}"
 
 msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."

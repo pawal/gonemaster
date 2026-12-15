@@ -3875,8 +3875,8 @@ msgstr ""
 "Callback-funksjonen for loggmodulen stoppet med feilmelding: {exception}."
 
 msgctxt "SYSTEM:MODULE_ERROR"
-msgid "Fatal error in {module}: {msg}"
-msgstr "Fatal feil i {module}: {msg}."
+msgid "Fatal error in {module}: {exception}"
+msgstr "Fatal feil i {module}: {exception}."
 
 msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."

@@ -3983,8 +3983,8 @@ msgid "Logger callback died with error: {exception}"
 msgstr "Tallentimen takaisinkutsu loppui virheeseen: {exception}"
 
 msgctxt "SYSTEM:MODULE_ERROR"
-msgid "Fatal error in {module}: {msg}"
-msgstr "Vakava virhe kohteessa {module}: {msg}"
+msgid "Fatal error in {module}: {exception}"
+msgstr "Vakava virhe kohteessa {module}: {exception}"
 
 msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."

@@ -3375,8 +3375,8 @@ msgid "Logger callback died with error: {exception}"
 msgstr "Der Logger-Callback ist mit einem Fehler abgebrochen: {exception}."
 
 msgctxt "SYSTEM:MODULE_ERROR"
-msgid "Fatal error in {module}: {msg}"
-msgstr "Schwerwiegender Fehler in {module}: {msg}."
+msgid "Fatal error in {module}: {exception}"
+msgstr "Schwerwiegender Fehler in {module}: {exception}."
 
 msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."

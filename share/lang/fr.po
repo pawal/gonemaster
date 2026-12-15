@@ -4575,8 +4575,8 @@ msgstr ""
 "{exception}."
 
 msgctxt "SYSTEM:MODULE_ERROR"
-msgid "Fatal error in {module}: {msg}"
-msgstr "Erreur fatale dans le module {module}: {msg}."
+msgid "Fatal error in {module}: {exception}"
+msgstr "Erreur fatale dans le module {module}: {exception}."
 
 msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."

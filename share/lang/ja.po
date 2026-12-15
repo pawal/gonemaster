@@ -1583,8 +1583,12 @@ msgid "Logger callback died with error: {exception}"
 msgstr "ロガーのコールバックがエラーで終了しました: {exception}"
 
 msgctxt "SYSTEM:MODULE_ERROR"
-msgid "Fatal error in {module}: {exception}"
-msgstr "{module} で致命的エラーが発生しました: {exception}"
+msgid "Module {module} did not complete: {exception}"
+msgstr "モジュール {module} は完了しませんでした: {exception}"
+
+msgctxt "SYSTEM:TESTCASE_ERROR"
+msgid "Testcase {testcase} did not complete: {exception}"
+msgstr "テスト {testcase} は完了しませんでした: {exception}"
 
 msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."

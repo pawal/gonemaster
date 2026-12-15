@@ -3875,8 +3875,12 @@ msgstr ""
 "Callback-funksjonen for loggmodulen stoppet med feilmelding: {exception}."
 
 msgctxt "SYSTEM:MODULE_ERROR"
-msgid "Fatal error in {module}: {exception}"
-msgstr "Fatal feil i {module}: {exception}."
+msgid "Module {module} did not complete: {exception}"
+msgstr "Modulen {module} ble ikke fullført: {exception}"
+
+msgctxt "SYSTEM:TESTCASE_ERROR"
+msgid "Testcase {testcase} did not complete: {exception}"
+msgstr "Testen {testcase} ble ikke fullført: {exception}"
 
 msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."

@@ -59,6 +59,7 @@ Status: Final
   - Upstream: describes failure when any nameserver name does not resolve. Gonemaster: distinguishes partial failure (`CAN_NOT_BE_RESOLVED`) from complete failure (`NO_RESOLUTION`) and also emits explicit success (`CAN_BE_RESOLVED`).
   - Upstream: special requirements mention transport-disable handling. Gonemaster: has no direct transport-disabled branch in this testcase; it uses resolved data produced by methods.
   - Upstream: does not explicitly describe testcase boundary markers. Gonemaster: emits `TEST_CASE_START` and `TEST_CASE_END`.
+  - Upstream: `CAN_NOT_BE_RESOLVED` has `nsname_list` and `NO_RESOLUTION` has `names`, each a string of NS names. Gonemaster: both tags have `servers`, and an item has `reason`, with `loop_name` or `detail`, when the recursor recorded an address outcome for the name.
 - Potential upstream report:
   - `no`
 

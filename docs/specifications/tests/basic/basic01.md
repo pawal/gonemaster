@@ -276,6 +276,7 @@ For each remaining label, shallowest first (from "." down toward child):
   - Upstream (step 10): `domain_super` is the child with its first label removed. Gonemaster: the parent zone when exactly one was found, otherwise the deepest zone the walk reached, otherwise the next-higher name (`DIV-B01-DOMAIN-SUPER`).
   - Upstream (step 10): `B01_NO_CHILD` is emitted whenever neither a delegation nor an authoritative SOA was found, beside `B01_CHILD_IS_ALIAS` for a DNAME. Gonemaster: emits no `B01_NO_CHILD` when a DNAME was found (`DIV-B01-DNAME-NO-CHILD`).
   - Upstream: follows every NS name and address. Gonemaster: cuts the NS names of one response at 32 and the addresses of one name at 16, and a run queries at most 512 addresses; a cut logs `LIMIT_REACHED`.
+  - Upstream: the recursor logs a failed CNAME lookup in the `SYSTEM` module, as `CNAME_LOOP_INNER`, `CNAME_LOOP_OUTER`, `CNAME_RECORDS_CHAIN_BROKEN` or `CNAME_NO_MATCH`. Gonemaster: the testcase emits one `CNAME_TARGET_UNRESOLVED`, and `reason` is `loop`, `loop-outer`, `broken-chain` or `qtype-mismatch`.
 - Potential upstream report:
   - `yes`
 - If yes, include:

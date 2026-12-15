@@ -101,6 +101,7 @@ emit TEST_CASE_END
   - Upstream: describes at most one A and one AAAA record in the additional section. Gonemaster: adds every address of an in-domain NS name from [`GlueNameservers`](../../nameserver-resolution.md#gluenameservers), as RFC 9471 section 3.1 requires; tracked as `DIV-DEL03-REQUIRED-GLUE` in [known-behavior-divergences.md](../../known-behavior-divergences.md).
   - Upstream: describes adding one A/AAAA record with any address when conditions are met. Gonemaster: for a family with no in-domain glue address, adds one record using the first available NS address from [`GlueNameservers`](../../nameserver-resolution.md#gluenameservers) for that family.
   - Upstream: does not describe testcase boundary debug markers. Gonemaster: emits `TEST_CASE_START` and `TEST_CASE_END`.
+  - Upstream: `REFERRAL_SIZE_OK` up to 512 bytes and `REFERRAL_SIZE_TOO_LARGE` at `WARNING` above. Gonemaster: `REFERRAL_SIZE_LARGE` at `INFO` from 513 to 1232 bytes, and `REFERRAL_SIZE_TOO_LARGE` at `WARNING` above 1232 bytes; tracked as `DIV-DEL03-512-BAND` in [known-behavior-divergences.md](../../known-behavior-divergences.md).
 - Potential upstream report:
   - `yes`
 - If yes, include:

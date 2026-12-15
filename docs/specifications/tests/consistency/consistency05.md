@@ -291,6 +291,7 @@ emit TEST_CASE_END
   - Upstream: suppresses `CS05_NO_MISMATCH_GLUE_ZONE` when any `CS05_*` tag fired. Gonemaster: `ADDRESSES_MATCH` depends on address faults only.
   - Upstream: reports sibling glue only when its addresses mismatch. Gonemaster: `SIBLING_GLUE_PRESENT` at `INFO` lists all sibling glue.
   - Upstream: includes glue in the delegation key, so a parent server whose glue differs from another's is a separate delegation in `CS05_INCONSISTENT_DELEGATION`. Gonemaster: a usable referral that does not contain glue another usable referral contains is reported per parent server address, as `IN_DOMAIN_GLUE_OMITTED` at `WARNING` and `SIBLING_GLUE_OMITTED` at `INFO`.
+  - Upstream: has no test of cyclic dependencies between sibling domain name servers. Gonemaster: `SIBLING_GLUE_CYCLE` at `ERROR` when the delegation has no glue for sibling domain name servers whose address lookup ends in a loop, and `SIBLING_GLUE_DEPENDENCY` at `NOTICE` when two sibling zones resolve only through sibling glue (RFC 9471 section 3.2).
 - Potential upstream report:
   - `no`
 

@@ -140,7 +140,7 @@ type LogEntry struct {
 var ErrNotImplemented = errors.New("engine not implemented")
 
 // Version is the semantic version for this build.
-var Version = "1.7.35"
+var Version = "1.7.36"
 
 // Commit is optionally set at build time using -ldflags.
 var Commit = ""

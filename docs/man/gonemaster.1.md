@@ -182,9 +182,11 @@ Results are printed with severity levels and can be output in several formats.
 : All tests passed.
 
 **2**
-: Usage or runtime error. A panic inside the engine also exits 2, with
-  `panic: <value>` and the panicking goroutine's stack on standard error and
-  nothing on standard output.
+: Usage or runtime error. A panic inside the engine outside a testcase also
+  exits 2, with `panic: <value>` and the panicking goroutine's stack on
+  standard error and nothing on standard output. A result in which a
+  testcase or a module did not complete is printed and exits 2, with
+  `testcase error in <testcase>: <error>` on standard error.
 
 **130**
 : Interrupted (SIGINT/SIGTERM).

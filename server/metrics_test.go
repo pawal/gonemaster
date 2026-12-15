@@ -719,3 +719,23 @@ func TestMetricsCollectorExportsSchedulerMetrics(t *testing.T) {
 		}
 	}
 }
+
+func TestMetricsCollectorExportsTestcaseErrors(t *testing.T) {
+	collector := newMetricsCollector(DefaultConfig(), time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC))
+	collector.ObserveTestcaseError("Basic01")
+	collector.ObserveTestcaseError("Basic01")
+	collector.ObserveTestcaseError("Zone10")
+
+	if got := collector.Snapshot().Jobs.TestcaseErrors; got["Basic01"] != 2 || got["Zone10"] != 1 || len(got) != 2 {
+		t.Errorf("jobs.testcase_errors = %v, want Basic01 2 Zone10 1", got)
+	}
+	prom := string(renderPrometheusMetrics(collector.prometheusSnapshot()))
+	for _, want := range []string{
+		`gonemaster_testcase_errors_total{testcase="Basic01"} 2`,
+		`gonemaster_testcase_errors_total{testcase="Zone10"} 1`,
+	} {
+		if !strings.Contains(prom, want) {
+			t.Errorf("expected %q in prometheus output, got:\n%s", want, prom)
+		}
+	}
+}

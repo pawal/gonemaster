@@ -3,6 +3,7 @@ package logger
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -258,4 +259,22 @@ func TestLevelUnknownPanics(t *testing.T) {
 		}
 	}()
 	_ = entry.Level()
+}
+
+func TestObserveSeesEntriesBelowTheCaptureLevel(t *testing.T) {
+	l := New()
+	if err := l.SetCaptureLevel("CRITICAL"); err != nil {
+		t.Fatalf("capture level: %v", err)
+	}
+	var seen []string
+	l.Observe = func(e *Entry) { seen = append(seen, e.Tag) }
+	if _, err := l.Add("TEST_CASE_START", map[string]any{}, "Demo", "Demo01"); err != nil {
+		t.Fatalf("add: %v", err)
+	}
+	if len(l.Entries()) != 0 {
+		t.Fatalf("stored entries = %d, want 0", len(l.Entries()))
+	}
+	if !slices.Equal(seen, []string{"TEST_CASE_START"}) {
+		t.Fatalf("observed = %v, want [TEST_CASE_START]", seen)
+	}
 }

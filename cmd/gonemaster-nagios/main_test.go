@@ -130,6 +130,28 @@ func TestRunEnginePanicIsUnknown(t *testing.T) {
 	res.RequireErrContains(t, "goroutine 7 [running]:")
 }
 
+// A result with a testcase or module error is UNKNOWN, naming what did not complete.
+func TestRunIncompleteResultIsUnknown(t *testing.T) {
+	tests := []struct {
+		name  string
+		entry engine.LogEntry
+		want  string
+	}{
+		{"testcase", engine.LogEntry{Module: "System", Tag: "TESTCASE_ERROR", Level: "ERROR", Args: map[string]any{"testcase": "Basic02", "exception": "panic: boom"}}, "ZONE UNKNOWN - Basic02 did not complete: panic: boom\n"},
+		{"module", engine.LogEntry{Module: "System", Tag: "MODULE_ERROR", Level: "ERROR", Args: map[string]any{"module": "Zone", "exception": "bad\nline"}}, "ZONE UNKNOWN - Zone did not complete: bad\\x0aline\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			enginetest.Entries(t, &runEngine, tt.entry)
+			res := clitest.Run(t, run, "-H", "example.com")
+			res.RequireCode(t, 3)
+			if res.Out != tt.want {
+				t.Fatalf("stdout = %q, want %q", res.Out, tt.want)
+			}
+		})
+	}
+}
+
 // TestRunVerbosePreservesSafeMessages is the negative case: benign
 // Unicode in a verbose entry must reach stdout unchanged.
 func TestRunVerbosePreservesSafeMessages(t *testing.T) {

@@ -13,6 +13,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"codeberg.org/pawal/gonemaster/cmd/internal/cliterm"
@@ -435,6 +436,14 @@ func run(args []string, out io.Writer, errOut io.Writer) int {
 	if runCtx != nil {
 		req.Context = runCtx
 	}
+	var stacksMu sync.Mutex
+	req.OnTestcaseError = func(_ string, _ error, stack []byte) {
+		if stack != nil {
+			stacksMu.Lock()
+			fmt.Fprintf(errOut, "%s", stack)
+			stacksMu.Unlock()
+		}
+	}
 	if len(excludes) > 0 {
 		if _, err := engine.PlannedTestcases(req); err != nil {
 			fmt.Fprintln(errOut, err.Error())
@@ -460,6 +469,10 @@ func run(args []string, out io.Writer, errOut io.Writer) int {
 	}
 	if timedOut {
 		fmt.Fprintf(out, "ZONE UNKNOWN - plugin timed out after %ds\n", timeoutSeconds)
+		return 3
+	}
+	if i := slices.IndexFunc(entries, func(e engine.LogEntry) bool { return e.Tag == "TESTCASE_ERROR" || e.Tag == "MODULE_ERROR" }); i >= 0 {
+		fmt.Fprintf(out, "ZONE UNKNOWN - %s\n", cliterm.Sanitize(incompleteReason(entries[i])))
 		return 3
 	}
 
@@ -721,4 +734,14 @@ func buildMergedProfile(basePath string, rrsigWarnDays int) (string, func(), err
 		return "", nil, err
 	}
 	return tmp.Name(), func() { _ = os.Remove(tmp.Name()) }, nil
+}
+
+// incompleteReason names the testcase or module that ended on an error.
+func incompleteReason(e engine.LogEntry) string {
+	name, _ := e.Args["testcase"].(string)
+	if e.Tag == "MODULE_ERROR" {
+		name, _ = e.Args["module"].(string)
+	}
+	exception, _ := e.Args["exception"].(string)
+	return fmt.Sprintf("%s did not complete: %s", name, exception)
 }

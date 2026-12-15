@@ -365,6 +365,14 @@ func (s *Server) runEngineForJob(job Job, ctx context.Context) (_ jobArtifacts, 
 		MinLevel:               minLevel,
 		Context:                ctx,
 		Badkeys:                s.badkeys,
+		OnTestcaseError: func(testcase string, err error, stack []byte) {
+			s.metrics.ObserveTestcaseError(testcase)
+			attrs := []any{"job_id", job.ID, "domain", job.Domain, "testcase", testcase, "err", err}
+			if stack != nil {
+				attrs = append(attrs, "stack", string(stack))
+			}
+			s.logger.Error("testcase error", attrs...)
+		},
 	}
 	if job.IPv4Disabled {
 		disabled := false
@@ -472,11 +480,11 @@ func (s *Server) runEngineForJob(job Job, ctx context.Context) (_ jobArtifacts, 
 			part, err := s.runEngine(runReq)
 			progress := int(math.Round((float64(i+1) / float64(total)) * 100))
 			s.updateJobProgress(job.ID, progress)
+			entries = append(entries, part...)
 			if err != nil {
 				runErr = err
 				break
 			}
-			entries = append(entries, part...)
 		}
 	}
 

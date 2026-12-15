@@ -99,6 +99,14 @@ Keys of a `servers` item of `CAN_NOT_BE_RESOLVED` and `NO_RESOLUTION`, beside `n
 | `limit` | `int` | Value of the bound or configured limit. | |
 | `count` | `int` | Number of items counted. | Beside `limit`, the count the limit applies to. |
 
+## Run Error Keys
+
+| Key | Type | Meaning | Notes |
+| --- | --- | --- | --- |
+| `testcase` | `string` | Testcase name, as in its `TEST_CASE_START` entry. | Defined in [run-errors.md](run-errors.md). |
+| `module` | `string` | Module name. | |
+| `exception` | `string` | Error text. | For a panic, `panic: ` and the panic value; never a stack. |
+
 ## Temporal Keys
 
 | Key | Type | Meaning | Notes |

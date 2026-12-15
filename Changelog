@@ -4,6 +4,18 @@ All notable changes to all gonemaster components will be documented in this file
 
 ## [Unreleased]
 
+### Added
+
+- server: `gonemaster_testcase_errors_total{testcase}` and a `testcase error` log line with the stack of a panic
+- ui-public: a notice when a check did not complete, and the findings of a failed test
+
+### Changed
+
+- engine: an error or a panic in a testcase ends only that testcase, with `TESTCASE_ERROR` (ERROR) in the result
+- engine: `MODULE_ERROR` is ERROR, was CRITICAL; the run continues with the next module
+- engine, server: a timed-out or canceled run keeps the findings logged before it stopped
+- cli: exits 2 when a testcase or module did not complete; the Nagios plugin reports UNKNOWN
+
 ### Fixed
 
 - engine: a CNAME on a nameserver name no longer ends the run without a result

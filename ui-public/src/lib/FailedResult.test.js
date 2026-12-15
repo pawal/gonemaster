@@ -7,7 +7,7 @@ describe("FailedResult", () => {
     render(FailedResult, { props: { domain: "example.com" } });
     expect(screen.getByRole("heading").textContent).toBe("Test could not be completed");
     expect(screen.getByTestId("failed-view").textContent).toContain(
-      "The test of example.com stopped with an error and produced no result.",
+      "The test of example.com stopped with an error before it completed.",
     );
   });
 

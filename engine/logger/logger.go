@@ -22,7 +22,9 @@ type Logger struct {
 	mu      sync.Mutex
 	entries []*Entry
 	// Callback is invoked for each appended entry when non-nil.
-	Callback        func(*Entry) error
+	Callback func(*Entry) error
+	// Observe, when non-nil, sees each entry Add creates, stored or not; set it before use.
+	Observe         func(*Entry)
 	callbackRunning bool
 	pending         []*Entry
 	startTime       time.Time
@@ -174,6 +176,9 @@ func (l *Logger) Add(tag string, args map[string]any, module string, testcase st
 	}
 
 	l.checkFilter(entry, logFilter)
+	if l.Observe != nil {
+		l.Observe(entry)
+	}
 	// Filters run first: a rule can raise an entry above the capture level.
 	if !l.captured(entry) {
 		return entry, nil

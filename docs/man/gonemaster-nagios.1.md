@@ -119,7 +119,9 @@ use with Nagios, Icinga, Sensu, and similar monitoring systems.
 **3** (UNKNOWN)
 : Runtime error, timeout, or missing/invalid required options. A panic
   inside the engine prints `ZONE UNKNOWN - panic: <value>` and writes the
-  panicking goroutine's stack to standard error.
+  panicking goroutine's stack to standard error. A result in which a
+  testcase or a module did not complete prints
+  `ZONE UNKNOWN - <testcase> did not complete: <error>`.
 
 ## VERBOSITY LEVELS
 

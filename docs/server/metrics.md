@@ -63,6 +63,10 @@ Top-level fields:
 `skipped_disabled`, `skipped_active`, `skipped_empty`, `error`). `health.scheduler_enabled` reports
 the `scheduler_enabled` setting.
 
+`jobs.testcase_errors` counts testcases that ended on an error or a panic, by testcase name. Such a
+testcase does not fail its job: the result contains `TESTCASE_ERROR` and the run continues. Should
+stay empty; each count has a `testcase error` line in the server log.
+
 Commonly used fields:
 - `health.queue_depth`
 - `health.in_flight_jobs`
@@ -138,6 +142,7 @@ Included families:
 - API request counters plus per-route/per-method latency histograms. A method other than `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` or `OPTIONS` is counted as `OTHER`.
 - `gonemaster_forwarded_headers_stripped_total` and the `gonemaster_rate_limit_keys` gauge.
 - `gonemaster_scheduled_runs_total{outcome}` and the `gonemaster_scheduler_enabled` gauge.
+- `gonemaster_testcase_errors_total{testcase}`.
 - Job duration histogram, severity totals, and locale usage totals.
 
 Excluded from Prometheus output:

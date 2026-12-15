@@ -161,14 +161,25 @@ Database contention is retried and does not appear here. A steady stream of
 `job graduation failed` points at the database; on MariaDB see
 [database-setup.md](database-setup.md).
 
-## Jobs that panic
+## Testcase errors and panics
 
-A panic in the engine, or in the server code that prepares its run, fails
-that job only. The job ends `failed` with an error beginning `panic:`, the
-worker takes the next job, and the server logs `engine panic` at ERROR with
-`job_id`, `domain`, `value` and `stack`, the stack of the goroutine that
-panicked. The public API does not expose the error. Resubmitting the domain
-repeats the panic; the log line is the material for a bug report.
+An error or a panic inside one testcase ends that testcase only. The run
+continues, the job ends `succeeded`, and its result contains
+`TESTCASE_ERROR` at ERROR with the testcase name and the error text. The
+server logs `testcase error` at ERROR with `job_id`, `domain`, `testcase`,
+`err`, and `stack` for a panic, the stack of the goroutine that panicked,
+and counts it in `gonemaster_testcase_errors_total{testcase}`. Resubmitting
+the domain repeats the error; the log line is the material for a bug report.
+
+A panic in the engine outside a testcase, or in the server code that
+prepares its run, fails that job only. The job ends `failed` with an error
+beginning `panic:`, the worker takes the next job, and the server logs
+`engine panic` at ERROR with `job_id`, `domain`, `value` and `stack`. The
+public API does not expose the error.
+
+A job stopped by `job_timeout_minutes` ends `failed` with the error
+`timed out`, and a canceled job ends `canceled`; both keep the findings the
+run logged before it stopped, and neither has a score.
 
 A panic in the worker outside the run, while it records the job's status,
 stores the result or projects it into analysis cohorts, is logged as

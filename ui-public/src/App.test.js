@@ -629,6 +629,21 @@ describe("App", () => {
     expect(document.title).toBe("Gonemaster");
   });
 
+  it("lists the stored findings of a failed job under the failure", async () => {
+    goTo("/public/result/abc12345");
+    fetchRouter([
+      ["/locales", localesResp],
+      ["jobs/abc12345/result", jsonResponse({ status: "failed", raw: { locale: "en", entries: [
+        { timestamp: 0, module: "BASIC", testcase: "Basic01", tag: "B01_CHILD_FOUND", level: "INFO", message: "The zone example.com is found." },
+      ] } })],
+      ["/jobs/", jobResp("failed", "example.com", 100)],
+    ]);
+    render(App);
+    await waitFor(() => screen.getByTestId("partial-heading"));
+    expect(screen.getByTestId("failed-view").textContent).toContain("The test of example.com stopped with an error");
+    expect(screen.queryByTestId("score-card")).toBeNull();
+  });
+
   it("titles the home view with the translated home title", () => {
     render(App);
     expect(document.title).toBe("Gonemaster: free DNS health check and DNSSEC test");

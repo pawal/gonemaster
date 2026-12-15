@@ -46,9 +46,15 @@ Notes:
 - `2`: usage or runtime error
 - `130`: interrupted by signal
 
-A panic inside the engine exits `2`. Standard error carries `panic: <value>`
-followed by the stack of the goroutine that panicked; standard output and
-the `--save` file are not written.
+A panic inside the engine outside a testcase exits `2`. Standard error
+carries `panic: <value>` followed by the stack of the goroutine that
+panicked; standard output and the `--save` file are not written.
+
+An error or a panic inside a testcase ends that testcase only. The run
+continues and its result is printed, with `TESTCASE_ERROR` at ERROR.
+Standard error carries `testcase error in <testcase>: <error>`, followed by
+the stack for a panic, and the CLI exits `2`. A result with `MODULE_ERROR`
+also exits `2`.
 
 ## Output Modes
 

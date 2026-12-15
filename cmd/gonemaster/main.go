@@ -12,7 +12,9 @@ import (
 	"os"
 	"os/signal"
 	"runtime/debug"
+	"slices"
 	"strings"
+	"sync"
 	"syscall"
 
 	"codeberg.org/pawal/gonemaster/cmd/internal/cliterm"
@@ -830,7 +832,10 @@ func run(args []string, out io.Writer, errOut io.Writer) int {
 		req.LogCallback = composeCallbacks(stopController.Callback, stopCapture.Callback, req.LogCallback)
 	}
 
+	runErrors := &testcaseErrors{}
+	req.OnTestcaseError = runErrors.record
 	entries, err := runEngine(req)
+	runErrors.print(errOut)
 	if progress != nil {
 		progress.Finish()
 	}
@@ -883,7 +888,7 @@ func run(args []string, out io.Writer, errOut io.Writer) int {
 		if scoreEnabled {
 			printScore(out, computeScore(domain, entries, scoreCfg))
 		}
-		return 0
+		return runErrors.exitCode(entries)
 	}
 	if jsonStream {
 		if err != nil {
@@ -891,7 +896,7 @@ func run(args []string, out io.Writer, errOut io.Writer) int {
 			return 2
 		}
 		// --json-stream is a streaming format; scoring is not appended.
-		return 0
+		return runErrors.exitCode(entries)
 	}
 
 	// If the engine ran at a lower level than the user requested (for scoring),
@@ -950,7 +955,7 @@ func run(args []string, out io.Writer, errOut io.Writer) int {
 			fmt.Fprintln(errOut, err.Error())
 			return 2
 		}
-		return 0
+		return runErrors.exitCode(entries)
 	}
 
 	var w io.Writer = out
@@ -992,7 +997,7 @@ func run(args []string, out io.Writer, errOut io.Writer) int {
 		fmt.Fprintln(errOut, err.Error())
 		return 2
 	}
-	return 0
+	return runErrors.exitCode(entries)
 }
 
 func installInterruptHandler(cleanup func()) func() {
@@ -1067,4 +1072,41 @@ func printUsageGroup(out io.Writer, title string, lines []usageLine) {
 		fmt.Fprintf(out, "    %-42s %s\n", line.flag, line.detail)
 	}
 	fmt.Fprintln(out, "")
+}
+
+// testcaseErrors collects the testcases of a run that ended on an error.
+type testcaseErrors struct {
+	mu     sync.Mutex
+	errors []string
+	stacks [][]byte
+}
+
+func (t *testcaseErrors) record(testcase string, err error, stack []byte) {
+	t.mu.Lock()
+	t.errors = append(t.errors, fmt.Sprintf("testcase error in %s: %s", testcase, err))
+	t.stacks = append(t.stacks, stack)
+	t.mu.Unlock()
+}
+
+// print writes each testcase error to w, followed by the stack of a panic.
+func (t *testcaseErrors) print(w io.Writer) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for i, line := range t.errors {
+		fmt.Fprintln(w, cliterm.Sanitize(line))
+		if t.stacks[i] != nil {
+			fmt.Fprintf(w, "%s", t.stacks[i])
+		}
+	}
+}
+
+// exitCode is 2 when a testcase or a module of the run ended on an error, else 0.
+func (t *testcaseErrors) exitCode(entries []engine.LogEntry) int {
+	t.mu.Lock()
+	failed := len(t.errors) > 0
+	t.mu.Unlock()
+	if failed || slices.ContainsFunc(entries, func(e engine.LogEntry) bool { return e.Tag == "MODULE_ERROR" }) {
+		return 2
+	}
+	return 0
 }

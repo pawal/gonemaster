@@ -897,3 +897,74 @@ func TestRunJobTimeout(t *testing.T) {
 		})
 	}
 }
+
+// A testcase error keeps the job succeeded, stores the entry, logs it and counts it.
+func TestRunJobTestcaseError(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var logged bytes.Buffer
+		entries := []engine.LogEntry{
+			{Module: "Basic", Testcase: "Basic01", Tag: "TEST_CASE_START", Level: "DEBUG"},
+			{Module: "System", Testcase: "Unspecified", Tag: "TESTCASE_ERROR", Level: "ERROR", Args: map[string]any{"testcase": "Basic01", "exception": "panic: boom"}},
+		}
+		srv := newTestServer(t, withLogTo(&logged, "error"),
+			withEngineRunner(func(req engine.RunRequest) ([]engine.LogEntry, error) {
+				req.OnTestcaseError("Basic01", errors.New("panic: boom"), []byte("goroutine 7 [running]:\nstub.frame()"))
+				return entries, nil
+			}))
+		job := Job{ID: "job-tc-error", Domain: "example.com", Status: JobQueued, CreatedAt: time.Now().UTC()}
+		if _, err := srv.store.Create(job); err != nil {
+			t.Fatalf("create job: %v", err)
+		}
+		_ = srv.runJob(job.ID)
+
+		if state, msg := jobOutcome(srv, job.ID); state != JobSucceeded || msg != "" {
+			t.Fatalf("job = %s %q, want succeeded with no error", state, msg)
+		}
+		result, ok := srv.store.GetResult(job.ID)
+		if !ok || result.Raw == nil || !slices.ContainsFunc(result.Raw.Entries, func(e JobResultEntry) bool { return e.Tag == "TESTCASE_ERROR" }) {
+			t.Fatalf("stored result has no TESTCASE_ERROR (stored %t)", ok)
+		}
+		log := logged.String()
+		for _, want := range []string{`"msg":"testcase error"`, `"testcase":"Basic01"`, `"err":"panic: boom"`, "stub.frame()"} {
+			if !strings.Contains(log, want) {
+				t.Fatalf("log %q, want %s", log, want)
+			}
+		}
+		if got := srv.metrics.Snapshot().Jobs.TestcaseErrors["Basic01"]; got != 1 {
+			t.Fatalf("testcase_errors[Basic01] = %d, want 1", got)
+		}
+	})
+}
+
+// A job that times out keeps the entries the run logged and has no score.
+func TestRunJobTimeoutKeepsEntries(t *testing.T) {
+	forEachStore(t, func(t *testing.T, store JobStore) {
+		synctest.Test(t, func(t *testing.T) {
+			partial := []engine.LogEntry{
+				{Module: "Basic", Testcase: "Basic01", Tag: "TEST_CASE_START", Level: "DEBUG"},
+				{Module: "Basic", Testcase: "Basic01", Tag: "B01_CHILD_FOUND", Level: "INFO", Args: map[string]any{"domain": "example.com"}},
+			}
+			srv := newTestServer(t, withStore(store), withEngineRunner(func(req engine.RunRequest) ([]engine.LogEntry, error) {
+				<-req.Context.Done()
+				return partial, req.Context.Err()
+			}))
+			srv.applySetting("job_timeout_minutes", "20")
+			job := Job{ID: "job-partial", Domain: "example.com", Status: JobQueued, CreatedAt: time.Now().UTC()}
+			if _, err := srv.store.Create(job); err != nil {
+				t.Fatalf("create job: %v", err)
+			}
+			_ = srv.runJob(job.ID)
+
+			if state, msg := jobOutcome(srv, job.ID); state != JobFailed || msg != "timed out" {
+				t.Fatalf("job = %s %q, want failed timed out", state, msg)
+			}
+			result, ok := srv.store.GetResult(job.ID)
+			if !ok || result.Raw == nil || !slices.ContainsFunc(result.Raw.Entries, func(e JobResultEntry) bool { return e.Tag == "B01_CHILD_FOUND" }) {
+				t.Fatalf("stored result lacks the partial entries (stored %t)", ok)
+			}
+			if result.Score != nil {
+				t.Fatalf("score = %+v, want none for a failed job", result.Score)
+			}
+		})
+	})
+}

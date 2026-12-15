@@ -8,9 +8,9 @@
     "logSystem(tag, args), logSystemWithLogger(..., tag, args)"
   ],
   "summary": {
-    "file_count": 149,
-    "log_call_count": 778,
-    "unique_tag_count": 563,
+    "file_count": 150,
+    "log_call_count": 780,
+    "unique_tag_count": 564,
     "unique_key_count": 94,
     "ns_string_call_count": 0,
     "packed_list_only_key_count": 0,
@@ -1328,7 +1328,8 @@
         "EMPTY_RETURN",
         "EXTERNAL_RESPONSE",
         "LOGGER_CALLBACK_ERROR",
-        "MODULE_ERROR"
+        "MODULE_ERROR",
+        "TESTCASE_ERROR"
       ],
       "shapes": [
         "string"
@@ -1336,9 +1337,10 @@
       "producer_files": [
         "engine/engine.go",
         "engine/logger/logger.go",
-        "engine/nameserver/nameserver.go"
+        "engine/nameserver/nameserver.go",
+        "engine/test/internal/testcase/testcase.go"
       ],
-      "occurrences": 4,
+      "occurrences": 5,
       "samples": [
         {
           "tag": "EMPTY_RETURN",
@@ -1355,13 +1357,19 @@
         {
           "tag": "LOGGER_CALLBACK_ERROR",
           "file": "engine/logger/logger.go",
-          "line": 331,
+          "line": 336,
           "shape": "string"
         },
         {
           "tag": "MODULE_ERROR",
           "file": "engine/engine.go",
-          "line": 807,
+          "line": 838,
+          "shape": "string"
+        },
+        {
+          "tag": "TESTCASE_ERROR",
+          "file": "engine/test/internal/testcase/testcase.go",
+          "line": 184,
           "shape": "string"
         }
       ]
@@ -2206,13 +2214,13 @@
         {
           "tag": "MODULE_END",
           "file": "engine/engine.go",
-          "line": 809,
+          "line": 842,
           "shape": "unknown"
         },
         {
           "tag": "MODULE_ERROR",
           "file": "engine/engine.go",
-          "line": 807,
+          "line": 838,
           "shape": "unknown"
         }
       ]
@@ -3475,6 +3483,7 @@
     },
     "testcase": {
       "tags": [
+        "TESTCASE_ERROR",
         "TEST_CASE_END",
         "TEST_CASE_START"
       ],
@@ -3489,11 +3498,12 @@
         "engine/test/consistency/consistency.go",
         "engine/test/delegation/delegation.go",
         "engine/test/dnssec/dnssec.go",
+        "engine/test/internal/testcase/testcase.go",
         "engine/test/nameserver/nameserver.go",
         "engine/test/syntax/syntax.go",
         "engine/test/zone/zone.go"
       ],
-      "occurrences": 125,
+      "occurrences": 127,
       "samples": [
         {
           "tag": "TEST_CASE_END",

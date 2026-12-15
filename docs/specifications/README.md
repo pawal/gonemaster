@@ -31,6 +31,7 @@ The Zonemaster project have been used as an upstream reference during migration 
 - [templates/](templates/testcase-spec-template.md) - Reusable templates for testcase specs and tag tables.
 - [log-args-coherency.md](log-args-coherency.md) - Shared glossary and invariants for log argument naming/types.
 - [log-args-key-glossary.md](log-args-key-glossary.md) - Canonical v1.1 key/type glossary for machine consumers.
+- [run-errors.md](run-errors.md) - What a run does after an error in a testcase or a module, and after a done run context.
 
 ## Source-Of-Truth Rules
 - Gonemaster implementation is the runtime source of truth.

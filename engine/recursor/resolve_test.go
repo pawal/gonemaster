@@ -1043,6 +1043,64 @@ func TestGetAddressesForTakesOnlyNOERRORAnswers(t *testing.T) {
 	}
 }
 
+func TestClassifyLookup(t *testing.T) {
+	noData := dnstest.NoData("example")
+	nxdomain := dnstest.Response(dnstest.NXDOMAIN())
+	refused := dnstest.Response(dnstest.Rcode(dns.RcodeRefused))
+	servfail := dnstest.Response(dnstest.Rcode(dns.RcodeServerFailure))
+	tests := []struct {
+		name   string
+		res    addressLookup
+		err    error
+		spent  bool
+		want   AddressOutcome
+		wantOK bool
+	}{
+		{"cname detail", addressLookup{}, &CNAMEError{Reason: CNAMEUnresolved, Detail: "loop-outer"}, false, AddressOutcome{Reason: "cname", Detail: "loop-outer"}, true},
+		{"cname too many", addressLookup{}, &CNAMEError{Reason: CNAMETooMany}, false, AddressOutcome{Reason: "cname", Detail: "too-many"}, true},
+		{"cname chain too long", addressLookup{}, &CNAMEError{Reason: CNAMEChainTooLong}, false, AddressOutcome{Reason: "cname", Detail: "chain-too-long"}, true},
+		{"other error", addressLookup{}, errors.New("cancelled"), false, AddressOutcome{}, false},
+		{"nxdomain for A", addressLookup{a: nxdomain, loop: "ns.loop"}, nil, true, AddressOutcome{Reason: "nxdomain"}, true},
+		{"nxdomain for AAAA", addressLookup{a: noData, aaaa: nxdomain}, nil, false, AddressOutcome{Reason: "nxdomain"}, true},
+		{"nodata", addressLookup{a: noData, aaaa: noData, loop: "ns.loop"}, nil, true, AddressOutcome{Reason: "nodata"}, true},
+		{"loop before limit", addressLookup{a: refused, loop: "ns.loop"}, nil, true, AddressOutcome{Reason: "loop", LoopName: "ns.loop"}, true},
+		{"limit before rcode", addressLookup{a: refused}, nil, true, AddressOutcome{Reason: "limit"}, true},
+		{"rcode of A", addressLookup{a: refused, aaaa: servfail}, nil, false, AddressOutcome{Reason: "rcode", Detail: "REFUSED"}, true},
+		{"rcode of AAAA", addressLookup{a: noData, aaaa: servfail}, nil, false, AddressOutcome{Reason: "rcode", Detail: "SERVFAIL"}, true},
+		{"nodata for A without response for AAAA", addressLookup{a: noData}, nil, false, AddressOutcome{Reason: "no-response"}, true},
+		{"no response", addressLookup{}, nil, false, AddressOutcome{Reason: "no-response"}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := classifyLookup(tt.res, tt.err, tt.spent)
+			if ok != tt.wantOK || got != tt.want {
+				t.Fatalf("classifyLookup = %+v, %t, want %+v, %t", got, ok, tt.want, tt.wantOK)
+			}
+		})
+	}
+}
+
+func TestRecordOutcomeKeysAndClears(t *testing.T) {
+	ctx, _, _ := testhelpers.Context(t)
+	r := &Recursor{}
+	r.recordOutcome(ctx, "NS.Example.", addressLookup{}, nil)
+	if got, ok := r.AddressOutcome("ns.example"); !ok || got.Reason != "no-response" {
+		t.Fatalf("outcome = %+v, %t, want no-response", got, ok)
+	}
+	r.recordOutcome(ctx, "ns.example", addressLookup{}, errors.New("cancelled"))
+	if got, ok := r.AddressOutcome("ns.example"); !ok || got.Reason != "no-response" {
+		t.Fatalf("outcome after an error = %+v, %t, want no-response kept", got, ok)
+	}
+	r.recordOutcome(ctx, "ns.example", addressLookup{addrs: []netip.Addr{netip.MustParseAddr("192.0.2.1")}}, nil)
+	if got, ok := r.AddressOutcome("NS.EXAMPLE."); ok {
+		t.Fatalf("outcome after an address = %+v, want none", got)
+	}
+	var none *Recursor
+	if got, ok := none.AddressOutcome("ns.example"); ok {
+		t.Fatalf("nil recursor outcome = %+v, want none", got)
+	}
+}
+
 func TestFirstSOAOwner(t *testing.T) {
 	msg := new(dns.Msg)
 	soaRR4 := &dns.SOA{Hdr: dns.Header{Name: "example.", Class: dns.ClassINET}}
@@ -1469,7 +1527,9 @@ func TestGetAddressesForUnorderedSequential(t *testing.T) {
 		var addrs []netip.Addr
 		var addrErr error
 		go func() {
-			addrs, addrErr = r.getAddressesFor(ctx, "ns.example", nil)
+			var res addressLookup
+			res, addrErr = r.getAddressesFor(ctx, "ns.example", "", nil)
+			addrs = res.addrs
 			close(done)
 		}()
 

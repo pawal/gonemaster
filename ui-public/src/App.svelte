@@ -7,6 +7,7 @@
   import Progress from "./lib/Progress.svelte";
   import Results from "./lib/Results.svelte";
   import ExpiredResult from "./lib/ExpiredResult.svelte";
+  import FailedResult from "./lib/FailedResult.svelte";
   import RecentTests from "./lib/RecentTests.svelte";
   import { loadEntries, addEntry, setGrade, removeEntry, clearEntries } from "./lib/history.js";
 
@@ -382,6 +383,8 @@
         ontestparent={onTestParent}
         onscore={onScore}
       />
+    {:else if jobStatus === "failed"}
+      <FailedResult domain={jobDomain} onnewtest={goHome} />
     {:else}
       <ExpiredResult onnewtest={goHome} />
     {/if}

@@ -199,6 +199,8 @@
   "pub.expired_heading": "結果は利用できません",
   "pub.expired_body": "この結果は期限切れか、存在しません。",
   "pub.expired_new_test": "新しいテストを実行",
+  "pub.failed_heading": "テストを完了できませんでした",
+  "pub.failed_body": "{domain} のテストはエラーで停止し、結果は得られませんでした。",
   "pub.error_domain_required": "ドメイン名を入力してください。",
   "pub.error_domain_invalid": "無効なドメイン名です。",
   "pub.error_rate_limited": "リクエストが多すぎます - {seconds} 秒お待ちください。",

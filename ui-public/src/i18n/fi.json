@@ -199,6 +199,8 @@
   "pub.expired_heading": "Tulos ei ole enää saatavilla",
   "pub.expired_body": "Tämä tulos on vanhentunut tai sitä ei ole olemassa.",
   "pub.expired_new_test": "Suorita uusi testi",
+  "pub.failed_heading": "Testiä ei voitu suorittaa loppuun",
+  "pub.failed_body": "Verkkotunnuksen {domain} testi pysähtyi virheeseen eikä tuottanut tulosta.",
   "pub.error_domain_required": "Anna verkkotunnus.",
   "pub.error_domain_invalid": "Virheellinen verkkotunnus.",
   "pub.error_rate_limited": "Liian monta pyyntöä - odota {seconds} sekuntia.",

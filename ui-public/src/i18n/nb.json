@@ -199,6 +199,8 @@
   "pub.expired_heading": "Resultatet er ikke lenger tilgjengelig",
   "pub.expired_body": "Dette resultatet er utløpt eller finnes ikke.",
   "pub.expired_new_test": "Kjør ny test",
+  "pub.failed_heading": "Testen kunne ikke fullføres",
+  "pub.failed_body": "Testen av {domain} stoppet med en feil og ga ikke noe resultat.",
   "pub.error_domain_required": "Vennligst oppgi et domenenavn.",
   "pub.error_domain_invalid": "Ugyldig domenenavn.",
   "pub.error_rate_limited": "For mange forespørsler - vennligst vent {seconds} sekunder.",

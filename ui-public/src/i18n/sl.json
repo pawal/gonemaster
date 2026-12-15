@@ -199,6 +199,8 @@
   "pub.expired_heading": "Rezultat ni več na voljo",
   "pub.expired_body": "Ta rezultat je potekel ali ne obstaja.",
   "pub.expired_new_test": "Zaženi nov preizkus",
+  "pub.failed_heading": "Preizkusa ni bilo mogoče dokončati",
+  "pub.failed_body": "Preizkus domene {domain} se je ustavil z napako in ni dal rezultata.",
   "pub.error_domain_required": "Vnesite ime domene.",
   "pub.error_domain_invalid": "Neveljavno ime domene.",
   "pub.error_rate_limited": "Preveč zahtev - počakajte {seconds} sekund.",

@@ -624,7 +624,8 @@ describe("App", () => {
       ["/jobs/", jobResp("failed", "example.com", 100)],
     ]);
     render(App);
-    await waitFor(() => screen.getByTestId("expired-view"));
+    await waitFor(() => screen.getByTestId("failed-view"));
+    expect(screen.getByTestId("failed-view").textContent).toContain("The test of example.com stopped with an error");
     expect(document.title).toBe("Gonemaster");
   });
 
@@ -713,7 +714,7 @@ describe("App", () => {
       ]);
       render(App);
       await startTest("example.com");
-      await waitFor(() => screen.getByTestId("expired-view"));
+      await waitFor(() => screen.getByTestId("failed-view"));
       expect(readHistory()).toEqual([]);
     });
 

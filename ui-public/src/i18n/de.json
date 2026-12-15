@@ -199,6 +199,8 @@
   "pub.expired_heading": "Ergebnis nicht mehr verfügbar",
   "pub.expired_body": "Dieses Ergebnis ist abgelaufen oder existiert nicht.",
   "pub.expired_new_test": "Neuen Test starten",
+  "pub.failed_heading": "Test konnte nicht abgeschlossen werden",
+  "pub.failed_body": "Der Test von {domain} wurde mit einem Fehler abgebrochen und hat kein Ergebnis erzeugt.",
   "pub.error_domain_required": "Bitte einen Domainnamen eingeben.",
   "pub.error_domain_invalid": "Ungültiger Domainname.",
   "pub.error_rate_limited": "Zu viele Anfragen - bitte {seconds} Sekunden warten.",

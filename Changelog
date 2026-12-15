@@ -2,6 +2,14 @@
 
 All notable changes to all gonemaster components will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- engine: a CNAME on a nameserver name no longer ends the run without a result
+- i18n: `MODULE_ERROR` shows the error, not `{msg}`
+- ui-public: a failed test says that it failed, not that the result expired
+
 ## [v1.7.35] - 2026-12-15
 
 ### Added

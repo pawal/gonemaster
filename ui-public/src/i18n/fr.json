@@ -199,6 +199,8 @@
   "pub.expired_heading": "Résultat non disponible",
   "pub.expired_body": "Ce résultat a expiré ou n'existe pas.",
   "pub.expired_new_test": "Lancer un nouveau test",
+  "pub.failed_heading": "Le test n'a pas pu être terminé",
+  "pub.failed_body": "Le test de {domain} s'est arrêté sur une erreur et n'a produit aucun résultat.",
   "pub.error_domain_required": "Veuillez saisir un nom de domaine.",
   "pub.error_domain_invalid": "Nom de domaine invalide.",
   "pub.error_rate_limited": "Trop de requêtes - veuillez patienter {seconds} secondes.",

@@ -39,6 +39,7 @@ var (
 	queryParentAll  = defaultQueryParentAll
 	recurse         = defaultRecurse
 	parentZoneName  = defaultParentZoneName
+	parentServers   = defaultParentServers
 )
 
 // All runs the Consistency test cases in order.
@@ -164,6 +165,8 @@ func Metadata() map[string][]string {
 			"MULTIPLE_DELEGATION_NS_SET",
 			"NO_RESPONSE",
 			"NOT_IN_DOMAIN_ADDR_MISMATCH",
+			"SIBLING_GLUE_CYCLE",
+			"SIBLING_GLUE_DEPENDENCY",
 			"SIBLING_GLUE_OMITTED",
 			"SIBLING_GLUE_PRESENT",
 			"TEST_CASE_END",
@@ -823,6 +826,7 @@ func Consistency05(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 	strictGlue := map[string]bool{}
 	extendedGlue := map[string][]string{}
 	parentGlues := map[string]dnsname.Name{}
+	delegation := map[string]dnsname.Name{}
 
 	nsResponses, err := queryParentAll(ctx, z, z.Name.String(), "NS")
 	if err != nil {
@@ -837,6 +841,7 @@ func Consistency05(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 		if !ok {
 			continue
 		}
+		maps.Copy(delegation, authNames)
 		ref := referralGlue{from: resp.AnswerFrom, size: referralSize(resp), names: authNames, items: map[string]bool{}}
 		for _, key := range slices.Sorted(maps.Keys(authNames)) {
 			nsName := authNames[key]
@@ -944,6 +949,23 @@ func Consistency05(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 			inBailiwickServers = append(inBailiwickServers, ns)
 		}
 	}
+
+	// allNameservers resolved the delegation NS names: their outcomes and parent referrals are recorded.
+	sibling, glue := siblingDependency(ctx, z, delegation, parentGlues)
+	// SIBLING_GLUE_CYCLE only when no sibling glue resolves the cycle.
+	if cycle := siblingCycle(z, delegation, parentGlues); len(cycle) > 0 && len(glue) == 0 {
+		if err := appendLog(ctx, &results, testcase, "SIBLING_GLUE_CYCLE", map[string]any{"servers": cycle}); err != nil {
+			return results, err
+		}
+	}
+	if len(glue) > 0 {
+		args := map[string]any{"domain": z.Name.String(), "zone": sibling.String()}
+		setTypedServersFromAddrKeysAtKey(args, "servers", glue)
+		if err := appendLog(ctx, &results, testcase, "SIBLING_GLUE_DEPENDENCY", args); err != nil {
+			return results, err
+		}
+	}
+
 	if len(inBailiwickServers) == 0 {
 		inBailiwickServers = strictGlueServers
 		inBailiwickNames = appendChildNSNamesFromServers(ctx, z, inBailiwickNames, strictGlueServers)
@@ -1250,12 +1272,30 @@ func defaultParentZoneName(z *zone.Zone) (dnsname.Name, bool) {
 	return parent.Name, true
 }
 
-// siblingGlue returns the extended glue items owned at or below the parent zone (RFC 9499 section 7).
-func siblingGlue(z *zone.Zone, extendedGlue map[string][]string) []string {
-	if len(extendedGlue) == 0 || z.Recursor().Undelegated(z.Name.String()) {
+// defaultParentServers returns the memoized parent nameservers; it never triggers a lookup.
+func defaultParentServers(z *zone.Zone) []nameserver.Nameserver {
+	parent, ok := z.CachedParent()
+	if !ok || parent == nil {
 		return nil
 	}
-	parent, ok := parentZoneName(z)
+	servers, _ := parent.CachedNS()
+	return servers
+}
+
+// siblingParent returns the parent zone name for the sibling checks, which skip undelegated input.
+func siblingParent(z *zone.Zone) (dnsname.Name, bool) {
+	if z.Recursor().Undelegated(z.Name.String()) {
+		return dnsname.Name{}, false
+	}
+	return parentZoneName(z)
+}
+
+// siblingGlue returns the extended glue items owned at or below the parent zone (RFC 9499 section 7).
+func siblingGlue(z *zone.Zone, extendedGlue map[string][]string) []string {
+	if len(extendedGlue) == 0 {
+		return nil
+	}
+	parent, ok := siblingParent(z)
 	if !ok {
 		return nil
 	}
@@ -1267,6 +1307,171 @@ func siblingGlue(z *zone.Zone, extendedGlue map[string][]string) []string {
 	}
 	slices.Sort(items)
 	return items
+}
+
+// gluedNames returns the owner names of the glue union items.
+func gluedNames(union map[string]dnsname.Name) map[string]bool {
+	out := map[string]bool{}
+	for _, name := range union {
+		out[name.String()] = true
+	}
+	return out
+}
+
+// siblingCycle returns the sibling domain name servers without glue whose address lookup failed on a loop (RFC 9471 section 3.2).
+func siblingCycle(z *zone.Zone, names map[string]dnsname.Name, union map[string]dnsname.Name) []map[string]any {
+	parent, ok := siblingParent(z)
+	if !ok {
+		return nil
+	}
+	glued := gluedNames(union)
+	var out []map[string]any
+	for _, key := range slices.Sorted(maps.Keys(names)) {
+		name := names[key]
+		if z.Name.IsInBailiwick(name) || !parent.IsInBailiwick(name) || glued[key] {
+			continue
+		}
+		outcome, ok := z.Recursor().AddressOutcome(key)
+		if !ok || outcome.Reason != recursor.OutcomeLoop {
+			continue
+		}
+		item := map[string]any{"ns": key}
+		if outcome.LoopName != "" {
+			item["loop_name"] = outcome.LoopName
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
+// siblingDependency returns the sibling zone the zone depends on cyclically and the sibling glue both resolve through (RFC 9471 section 3.2).
+func siblingDependency(ctx context.Context, z *zone.Zone, names map[string]dnsname.Name, union map[string]dnsname.Name) (dnsname.Name, []string) {
+	none := dnsname.Name{}
+	parent, ok := siblingParent(z)
+	if !ok {
+		return none, nil
+	}
+	glued := gluedNames(union)
+	var siblings []dnsname.Name
+	for _, key := range slices.Sorted(maps.Keys(names)) {
+		name := names[key]
+		switch {
+		case z.Name.IsInBailiwick(name):
+			if glued[key] {
+				return none, nil
+			}
+		case parent.IsInBailiwick(name):
+			siblings = append(siblings, name)
+		default:
+			return none, nil
+		}
+	}
+	if len(siblings) == 0 {
+		return none, nil
+	}
+	ref, ok := cachedSiblingReferral(ctx, z, parent, siblings)
+	if !ok {
+		return none, nil
+	}
+	for _, name := range siblings {
+		if !ref.zone.IsInBailiwick(name) {
+			return none, nil
+		}
+	}
+	mutual := false
+	for _, name := range ref.names {
+		switch {
+		case z.Name.IsInBailiwick(name):
+			mutual = true
+		case !ref.zone.IsInBailiwick(name) || ref.glued[name.String()]:
+			return none, nil
+		}
+	}
+	if !mutual {
+		return none, nil
+	}
+	var glue []string
+	for item, owner := range union {
+		if ref.zone.IsInBailiwick(owner) {
+			glue = append(glue, item)
+		}
+	}
+	for item, owner := range ref.glue {
+		if z.Name.IsInBailiwick(owner) {
+			glue = append(glue, item)
+		}
+	}
+	if len(glue) == 0 {
+		return none, nil
+	}
+	slices.Sort(glue)
+	return ref.zone, glue
+}
+
+// siblingReferral is the parent referral for a sibling zone.
+type siblingReferral struct {
+	zone  dnsname.Name
+	names map[string]dnsname.Name
+	glue  map[string]dnsname.Name
+	glued map[string]bool
+}
+
+// cachedSiblingReferral reads the parent referral for a sibling domain name server from the run's query cache; it sends no query.
+func cachedSiblingReferral(ctx context.Context, z *zone.Zone, parent dnsname.Name, siblings []dnsname.Name) (siblingReferral, bool) {
+	prof := profile.FromContext(ctx)
+	servers := parentServers(z)
+	if prof == nil || len(servers) == 0 {
+		return siblingReferral{}, false
+	}
+	cacheOnly := *prof
+	cacheOnly.NoNetwork = true
+	cctx := logger.WithContext(profile.WithContext(ctx, &cacheOnly), logger.New())
+	for _, name := range siblings {
+		for _, qtype := range []string{"A", "AAAA"} {
+			for _, ns := range servers {
+				resp, err := ns.QueryWithClass(cctx, name.String(), qtype, "IN")
+				if err != nil {
+					continue
+				}
+				if ref, ok := siblingReferralFrom(z, parent, name, resp); ok {
+					return ref, true
+				}
+			}
+		}
+	}
+	return siblingReferral{}, false
+}
+
+// siblingReferralFrom returns the referral in resp when it delegates a zone below parent that contains name and neither contains nor is below z.
+func siblingReferralFrom(z *zone.Zone, parent dnsname.Name, name dnsname.Name, resp packet.Packet) (siblingReferral, bool) {
+	if resp.Msg == nil || resp.TC() || resp.Type() != "referral" {
+		return siblingReferral{}, false
+	}
+	nsRRs := resp.GetRecords("NS", "authority")
+	if len(nsRRs) == 0 {
+		return siblingReferral{}, false
+	}
+	sibling := dnsname.New(strings.ToLower(nsRRs[0].Header().Name))
+	if !parent.IsInBailiwick(sibling) || len(sibling.Labels()) <= len(parent.Labels()) ||
+		!sibling.IsInBailiwick(name) || z.Name.IsInBailiwick(sibling) || sibling.IsInBailiwick(z.Name) {
+		return siblingReferral{}, false
+	}
+	ref := siblingReferral{zone: sibling, names: map[string]dnsname.Name{}, glue: map[string]dnsname.Name{}, glued: map[string]bool{}}
+	for _, rr := range resp.GetRecordsForName("NS", sibling, "authority") {
+		if nsRR, ok := rr.(*dns.NS); ok {
+			nsName := dnsname.New(strings.ToLower(nsRR.Ns))
+			ref.names[nsName.String()] = nsName
+		}
+	}
+	for key, nsName := range ref.names {
+		for _, qtype := range []string{"A", "AAAA"} {
+			for _, rr := range resp.GetRecordsForName(qtype, nsName, "additional") {
+				ref.glue[addrKey(rr)] = nsName
+				ref.glued[key] = true
+			}
+		}
+	}
+	return ref, true
 }
 
 // referralGlue is the glue of one usable referral and the union items it omits.

@@ -49,6 +49,7 @@ type metricsPromSnapshot struct {
 	RateLimitKeys                 int
 	MCPToolCalls                  []MetricsMCPToolCall
 	ScheduledRuns                 map[string]int64
+	TestcaseErrors                map[string]int64
 
 	JobDurationHistogram boundedHistogram
 	JobDurationCount     int64
@@ -88,6 +89,7 @@ func (m *MetricsCollector) prometheusSnapshot() metricsPromSnapshot {
 		QueuePaused:          m.queuePaused,
 		SchedulerEnabled:     m.schedulerEnabled,
 		ScheduledRuns:        copyStringCounts(m.scheduledRuns),
+		TestcaseErrors:       copyStringCounts(m.testcaseErrors),
 		QueueDepth:           m.queueDepth,
 		InFlightJobs:         m.inFlight,
 		DNSQueriesIPv4:       m.dnsQueries4,
@@ -243,6 +245,11 @@ func renderPrometheusMetrics(snapshot metricsPromSnapshot) []byte {
 	writePromHeader(&buf, "gonemaster_scheduled_runs_total", "Lifetime cohort scheduler firings by outcome.", "counter")
 	for _, outcome := range sortedStringKeys(snapshot.ScheduledRuns) {
 		writePromSample(&buf, "gonemaster_scheduled_runs_total", map[string]string{"outcome": outcome}, snapshot.ScheduledRuns[outcome])
+	}
+
+	writePromHeader(&buf, "gonemaster_testcase_errors_total", "Lifetime testcases that ended on an error or a panic, by testcase.", "counter")
+	for _, testcase := range sortedStringKeys(snapshot.TestcaseErrors) {
+		writePromSample(&buf, "gonemaster_testcase_errors_total", map[string]string{"testcase": testcase}, snapshot.TestcaseErrors[testcase])
 	}
 
 	writePromHeader(&buf, "gonemaster_rate_limit_keys", "Distinct client IPs currently tracked by the public rate limiter.", "gauge")

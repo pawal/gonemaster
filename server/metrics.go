@@ -128,6 +128,8 @@ type MetricsJobsSnapshot struct {
 	StatusCounts   map[string]int64 `json:"status_counts"`
 	// ScheduledRuns counts cohort scheduler firings by outcome.
 	ScheduledRuns map[string]int64 `json:"scheduled_runs"`
+	// TestcaseErrors counts testcases that ended on an error or a panic, by testcase.
+	TestcaseErrors map[string]int64 `json:"testcase_errors"`
 }
 
 // MetricsAPISnapshot captures aggregate API request statistics.
@@ -251,6 +253,7 @@ type MetricsCollector struct {
 	forwardedStrippedTotal int64
 	mcpToolCalls           map[string]*mcpToolCallMetrics
 	scheduledRuns          map[string]int64
+	testcaseErrors         map[string]int64
 	// nil when the rate limiter is disabled.
 	rateLimitKeysFn func() int
 
@@ -295,6 +298,7 @@ func newMetricsCollector(cfg Config, startedAt time.Time) *MetricsCollector {
 		apiRoutes:            map[string]*apiRouteMetrics{},
 		mcpToolCalls:         map[string]*mcpToolCallMetrics{},
 		scheduledRuns:        map[string]int64{},
+		testcaseErrors:       map[string]int64{},
 		jobDuration:          newBoundedHistogram(metricsJobDurationBucketsMs[:]),
 		severityTotals:       zeroMetricsSeverityTotals(),
 		localeCounts:         map[string]int64{},
@@ -348,6 +352,13 @@ func (m *MetricsCollector) ObserveQueuePaused(paused bool) {
 func (m *MetricsCollector) ObserveSchedulerEnabled(enabled bool) {
 	m.mu.Lock()
 	m.schedulerEnabled = enabled
+	m.mu.Unlock()
+}
+
+// ObserveTestcaseError counts one testcase that ended on an error or a panic.
+func (m *MetricsCollector) ObserveTestcaseError(testcase string) {
+	m.mu.Lock()
+	m.testcaseErrors[testcase]++
 	m.mu.Unlock()
 }
 
@@ -681,6 +692,7 @@ func (m *MetricsCollector) snapshotAtWithLimits(now time.Time, domainLimit int, 
 	queuePaused := m.queuePaused
 	schedulerEnabled := m.schedulerEnabled
 	scheduledRuns := copyStringCounts(m.scheduledRuns)
+	testcaseErrors := copyStringCounts(m.testcaseErrors)
 	queueDepth := m.queueDepth
 	inFlight := m.inFlight
 	dnsQueries := m.dnsQueries
@@ -758,6 +770,7 @@ func (m *MetricsCollector) snapshotAtWithLimits(now time.Time, domainLimit int, 
 			PurgedTotal:    purgedTotal,
 			StatusCounts:   statusCounts,
 			ScheduledRuns:  scheduledRuns,
+			TestcaseErrors: testcaseErrors,
 		},
 		API: MetricsAPISnapshot{
 			RequestsTotal:     apiRequestsTotal,

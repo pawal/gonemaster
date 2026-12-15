@@ -218,6 +218,7 @@ For each remaining label, shallowest first (from "." down toward child):
 | `CNAME_CHAIN_TOO_LONG` | `query_name` | `string` | The qname whose CNAME chain exceeded the depth bound. |
 | `CNAME_TARGET_UNRESOLVED` | `query_name` | `string` | The qname whose CNAME target could not be resolved. |
 | `CNAME_TARGET_UNRESOLVED` | `cname_target` | `string` | The last attempted CNAME target. |
+| `CNAME_TARGET_UNRESOLVED` | `reason` | `string` | Why the chain does not resolve: `loop`, the CNAME RRs of one answer repeat an owner or a target, or point back at an owner of the answer; `loop-outer`, another lookup on the chain is resolving the target for the same type; `broken-chain`, the CNAME RRs of one answer do not form one chain from the query name; `qtype-mismatch`, the answer section contains RRs of the query type whose owner is not the last target. |
 | `CNAME_TOO_MANY_RECORDS` | `query_name` | `string` | The qname whose answer carried too many CNAME RRs. |
 | `IPV4_DISABLED` | `ns` | `string` | Nameserver identity (`ns` name only; use `address` for IP). |
 | `IPV4_DISABLED` | `address` | `string` | Nameserver IP address for the same endpoint. |

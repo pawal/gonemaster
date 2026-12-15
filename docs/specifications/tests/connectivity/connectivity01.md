@@ -146,6 +146,7 @@ A nameserver counts as "ok" only if both SOA and NS qtypes pass every check.
 | `CNAME_CHAIN_TOO_LONG` | `query_name` | `string` | The NS hostname whose CNAME chain exceeded the depth bound. |
 | `CNAME_TARGET_UNRESOLVED` | `query_name` | `string` | The NS hostname whose CNAME target could not be resolved. |
 | `CNAME_TARGET_UNRESOLVED` | `cname_target` | `string` | The last attempted CNAME target. |
+| `CNAME_TARGET_UNRESOLVED` | `reason` | `string` | Why the chain does not resolve: `loop`, `loop-outer`, `broken-chain` or `qtype-mismatch`, as defined in [basic01](../basic/basic01.md). |
 | `CNAME_TOO_MANY_RECORDS` | `query_name` | `string` | The NS hostname whose answer carried too many CNAME RRs. |
 | `IPV4_DISABLED` | `ns` | `string` | Nameserver identity (`ns` name only; use `address` for IP) skipped on IPv4. |
 | `IPV4_DISABLED` | `address` | `string` | Nameserver IP address for the same endpoint. |

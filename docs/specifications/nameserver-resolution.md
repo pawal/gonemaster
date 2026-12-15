@@ -201,8 +201,61 @@ section, NS RRs in the authority section and no SOA RR there is a referral.
   section 5.4.1). A response with another RCODE gives no addresses.
 - The walk follows at most 20 referrals; the next one ends it and logs
   `LOOP_PROTECTION` in module `SYSTEM`.
+- The chain of a lookup is the lookup and every lookup it starts for the
+  address of an NS name without glue or for a CNAME target. A lookup of a name
+  and type that a lookup on the same chain has started, whether or not it has
+  finished, returns no response at once, as RFC 1034 section 5.3.3 requires a
+  resolver to bound the work of a request. It logs `LOOP_PROTECTION` in module `SYSTEM` with
+  `caller`, `intermediate_query_name`, the name, and, for the lookup of an NS
+  name without glue, `zone_name`, the zone whose referral names it.
 
 Source: `engine/recursor/recurse.go`, `engine/recursor/resolve.go`.
+
+## Address Outcomes
+
+When the A and AAAA lookups of `Recursor.GetAddressesFor` give no address for
+an NS name, the recursor records why. The record lasts for the run: the next
+lookup of the name replaces it, and a lookup that gives an address removes it.
+A lookup that ends on an error other than a CNAME error records nothing.
+Testcases read the record with `AddressOutcome`; reading it sends no query.
+
+```go
+func (r *Recursor) AddressOutcome(name string) (AddressOutcome, bool)
+```
+
+The reason is the first row whose condition is true.
+
+| Reason | Condition | Further field |
+|---|---|---|
+| `cname` | A lookup ends on a CNAME error. | `detail`: `loop`, `loop-outer`, `broken-chain` or `qtype-mismatch` as defined for `CNAME_TARGET_UNRESOLVED` in [basic01](tests/basic/basic01.md); `too-many`, more CNAME RRs in one answer than the engine follows; `chain-too-long`, more CNAME hops than the engine follows. |
+| `nxdomain` | A lookup returns RCODE NXDOMAIN. | |
+| `nodata` | Both lookups return RCODE NOERROR, and no answer section contains an address RR of the name or of a CNAME target of the name. | |
+| `loop` | The A or AAAA lookup of the name fails on a loop, as defined below. | `loop_name`: the lowest name, in byte order of the lowercased presentation form, at which one of the loops closes. |
+| `limit` | The lookup reaches the `queries_per_lookup` bound of [Fan-out Limits](#fan-out-limits). | |
+| `rcode` | A lookup returns RCODE REFUSED or SERVFAIL, the response of the last server the walk asked. | `detail`: the RCODE mnemonic. |
+| `no-response` | No row above applies: no server on the chain returned a response. | |
+
+A walk of the chain fails on a loop when it ends without a response of RCODE
+NOERROR or NXDOMAIN and one of the following holds:
+
+- It stops at once on a name that an enclosing address lookup on the chain is
+  resolving. The loop closes at that name.
+- It reaches the referral bound. The loop closes at the name the walk resolves.
+- The walk sent no query to a server of the NS set it asked last, and the
+  address lookup of at least one of those servers failed on a loop.
+- It stops at once on a name whose address lookup on the chain has finished and
+  failed on a loop.
+
+An address lookup fails on a loop when its A or AAAA walk does. A stop the walk
+recovers from is not a loop: when the walk sent a query to a server of the last
+NS set, the walk fails as that server answered, with `rcode` or `no-response`.
+A query that the `queries_per_lookup` bound stops counts as not sent.
+
+A query that the `addresses_per_run` bound does not send reads as no response,
+so a name cut by that bound has `no-response`. A name of undelegated data is
+not resolved through `GetAddressesFor` and has no record.
+
+Source: `engine/recursor/outcome.go`.
 
 ## Fan-out Limits
 

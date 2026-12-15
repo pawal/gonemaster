@@ -11,6 +11,7 @@ Status: Final
 - Required inputs:
   - NS names from [`z.GlueNames(ctx)`](../../nameserver-resolution.md#gluenames) and [`z.ApexNSNames(ctx)`](../../nameserver-resolution.md#apexnsnames).
   - Resolved nameserver data from [`AllNameservers`](../../nameserver-resolution.md#allnameservers).
+  - The [address outcomes](../../nameserver-resolution.md#address-outcomes) the recursor recorded in the run.
 - Profile/config knobs that affect behavior:
   - No direct profile knob in this testcase.
 
@@ -19,11 +20,12 @@ Status: Final
 2. Read names from [`z.GlueNames`](../../nameserver-resolution.md#gluenames) (delegation) and [`z.ApexNSNames`](../../nameserver-resolution.md#apexnsnames) (child), lowercase each name, and build unique union `allNames`.
 3. Read resolved nameserver list from [`AllNameservers`](../../nameserver-resolution.md#allnameservers), lowercase each nameserver name, and build set `withIP`.
 4. Build sorted `withoutIP` list for names in `allNames` that are not present in `withIP`. Each NS name designates a host (RFC 1035 section 3.3.11).
-5. Emit one of:
+5. For each name in `withoutIP`, read the [address outcome](../../nameserver-resolution.md#address-outcomes) of the name. When the recursor recorded one, the `servers` item of the name gets `reason`, and `loop_name` or `detail` when the outcome has one. Reading the outcome sends no query.
+6. Emit one of:
    - `CAN_NOT_BE_RESOLVED` when `withoutIP` is non-empty and `withIP` is non-empty.
    - `NO_RESOLUTION` when `withIP` is empty.
    - `CAN_BE_RESOLVED` otherwise.
-6. Emit `TEST_CASE_END`.
+7. Emit `TEST_CASE_END`.
 
 ## Emitted Tags (Possible Set)
 | Tag | Emitted when |
@@ -38,8 +40,8 @@ Status: Final
 | Tag | Argument key | Type | Meaning |
 | --- | --- | --- | --- |
 | `CAN_BE_RESOLVED` | `-` | `-` | No arguments. |
-| `CAN_NOT_BE_RESOLVED` | `servers` | `array<object>` | Structured unresolved nameserver names as `{ns}` items (lowercase, sorted). |
-| `NO_RESOLUTION` | `servers` | `array<object>` | Structured unresolved nameserver names as `{ns}` items (lowercase, sorted). |
+| `CAN_NOT_BE_RESOLVED` | `servers` | `array<object>` | Unresolved nameserver names, lowercase and sorted; each item is `{ "ns": "..." }`, with `reason` (`string`) when the recursor recorded an address outcome for the name, `loop_name` (`string`) when `reason` is `loop`, and `detail` (`string`) when `reason` is `cname` or `rcode`, as defined in [Address Outcomes](../../nameserver-resolution.md#address-outcomes). |
+| `NO_RESOLUTION` | `servers` | `array<object>` | Unresolved nameserver names, lowercase and sorted; each item is `{ "ns": "..." }`, with `reason` (`string`) when the recursor recorded an address outcome for the name, `loop_name` (`string`) when `reason` is `loop`, and `detail` (`string`) when `reason` is `cname` or `rcode`, as defined in [Address Outcomes](../../nameserver-resolution.md#address-outcomes). |
 | `TEST_CASE_END` | `testcase` | `string` | Testcase display name (`Nameserver06`). |
 | `TEST_CASE_START` | `testcase` | `string` | Testcase display name (`Nameserver06`). |
 
@@ -64,3 +66,6 @@ Status: Final
 - Name comparisons are case-insensitive (all names lowercased before set operations).
 - If both `allNames` and `withIP` are empty, `NO_RESOLUTION` is emitted without a `servers` argument.
 - Resolution quality depends entirely on upstream method outputs ([`z.GlueNames`](../../nameserver-resolution.md#gluenames), [`z.ApexNSNames`](../../nameserver-resolution.md#apexnsnames), [`AllNameservers`](../../nameserver-resolution.md#allnameservers)).
+- A `loop` reason requires that the walk sent no query to a server of its last NS set. When a server of that set times out or answers REFUSED or SERVFAIL, the reason is `no-response` or `rcode`, even when another server of the set is unreachable through a loop.
+- The `reason` of an item is the outcome of the last address lookup of the name in the run. A name the recursor did not look up has no `reason`: a name of undelegated data, or an apex NS name absent from the first NS response `Zone.NS` reads.
+- A CNAME error in the address lookup of an NS name ends `Zone.Glue` and `Zone.NS` with that error, so `AllNameservers` returns it and the testcase ends without a result tag. A `cname` reason therefore does not reach these findings; the testcases that log the `CNAME_*` tags report the CNAME error.

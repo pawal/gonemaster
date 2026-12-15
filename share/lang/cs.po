@@ -627,6 +627,14 @@ msgctxt "CONSISTENCY:SIBLING_GLUE_OMITTED"
 msgid "The referral from parent name server {address} ({size} bytes) omits glue for sibling domain name servers that another parent name server includes ({servers})."
 msgstr "Odkaz z jmenného serveru nadřazené zóny {address} ({size} bajtů) vynechává GLUE záznamy pro jmenné servery v sourozenecké doméně, které jiný jmenný server nadřazené zóny uvádí ({servers})."
 
+msgctxt "CONSISTENCY:SIBLING_GLUE_CYCLE"
+msgid "The delegation has no glue for the sibling domain name servers {servers}, and their addresses cannot be resolved because of a cyclic dependency."
+msgstr "Delegace neobsahuje GLUE záznamy pro jmenné servery v sourozenecké doméně {servers} a jejich adresy nelze přeložit kvůli cyklické závislosti."
+
+msgctxt "CONSISTENCY:SIBLING_GLUE_DEPENDENCY"
+msgid "{domain} and its sibling zone {zone} depend on each other's name servers and resolve only through sibling glue ({servers})."
+msgstr "{domain} a sourozenecká zóna {zone} na sobě navzájem závisí svými jmennými servery a lze je přeložit jen pomocí GLUE záznamů sourozeneckých domén ({servers})."
+
 msgctxt "CONSISTENCY:SOA_RNAME"
 msgid "Found SOA rname {rname} on following nameserver set : {servers}."
 msgstr "Nalezena SOA rname {rname} na následující sadě jmenných serverů: {servers}."

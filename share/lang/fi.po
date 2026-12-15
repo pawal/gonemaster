@@ -917,6 +917,14 @@ msgctxt "CONSISTENCY:SIBLING_GLUE_OMITTED"
 msgid "The referral from parent name server {address} ({size} bytes) omits glue for sibling domain name servers that another parent name server includes ({servers})."
 msgstr "Ylemmän vyöhykkeen nimipalvelimen {address} ohjaus ({size} tavua) jättää pois sisarverkkotunnusten nimipalvelinten liimatiedot, jotka toinen ylemmän vyöhykkeen nimipalvelin sisällyttää ({servers})."
 
+msgctxt "CONSISTENCY:SIBLING_GLUE_CYCLE"
+msgid "The delegation has no glue for the sibling domain name servers {servers}, and their addresses cannot be resolved because of a cyclic dependency."
+msgstr "Delegointi ei sisällä liimatietoja sisarverkkotunnusten nimipalvelimille {servers}, eikä niiden osoitteita voi selvittää kehäriippuvuuden vuoksi."
+
+msgctxt "CONSISTENCY:SIBLING_GLUE_DEPENDENCY"
+msgid "{domain} and its sibling zone {zone} depend on each other's name servers and resolve only through sibling glue ({servers})."
+msgstr "{domain} ja sen sisarvyöhyke {zone} ovat riippuvaisia toistensa nimipalvelimista, ja ne voidaan selvittää vain sisarverkkotunnusten liimatietojen avulla ({servers})."
+
 msgctxt "CONSISTENCY:SOA_RNAME"
 msgid "Found SOA rname {rname} on following nameserver set : {servers}."
 msgstr ""

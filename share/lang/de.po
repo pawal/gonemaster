@@ -800,6 +800,14 @@ msgctxt "CONSISTENCY:SIBLING_GLUE_OMITTED"
 msgid "The referral from parent name server {address} ({size} bytes) omits glue for sibling domain name servers that another parent name server includes ({servers})."
 msgstr "Das Referral vom Nameserver {address} der übergeordneten Zone ({size} Byte) lässt Glue-Records für Nameserver in Geschwisterdomains aus, die ein anderer Nameserver der übergeordneten Zone mitliefert ({servers})."
 
+msgctxt "CONSISTENCY:SIBLING_GLUE_CYCLE"
+msgid "The delegation has no glue for the sibling domain name servers {servers}, and their addresses cannot be resolved because of a cyclic dependency."
+msgstr "Die Delegation enthält keine Glue-Records für die Nameserver in Geschwisterdomains {servers}, und ihre Adressen lassen sich wegen einer zyklischen Abhängigkeit nicht auflösen."
+
+msgctxt "CONSISTENCY:SIBLING_GLUE_DEPENDENCY"
+msgid "{domain} and its sibling zone {zone} depend on each other's name servers and resolve only through sibling glue ({servers})."
+msgstr "{domain} und die Geschwisterzone {zone} hängen von den Nameservern der jeweils anderen ab und lassen sich nur über Glue-Records für Geschwisterdomains auflösen ({servers})."
+
 msgctxt "CONSISTENCY:SOA_RNAME"
 msgid "Found SOA rname {rname} on following nameserver set : {servers}."
 msgstr "SOA-RNAME {rname} wurde auf folgenden Nameservern gefunden: {servers}."

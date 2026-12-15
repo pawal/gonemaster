@@ -199,6 +199,8 @@
   "pub.expired_heading": "Výsledek již není dostupný",
   "pub.expired_body": "Tento výsledek vypršel nebo neexistuje.",
   "pub.expired_new_test": "Spustit nový test",
+  "pub.failed_heading": "Test nebylo možné dokončit",
+  "pub.failed_body": "Test domény {domain} skončil chybou a nevytvořil žádný výsledek.",
   "pub.error_domain_required": "Zadejte prosím doménové jméno.",
   "pub.error_domain_invalid": "Neplatné doménové jméno.",
   "pub.error_rate_limited": "Příliš mnoho požadavků - počkejte prosím {seconds} sekund.",

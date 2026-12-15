@@ -199,6 +199,8 @@
   "pub.expired_heading": "Resultaat niet langer beschikbaar",
   "pub.expired_body": "Dit resultaat is verlopen of bestaat niet.",
   "pub.expired_new_test": "Nieuwe test uitvoeren",
+  "pub.failed_heading": "De test kon niet worden voltooid",
+  "pub.failed_body": "De test van {domain} is met een fout gestopt en heeft geen resultaat opgeleverd.",
   "pub.error_domain_required": "Voer een domeinnaam in.",
   "pub.error_domain_invalid": "Ongeldige domeinnaam.",
   "pub.error_rate_limited": "Te veel verzoeken - wacht {seconds} seconden.",

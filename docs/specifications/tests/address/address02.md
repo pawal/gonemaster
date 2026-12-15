@@ -21,6 +21,7 @@ Status: Final
 2. Collect nameserver entries from [`GlueNameservers`](../../nameserver-resolution.md#gluenameservers) and [`ApexNameservers`](../../nameserver-resolution.md#apexnameservers).
 3. Build an ordered unique list by IP string:
    - Concatenate [`GlueNameservers`](../../nameserver-resolution.md#gluenameservers) then [`ApexNameservers`](../../nameserver-resolution.md#apexnameservers).
+   - For each NS name the two lists left out because its address lookup ends on a CNAME error (`z.GlueCNAMEErrors()`, then `z.NSCNAMEErrors()`), emit the matching `CNAME_*` tag once per NS name.
    - Keep the first `(ns, address)` seen for each unique IP.
 4. For each unique IP, execute a PTR-check task (parallelized):
    - Compute reverse lookup owner with `dns.ReverseAddr` (RFC 1035 section 3.5, RFC 3596 section 2.5).

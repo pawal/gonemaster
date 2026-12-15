@@ -2287,8 +2287,8 @@ msgid "Logger callback died with error: {exception}"
 msgstr "Logger-callback gecrasht met fout: {exception}"
 
 msgctxt "SYSTEM:MODULE_ERROR"
-msgid "Fatal error in {module}: {msg}"
-msgstr "Fatale fout in {module}: {msg}"
+msgid "Fatal error in {module}: {exception}"
+msgstr "Fatale fout in {module}: {exception}"
 
 msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."

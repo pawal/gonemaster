@@ -28,6 +28,8 @@ func GlueNameservers(ctx context.Context, z *zone.Zone) ([]nameserver.Nameserver
 
 Equivalent to `z.Glue(ctx)` with a nil-zone guard. Returns an error if
 `z` is nil; otherwise propagates errors from the underlying zone lookup.
+A name whose address lookup ends on a CNAME error is left out of the list,
+and `z.GlueCNAMEErrors()` returns that error; the list is not an error.
 
 The names come from `GlueNames`. The recursor resolves each name's A
 and AAAA records from the root. For the root zone the addresses come
@@ -63,7 +65,8 @@ Equivalent to `z.NS(ctx)` with a nil-zone guard. Each name's A and AAAA
 records are resolved from the root through the recursor; for an in-domain
 name the walk reaches the child's servers through the parent's glue, so
 the addresses are the child's own records. An undelegated test returns
-the supplied glue instead.
+the supplied glue instead. A name whose address lookup ends on a CNAME
+error is left out of the list, and `z.NSCNAMEErrors()` returns that error.
 
 Source: `engine/nsdiscovery/nsdiscovery.go`.
 

@@ -199,6 +199,8 @@
   "pub.expired_heading": "Resultatet är inte längre tillgängligt",
   "pub.expired_body": "Det här resultatet har gått ut eller finns inte.",
   "pub.expired_new_test": "Kör nytt test",
+  "pub.failed_heading": "Testet kunde inte slutföras",
+  "pub.failed_body": "Testet av {domain} avbröts av ett fel och gav inget resultat.",
   "pub.error_domain_required": "Ange ett domännamn.",
   "pub.error_domain_invalid": "Ogiltigt domännamn.",
   "pub.error_rate_limited": "För många förfrågningar - vänta {seconds} sekunder.",

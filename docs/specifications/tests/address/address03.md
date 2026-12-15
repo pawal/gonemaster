@@ -19,6 +19,7 @@ Status: Final
 ## Algorithm And Decision Flow
 1. Emit `TEST_CASE_START`.
 2. Collect nameserver entries with [`ApexNameservers`](../../nameserver-resolution.md#apexnameservers).
+   - For each NS name the list left out because its address lookup ends on a CNAME error (`z.NSCNAMEErrors()`), emit the matching `CNAME_*` tag once per NS name.
 3. Build an ordered unique list by IP string:
    - Keep the first `(ns, address)` seen for each unique IP.
 4. For each unique IP, execute a PTR-check task (parallelized):

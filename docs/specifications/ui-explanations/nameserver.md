@@ -212,7 +212,7 @@ Header: Nameserver name does not resolve
 
 Description:
 
-A name listed as a nameserver for your domain did not resolve to any IP address through the normal DNS. Resolvers that follow that name will have nowhere to send their query, which reduces the effective redundancy of your delegation.
+A name listed as a nameserver for your domain did not resolve to any IP address through the normal DNS. The name may not exist, may have no address records, may be in zones whose nameservers depend on each other in a loop, may be an alias that leads nowhere, or may be served only by servers that refuse the query or do not answer. Resolvers that follow that name will have nowhere to send their query, which reduces the effective redundancy of your delegation.
 
 ## Tag NO_RESOLUTION
 
@@ -220,7 +220,7 @@ Header: No nameserver could be resolved
 
 Description:
 
-None of the nameserver names listed for your domain could be resolved to any IP address. Resolvers have no machine they can actually contact for your zone, which makes the domain unreachable even though the delegation is in place.
+None of the nameserver names listed for your domain could be resolved to any IP address. The names may not exist, may have no address records, may be in zones whose nameservers depend on each other in a loop, may be aliases that lead nowhere, or may be served only by servers that refuse the query or do not answer. Resolvers have no machine they can actually contact for your zone, which makes the domain unreachable even though the delegation is in place.
 
 ## Tag UPWARD_REFERRAL
 

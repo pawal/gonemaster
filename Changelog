@@ -13,6 +13,7 @@ All notable changes to all gonemaster components will be documented in this file
 
 - delegation03: the synthesized referral includes all in-domain glue; the size class can grow
 - delegation03: `REFERRAL_SIZE_LARGE` is INFO, was NOTICE
+- engine: `CAN_NOT_BE_RESOLVED`, `NO_RESOLUTION` and `CNAME_TARGET_UNRESOLVED` name the cause of a failed lookup in `reason`
 
 ### Fixed
 

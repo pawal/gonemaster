@@ -2,7 +2,7 @@
 
 All notable changes to all gonemaster components will be documented in this file.
 
-## [Unreleased]
+## [v1.7.35] - 2026-12-15
 
 ### Added
 
@@ -16,6 +16,8 @@ All notable changes to all gonemaster components will be documented in this file
 - delegation03: `REFERRAL_SIZE_LARGE` is INFO, was NOTICE
 - engine: `CAN_NOT_BE_RESOLVED`, `NO_RESOLUTION` and `CNAME_TARGET_UNRESOLVED` have `reason`
 - engine: the recursor falls back to sibling glue when an NS name has no address
+- deps: golang.org/x/net v0.65.0, golang.org/x/text v0.45.0, github.com/ulikunitz/xz v0.5.18
+- build: release packages are built with nfpm v2.49.2
 
 ### Fixed
 

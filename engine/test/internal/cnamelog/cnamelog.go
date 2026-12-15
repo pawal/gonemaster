@@ -34,5 +34,5 @@ func tagFor(ce *recursor.CNAMEError) (string, map[string]any) {
 	case recursor.CNAMEChainTooLong:
 		return "CNAME_CHAIN_TOO_LONG", map[string]any{"query_name": ce.Name}
 	}
-	return "CNAME_TARGET_UNRESOLVED", map[string]any{"query_name": ce.Name, "cname_target": ce.Target}
+	return "CNAME_TARGET_UNRESOLVED", map[string]any{"query_name": ce.Name, "cname_target": ce.Target, "reason": ce.Detail}
 }

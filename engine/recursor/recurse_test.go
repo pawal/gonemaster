@@ -378,19 +378,53 @@ func TestRecurseReturnsCandidateOnRefused(t *testing.T) {
 }
 
 func TestRecurseStopsOnInProgress(t *testing.T) {
-	state := &recurseState{
-		inProgress: map[string]map[string]bool{
-			"example": {"A": true},
-		},
+	tests := []struct {
+		name     string
+		via      string
+		path     *namePath
+		causes   map[string]string
+		wantLoop string
+	}{
+		{"enclosing lookup of the name", "parent.test", &namePath{name: "example", parent: &namePath{name: "example", parent: &namePath{name: "ns.outer"}}}, nil, "example"},
+		{"finished lookup without a loop", "parent.test", &namePath{name: "example", parent: &namePath{name: "ns.outer"}}, map[string]string{"example": ""}, ""},
+		{"finished lookup that failed on a loop", "", nil, map[string]string{"example": "ns.loop"}, "ns.loop"},
+		{"lookup of another name", "", nil, nil, ""},
 	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, _, log := testhelpers.Context(t)
+			state := &recurseState{
+				inProgress: map[string]map[string]bool{
+					"example": {"A": true},
+				},
+				via:    tt.via,
+				path:   tt.path,
+				causes: &loopCauses{m: tt.causes},
+			}
 
-	r := &Recursor{}
-	resp, _, err := r.recurse(t.Context(), "example", "A", "IN", state)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if resp.Msg != nil {
-		t.Fatalf("expected no response when already in progress")
+			r := &Recursor{}
+			resp, _, err := r.recurse(ctx, "example", "A", "IN", state)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if resp.Msg != nil {
+				t.Fatalf("expected no response when already in progress")
+			}
+			if got := walkLoop(resp, state); got != tt.wantLoop {
+				t.Fatalf("loop = %q, want %q", got, tt.wantLoop)
+			}
+			entry := dnstest.RequireEntryByTag(t, log.Entries(), "LOOP_PROTECTION")
+			if got := dnstest.RequireStringArg(t, entry, "intermediate_query_name"); got != "example" {
+				t.Fatalf("intermediate_query_name = %q, want example", got)
+			}
+			if got := dnstest.RequireStringArg(t, entry, "caller"); got != "gonemaster.recursor._recurse" {
+				t.Fatalf("caller = %q, want gonemaster.recursor._recurse", got)
+			}
+			zoneName, hasZone := entry.Args["zone_name"]
+			if hasZone != (tt.via != "") || (hasZone && zoneName != tt.via) {
+				t.Fatalf("zone_name = %#v, want %q", zoneName, tt.via)
+			}
+		})
 	}
 }
 
@@ -701,8 +735,13 @@ func TestRecurseLogsLoopProtection(t *testing.T) {
 	}
 
 	r := &Recursor{}
-	if _, _, err := r.recurse(ctx, strings.Repeat("a.", 30)+"example", "A", "IN", state); err != nil {
+	qname := strings.Repeat("a.", 30) + "example"
+	resp, _, err := r.recurse(ctx, qname, "A", "IN", state)
+	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
+	}
+	if got := walkLoop(resp, state); got != qname {
+		t.Fatalf("loop = %q, want %q", got, qname)
 	}
 
 	for _, entry := range log.Entries() {

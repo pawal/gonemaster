@@ -1,5 +1,4 @@
-// Package recursortest provides test-only helpers for driving the
-// recursor's cache directly, without simulating an upstream walk.
+// Package recursortest provides test-only helpers that seed the recursor cache or serve fake delegations to it.
 package recursortest
 
 import (

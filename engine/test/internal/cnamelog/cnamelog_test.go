@@ -72,3 +72,20 @@ func TestLogEmitsUnresolvedTagWithBothArgs(t *testing.T) {
 		t.Fatalf("expected cname_target=alias.example., got %#v", args["cname_target"])
 	}
 }
+
+func TestLogUnresolvedReasonPerDetail(t *testing.T) {
+	for _, detail := range []string{"loop", "loop-outer", "broken-chain", "qtype-mismatch"} {
+		t.Run(detail, func(t *testing.T) {
+			ctx := logger.WithContext(t.Context(), logger.New())
+			var results []*logger.Entry
+			err := &recursor.CNAMEError{Reason: recursor.CNAMEUnresolved, Name: "ns3.example.", Target: "alias.example.", Detail: detail}
+			Log(ctx, &results, "Basic", "Basic01", err)
+			if len(results) != 1 || results[0].Tag != "CNAME_TARGET_UNRESOLVED" {
+				t.Fatalf("expected one CNAME_TARGET_UNRESOLVED entry, got %#v", results)
+			}
+			if got := results[0].Args["reason"]; got != detail {
+				t.Fatalf("reason = %#v, want %q", got, detail)
+			}
+		})
+	}
+}

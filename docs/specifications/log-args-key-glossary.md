@@ -52,7 +52,7 @@ name; the query trace applies that full set to nameserver and query names.
 
 | Key | Type | Meaning | Notes |
 | --- | --- | --- | --- |
-| `servers` | `array<object>` | Endpoint list for machine use. | Items use `{ "ns": "...", "address": "..." }`. |
+| `servers` | `array<object>` | Endpoint list for machine use. | Items use `{ "ns": "...", "address": "..." }`; the items of `CAN_NOT_BE_RESOLVED` and `NO_RESOLUTION` add the [address outcome keys](#address-outcome-keys), and the items of `SIBLING_GLUE_CYCLE` add `loop_name`. |
 | `addresses` | `array<string>` | IP address list. | |
 | `asns` | `array<int>` | ASN list. | Integer ASN values. |
 | `prefixes` | `array<string>` | CIDR prefix list. | |
@@ -72,7 +72,16 @@ name; the query trace applies that full set to nameserver and query names.
 
 | Key | Type | Meaning | Notes |
 | --- | --- | --- | --- |
-| `reason` | `string` | Why a check fails: on the tags of a signature that does not verify, why the RRSIG does not verify; on `B01_SERVER_ZONE_ERROR`, the first requirement the response fails. | Signature tags: `labels`, the Labels field exceeds the owner's label count (RFC 4035 section 5.3.1), or the owner rebuilt from it (RFC 4035 section 5.3.2) is not at or below the Signer's Name, or is the Signer's Name and differs from the owner; `signature`, any other failure. `B01_SERVER_ZONE_ERROR`: `no_response`, `rcode`, `referral`, `not_authoritative`, `soa_records`, `ns_records`, defined in [basic01](tests/basic/basic01.md). On a tag outside DNSSEC and Basic, such as `IPV6_AUTO_DISABLED`, free text. |
+| `reason` | `string` | Why a check fails: on the tags of a signature that does not verify, why the RRSIG does not verify; on `B01_SERVER_ZONE_ERROR`, the first requirement the response fails. | Signature tags: `labels`, the Labels field exceeds the owner's label count (RFC 4035 section 5.3.1), or the owner rebuilt from it (RFC 4035 section 5.3.2) is not at or below the Signer's Name, or is the Signer's Name and differs from the owner; `signature`, any other failure. `B01_SERVER_ZONE_ERROR`: `no_response`, `rcode`, `referral`, `not_authoritative`, `soa_records`, `ns_records`, defined in [basic01](tests/basic/basic01.md). `CNAME_TARGET_UNRESOLVED`: `loop`, `loop-outer`, `broken-chain`, `qtype-mismatch`, defined in [basic01](tests/basic/basic01.md). On a `servers` item of `CAN_NOT_BE_RESOLVED` and `NO_RESOLUTION`: `cname`, `nxdomain`, `nodata`, `loop`, `limit`, `rcode`, `no-response`, defined in [Address Outcomes](nameserver-resolution.md#address-outcomes). On another tag, such as `IPV6_AUTO_DISABLED`, free text. |
+
+## Address Outcome Keys
+
+Keys of a `servers` item of `CAN_NOT_BE_RESOLVED` and `NO_RESOLUTION`, beside `ns` and `reason`. A `servers` item of `SIBLING_GLUE_CYCLE` has `ns` and `loop_name`.
+
+| Key | Type | Meaning | Notes |
+| --- | --- | --- | --- |
+| `loop_name` | `string` | Name at which the loop that left the item without an address closes. | Present when `reason` is `loop`, and on every item of `SIBLING_GLUE_CYCLE`. Defined in [Address Outcomes](nameserver-resolution.md#address-outcomes). |
+| `detail` | `string` | Sub-reason of `reason`. | Present when `reason` is `cname` (the CNAME error) or `rcode` (the RCODE mnemonic). |
 
 ## Denial Of Existence Keys
 

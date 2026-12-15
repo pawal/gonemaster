@@ -222,16 +222,22 @@ msgid "CNAME chain for {query_name} exceeds the maximum allowed length."
 msgstr "{query_name} の CNAME チェーンが許可される最大長を超えています。"
 
 msgctxt "ADDRESS:CNAME_TARGET_UNRESOLVED"
-msgid "CNAME target {cname_target} for {query_name} could not be resolved."
-msgstr "{query_name} の CNAME 先 {cname_target} を解決できませんでした。"
+msgid ""
+"CNAME target {cname_target} for {query_name} could not be resolved (reason: "
+"{reason})."
+msgstr "{query_name} の CNAME 先 {cname_target} を解決できませんでした (理由: {reason})。"
 
 msgctxt "BASIC:CNAME_TARGET_UNRESOLVED"
-msgid "CNAME target {cname_target} for {query_name} could not be resolved."
-msgstr "{query_name} の CNAME 先 {cname_target} を解決できませんでした。"
+msgid ""
+"CNAME target {cname_target} for {query_name} could not be resolved (reason: "
+"{reason})."
+msgstr "{query_name} の CNAME 先 {cname_target} を解決できませんでした (理由: {reason})。"
 
 msgctxt "CONNECTIVITY:CNAME_TARGET_UNRESOLVED"
-msgid "CNAME target {cname_target} for {query_name} could not be resolved."
-msgstr "{query_name} の CNAME 先 {cname_target} を解決できませんでした。"
+msgid ""
+"CNAME target {cname_target} for {query_name} could not be resolved (reason: "
+"{reason})."
+msgstr "{query_name} の CNAME 先 {cname_target} を解決できませんでした (理由: {reason})。"
 
 msgctxt "ADDRESS:CNAME_TOO_MANY_RECORDS"
 msgid "Too many CNAME records in the answer for {query_name}."
@@ -754,6 +760,14 @@ msgstr "親ゾーンのネームサーバー {address} からのリファラル 
 msgctxt "CONSISTENCY:SIBLING_GLUE_OMITTED"
 msgid "The referral from parent name server {address} ({size} bytes) omits glue for sibling domain name servers that another parent name server includes ({servers})."
 msgstr "親ゾーンのネームサーバー {address} からのリファラル ({size} バイト) には、親ゾーンの別のネームサーバーが含めている兄弟ドメインのネームサーバーのグルーがありません ({servers})。"
+
+msgctxt "CONSISTENCY:SIBLING_GLUE_CYCLE"
+msgid "The delegation has no glue for the sibling domain name servers {servers}, and their addresses cannot be resolved because of a cyclic dependency."
+msgstr "委任には兄弟ドメインのネームサーバー {servers} のグルーがなく、循環依存のためにそれらのアドレスを解決できません。"
+
+msgctxt "CONSISTENCY:SIBLING_GLUE_DEPENDENCY"
+msgid "{domain} and its sibling zone {zone} depend on each other's name servers and resolve only through sibling glue ({servers})."
+msgstr "{domain} と兄弟ゾーン {zone} は互いのネームサーバーに依存しており、兄弟ドメインのグルーによってのみ名前解決できます ({servers})。"
 
 msgctxt "CONSISTENCY:SOA_RNAME"
 msgid "Found SOA rname {rname} on following nameserver set : {servers}."

@@ -50,6 +50,16 @@ type recurseState struct {
 	skipReferrals bool
 	// claim is held during the root step so concurrent walks wait for its referral.
 	claim *referralClaim
+	// via is the zone whose referral named the NS name this lookup resolves.
+	via string
+	// path lists the address lookups enclosing this walk; a stop on one of them is a loop.
+	path *namePath
+	// causes is shared by every lookup on the chain of one address lookup.
+	causes *loopCauses
+	// set is the NS set the walk asks now.
+	set *nsSet
+	// loopStop is the loop the walk stopped on.
+	loopStop string
 }
 
 type traceEntry struct {
@@ -90,10 +100,28 @@ func (state *recurseState) unlock() {
 	mu.Unlock()
 }
 
+func (state *recurseState) currentSet() *nsSet {
+	state.lock()
+	defer state.unlock()
+	return state.set
+}
+
 func (state *recurseState) isInProgress(name string, qtype string) bool {
 	state.lock()
 	defer state.unlock()
 	return state.inProgress[strings.ToLower(dnsname.New(name).String())][strings.ToUpper(qtype)]
+}
+
+// stopCause is the loop a stop on name is: name itself when an enclosing lookup resolves it, else the loop its own lookup failed on.
+func stopCause(state *recurseState, name string) string {
+	enclosing := state.path
+	if enclosing != nil && enclosing.name == name {
+		enclosing = enclosing.parent
+	}
+	if enclosing.has(name) {
+		return name
+	}
+	return state.causes.get(name)
 }
 
 func (state *recurseState) clearInProgress(name string, qtype string) {
@@ -154,7 +182,16 @@ func (r *Recursor) recurse(ctx context.Context, name string, qtype string, qclas
 		state.inProgress[nameKey] = map[string]bool{}
 	}
 	if state.inProgress[nameKey][qtype] {
+		state.loopStop = stopCause(state, nameKey)
 		state.unlock()
+		args := map[string]any{
+			"caller":                  "gonemaster.recursor._recurse",
+			"intermediate_query_name": nameObj.String(),
+		}
+		if state.via != "" {
+			args["zone_name"] = state.via
+		}
+		logRecursorSystem(ctx, "LOOP_PROTECTION", args)
 		return packet.Packet{}, state, nil
 	}
 	state.inProgress[nameKey][qtype] = true
@@ -182,10 +219,11 @@ func (r *Recursor) recurseOrdered(ctx context.Context, name string, qtype string
 			batch = append(batch, state.ns[idx])
 			state.ns = state.ns[:idx]
 		}
+		set := state.currentSet()
 
 		if len(batch) == 1 {
 			logRecursorSystem(ctx, "RECURSE_QUERY", recurseQueryArgs(batch[0], nameObj, qtype, qclass))
-			resp, err := ask(ctx, batch[0], name, qtype, qclass)
+			resp, err := ask(ctx, set, batch[0], name, qtype, qclass)
 			out, nextState, action, actionErr := r.processOrderedResponse(ctx, nameObj, qtype, qclass, state, batch[0], resp, err)
 			state = nextState
 			if actionErr != nil {
@@ -218,7 +256,7 @@ func (r *Recursor) recurseOrdered(ctx context.Context, name string, qtype string
 					queryCtx = logger.WithContext(queryCtx, taskLogger)
 				}
 				logRecursorSystem(queryCtx, "RECURSE_QUERY", recurseQueryArgs(ns, nameObj, qtype, qclass))
-				resp, err := ask(queryCtx, ns, name, qtype, qclass)
+				resp, err := ask(queryCtx, set, ns, name, qtype, qclass)
 				result := orderedQueryResult{
 					ns:   ns,
 					resp: resp,
@@ -364,6 +402,9 @@ func (r *Recursor) processOrderedResponse(ctx context.Context, nameObj dnsname.N
 		state.ns = next
 		state.count++
 		if state.count > 20 {
+			state.lock()
+			state.loopStop = strings.ToLower(nameObj.String())
+			state.unlock()
 			logRecursorSystem(ctx, "LOOP_PROTECTION", map[string]any{
 				"caller":          "gonemaster.recursor._recurse",
 				"child_zone_name": nameObj.String(),
@@ -394,6 +435,7 @@ func (r *Recursor) recurseUnordered(ctx context.Context, name string, qtype stri
 	for len(state.ns) > 0 {
 		nss := state.ns
 		state.ns = nil
+		set := state.currentSet()
 
 		if len(nss) == 0 {
 			break
@@ -434,7 +476,7 @@ func (r *Recursor) recurseUnordered(ctx context.Context, name string, qtype stri
 				defer caught.Capture()
 				for ns := range jobs {
 					logRecursorSystem(ctxBatch, "RECURSE_QUERY", recurseQueryArgs(ns, nameObj, qtype, qclass))
-					resp, err := ask(ctxBatch, ns, name, qtype, qclass)
+					resp, err := ask(ctxBatch, set, ns, name, qtype, qclass)
 					select {
 					case results <- unorderedResult{ns: ns, resp: resp, err: err}:
 					case <-ctxBatch.Done():
@@ -572,6 +614,9 @@ func (r *Recursor) recurseUnordered(ctx context.Context, name string, qtype stri
 			state.ns = next
 			state.count++
 			if state.count > 20 {
+				state.lock()
+				state.loopStop = strings.ToLower(nameObj.String())
+				state.unlock()
 				logRecursorSystem(ctx, "LOOP_PROTECTION", map[string]any{
 					"caller":          "gonemaster.recursor._recurse",
 					"child_zone_name": nameObj.String(),
@@ -765,6 +810,8 @@ func (r *Recursor) resolveCNAME(ctx context.Context, name dnsname.Name, qtype st
 				tcount:        tcount,
 				mu:            state.mu,
 				skipReferrals: state.skipReferrals,
+				path:          &namePath{name: targetKey, parent: state.path},
+				causes:        state.causes,
 			}
 		})
 	}

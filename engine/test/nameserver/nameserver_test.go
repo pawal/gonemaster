@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"math/rand"
 	"net/netip"
 	"slices"
@@ -22,6 +23,7 @@ import (
 	ens "codeberg.org/pawal/gonemaster/engine/nameserver"
 	"codeberg.org/pawal/gonemaster/engine/packet"
 	"codeberg.org/pawal/gonemaster/engine/profile"
+	"codeberg.org/pawal/gonemaster/engine/recursor/recursortest"
 	"codeberg.org/pawal/gonemaster/engine/test/internal/tctest"
 	"codeberg.org/pawal/gonemaster/engine/util"
 	"codeberg.org/pawal/gonemaster/engine/zone"
@@ -668,6 +670,188 @@ func TestNameserver06NotResolved(t *testing.T) {
 	if _, ok := entry.Args["nsname_list"]; ok {
 		t.Fatalf("legacy key nsname_list should not be present: %#v", entry.Args)
 	}
+}
+
+// ns06Zones adds example, delegated to nsNames, and ok, whose server ns.ok also serves example.
+func ns06Zones(zones []recursortest.Zone, nsNames ...string) []recursortest.Zone {
+	ok := recursortest.Zone{
+		Name: "ok",
+		NS:   []string{"ns.ok"},
+		Glue: map[string]string{"ns.ok": "192.0.2.81"},
+		Answer: func(qname string, qtype string) packet.Packet {
+			switch {
+			case qname == "ns.ok" && qtype == "A":
+				return tctest.Response(tctest.Answers(tctest.ARR("ns.ok", "192.0.2.81")))
+			case qname == "example" && qtype == "NS":
+				return tctest.Response(tctest.Answers(tctest.NSRRs("example", nsNames...)...))
+			case qname == "example" && qtype == "SOA":
+				return tctest.Response(tctest.Answers(tctest.SOARR("example")))
+			}
+			return tctest.Response(tctest.Authority(tctest.SOARR("ok")))
+		},
+	}
+	return append(slices.Clone(zones), ok, recursortest.Zone{Name: "example", NS: nsNames})
+}
+
+func ns06Shape(t *testing.T, name string) recursortest.Shape {
+	t.Helper()
+	for _, shape := range recursortest.Shapes() {
+		if shape.Name == name {
+			return shape
+		}
+	}
+	t.Fatalf("no shape %q", name)
+	return recursortest.Shape{}
+}
+
+func TestNameserver06AddressOutcomes(t *testing.T) {
+	tests := []struct {
+		shape string
+		item  map[string]any
+	}{
+		{"mutual glueless delegation", map[string]any{"ns": "ns.mx", "reason": "loop", "loop_name": "ns.mx"}},
+		{"delegation ring", map[string]any{"ns": "ns.ga", "reason": "loop", "loop_name": "ns.ga"}},
+		{"fan-out", map[string]any{"ns": "ns1.fa", "reason": "loop", "loop_name": "ns1.fa"}},
+		{"nxdomain", map[string]any{"ns": "ns.nx", "reason": "nxdomain"}},
+		{"refused", map[string]any{"ns": "ns.rf", "reason": "rcode", "detail": "REFUSED"}},
+		{"cname into a looping zone", map[string]any{"ns": "ns.cw", "reason": "loop", "loop_name": "ns.mx"}},
+		{"nodata", map[string]any{"ns": "ns.nd", "reason": "nodata"}},
+		{"no response", map[string]any{"ns": "ns.nr", "reason": "no-response"}},
+		{"recovered loop on an infrastructure name", map[string]any{"ns": "ns.lame", "reason": "rcode", "detail": "SERVFAIL"}},
+		{"revisit of a missing name", map[string]any{"ns": "ns.am", "reason": "no-response"}},
+	}
+	for _, tt := range tests {
+		shape := ns06Shape(t, tt.shape)
+		for _, delegation := range []struct {
+			tag     string
+			nsNames []string
+		}{
+			{"CAN_NOT_BE_RESOLVED", []string{shape.Outer, "ns.ok"}},
+			{"NO_RESOLUTION", []string{shape.Outer}},
+		} {
+			t.Run(tt.shape+"/"+delegation.tag, func(t *testing.T) {
+				ctx := tctest.Context(t)
+				r, queries := recursortest.Recursor(t, ctx, ns06Zones(shape.Zones, delegation.nsNames...)...)
+				z := tctest.Zone(t, "example", r)
+				if _, err := glueNames(ctx, z); err != nil {
+					t.Fatalf("glue names: %v", err)
+				}
+				if _, err := apexNSNames(ctx, z); err != nil {
+					t.Fatalf("apex NS names: %v", err)
+				}
+				if _, err := allNameservers(ctx, z); err != nil {
+					t.Fatalf("all nameservers: %v", err)
+				}
+				before := queries.Load()
+				if before == 0 {
+					t.Fatalf("discovery sent no query")
+				}
+
+				entries, err := Nameserver06(ctx, z)
+				if err != nil {
+					t.Fatalf("nameserver06: %v", err)
+				}
+				if sent := queries.Load() - before; sent != 0 {
+					t.Fatalf("nameserver06 sent %d queries, want 0", sent)
+				}
+				entry := tctest.RequireTag(t, entries, delegation.tag)
+				tctest.RequireArgShape(t, entry, tctest.ArgShape{})
+				servers := tctest.Servers(t, entry.Args["servers"])
+				if len(servers) != 1 || !maps.Equal(servers[0], tt.item) {
+					t.Fatalf("servers = %#v, want [%#v]", servers, tt.item)
+				}
+			})
+		}
+	}
+}
+
+func TestNameserver06CNAMEOutcome(t *testing.T) {
+	tests := []struct {
+		name    string
+		tested  recursortest.Zone
+		tag     string
+		queries int64
+	}{
+		{"one name is a cname", recursortest.Zone{
+			Name: "tested", NS: []string{"ns.self", "ns1.tested"}, Glue: map[string]string{"ns1.tested": "192.0.2.50"},
+			Answer: func(qname string, qtype string) packet.Packet {
+				if qname == "ns1.tested" && qtype == "A" {
+					return dnstest.Response(dnstest.Answers(dnstest.ARR(qname, "192.0.2.50")))
+				}
+				return dnstest.NoData(qname)
+			},
+		}, "CAN_NOT_BE_RESOLVED", 9},
+		{"the only name is a cname", recursortest.Zone{Name: "tested", NS: []string{"ns.self"}}, "NO_RESOLUTION", 4},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := tctest.Context(t)
+			zones := append(ns06Shape(t, "cname self-loop").Zones, tt.tested)
+			r, queries := recursortest.Recursor(t, ctx, zones...)
+			z := tctest.Zone(t, "tested", r)
+
+			entries, err := Nameserver06(ctx, z)
+			if err != nil {
+				t.Fatalf("nameserver06: %v", err)
+			}
+			entry := tctest.RequireTag(t, entries, tt.tag)
+			tctest.RequireArgShape(t, entry, tctest.ArgShape{})
+			servers := tctest.Servers(t, entry.Args["servers"])
+			want := map[string]any{"ns": "ns.self", "reason": "cname", "detail": "loop"}
+			if len(servers) != 1 || !maps.Equal(servers[0], want) {
+				t.Fatalf("servers = %#v, want [%#v]", servers, want)
+			}
+			// Reruns read the cache, so the total stays within the distinct exchanges.
+			for range 2 {
+				if _, err := Nameserver06(ctx, z); err != nil {
+					t.Fatalf("nameserver06 rerun: %v", err)
+				}
+			}
+			if got := queries.Load(); got > tt.queries {
+				t.Fatalf("queries = %d, want at most %d", got, tt.queries)
+			}
+		})
+	}
+}
+
+func TestNameserver06NameWithoutOutcomeHasNoReason(t *testing.T) {
+	ctx := tctest.Context(t)
+	r, _ := recursortest.Recursor(t, ctx)
+	z := tctest.Zone(t, "example", r)
+	tctest.Stub(t, &glueNames, func(_ context.Context, _ *zone.Zone) ([]dnsname.Name, error) {
+		return []dnsname.Name{dnsname.New("ns1.example"), dnsname.New("ns2.example")}, nil
+	})
+	tctest.Stub(t, &apexNSNames, func(_ context.Context, _ *zone.Zone) ([]dnsname.Name, error) {
+		return nil, nil
+	})
+	ns1 := tctest.NS(t, ctx, "ns1.example", "192.0.2.7", nil)
+	tctest.Stub(t, &allNameservers, func(_ context.Context, _ *zone.Zone) ([]ens.Nameserver, error) {
+		return []ens.Nameserver{ns1}, nil
+	})
+
+	entries, err := Nameserver06(ctx, z)
+	if err != nil {
+		t.Fatalf("nameserver06: %v", err)
+	}
+	entry := tctest.RequireTag(t, entries, "CAN_NOT_BE_RESOLVED")
+	servers := tctest.Servers(t, entry.Args["servers"])
+	want := map[string]any{"ns": "ns2.example"}
+	if len(servers) != 1 || !maps.Equal(servers[0], want) {
+		t.Fatalf("servers = %#v, want [%#v]", servers, want)
+	}
+}
+
+func TestNameserver06ResolvedNamesHaveNoFinding(t *testing.T) {
+	ctx := tctest.Context(t)
+	r, _ := recursortest.Recursor(t, ctx, ns06Zones(nil, "ns.ok")...)
+	z := tctest.Zone(t, "example", r)
+
+	entries, err := Nameserver06(ctx, z)
+	if err != nil {
+		t.Fatalf("nameserver06: %v", err)
+	}
+	tctest.RequireTag(t, entries, "CAN_BE_RESOLVED")
+	tctest.RequireNoTag(t, entries, "CAN_NOT_BE_RESOLVED", "NO_RESOLUTION")
 }
 
 func TestNameserver07NoUpwardReferral(t *testing.T) {

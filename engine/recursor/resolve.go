@@ -98,7 +98,7 @@ func (r *Recursor) Parent(ctx context.Context, name string) (string, packet.Pack
 				source = state.trace[0].source
 			}
 			if source != nil {
-				pp, err := ask(ctx, source, nextHigher.String(), "SOA", "IN")
+				pp, err := ask(ctx, nil, source, nextHigher.String(), "SOA", "IN")
 				if err == nil && pp.Msg != nil && pp.AA() {
 					if soa := firstSOAOwner(pp); soa != "" {
 						pname = soa
@@ -113,7 +113,10 @@ func (r *Recursor) Parent(ctx context.Context, name string) (string, packet.Pack
 
 // GetAddressesFor resolves A and AAAA addresses for a nameserver name.
 func (r *Recursor) GetAddressesFor(ctx context.Context, name string) ([]netip.Addr, error) {
-	return r.getAddressesFor(withBudget(ctx, name), name, nil)
+	ctx = withBudget(ctx, name)
+	res, err := r.getAddressesFor(ctx, name, "", &recurseState{causes: &loopCauses{}})
+	r.recordOutcome(ctx, name, res, err)
+	return res.addrs, err
 }
 
 func cloneInProgressMap(src map[string]map[string]bool) map[string]map[string]bool {
@@ -182,7 +185,7 @@ func snapshotStateMaps(state *recurseState) (map[string]map[string]bool, map[str
 	return inProgress, glue
 }
 
-func (r *Recursor) getAddressesFor(ctx context.Context, name string, state *recurseState) ([]netip.Addr, error) {
+func (r *Recursor) getAddressesFor(ctx context.Context, name string, via string, state *recurseState) (addressLookup, error) {
 	if state == nil {
 		state = &recurseState{}
 	}
@@ -197,6 +200,9 @@ func (r *Recursor) getAddressesFor(ctx context.Context, name string, state *recu
 	// CNAME hops so far, carried into the nested lookups.
 	tcount := state.tcount
 	state.unlock()
+	key := strings.ToLower(dnsname.New(name).String())
+	path := &namePath{name: key, parent: state.path}
+	var aState, aaaaState *recurseState
 
 	var pa, paaaa packet.Packet
 	var err error
@@ -206,7 +212,7 @@ func (r *Recursor) getAddressesFor(ctx context.Context, name string, state *recu
 		parallelism = 1
 	}
 	if parallelism == 1 {
-		pa, _, err = r.recurseFromRoot(ctx, name, "A", "IN", func() *recurseState {
+		pa, aState, err = r.recurseFromRoot(ctx, name, "A", "IN", func() *recurseState {
 			return &recurseState{
 				count:      state.count,
 				tcount:     tcount,
@@ -214,15 +220,19 @@ func (r *Recursor) getAddressesFor(ctx context.Context, name string, state *recu
 				inProgress: state.inProgress,
 				glue:       state.glue,
 				mu:         state.mu,
+				via:        via,
+				path:       path,
+				causes:     state.causes,
 			}
 		})
 		if err != nil {
-			return nil, err
+			return addressLookup{}, err
 		}
 		if pa.NoSuchName() {
-			return nil, nil
+			state.causes.record(key, "")
+			return addressLookup{a: pa}, nil
 		}
-		paaaa, _, err = r.recurseFromRoot(ctx, name, "AAAA", "IN", func() *recurseState {
+		paaaa, aaaaState, err = r.recurseFromRoot(ctx, name, "AAAA", "IN", func() *recurseState {
 			return &recurseState{
 				count:      state.count,
 				tcount:     tcount,
@@ -230,10 +240,13 @@ func (r *Recursor) getAddressesFor(ctx context.Context, name string, state *recu
 				inProgress: state.inProgress,
 				glue:       state.glue,
 				mu:         state.mu,
+				via:        via,
+				path:       path,
+				causes:     state.causes,
 			}
 		})
 		if err != nil {
-			return nil, err
+			return addressLookup{}, err
 		}
 	} else {
 		type addrResult struct {
@@ -251,6 +264,9 @@ func (r *Recursor) getAddressesFor(ctx context.Context, name string, state *recu
 						seen:       map[string]bool{},
 						inProgress: cloneInProgressMap(baseInProgress),
 						glue:       cloneGlueMap(baseGlue),
+						via:        via,
+						path:       path,
+						causes:     state.causes,
 					}
 				})
 				return addrResult{resp: resp, state: nextState}, err
@@ -263,6 +279,9 @@ func (r *Recursor) getAddressesFor(ctx context.Context, name string, state *recu
 						seen:       map[string]bool{},
 						inProgress: cloneInProgressMap(baseInProgress),
 						glue:       cloneGlueMap(baseGlue),
+						via:        via,
+						path:       path,
+						causes:     state.causes,
 					}
 				})
 				return addrResult{resp: resp, state: nextState}, err
@@ -279,11 +298,12 @@ func (r *Recursor) getAddressesFor(ctx context.Context, name string, state *recu
 			state.unlock()
 		}
 		if results[0].Err != nil {
-			return nil, results[0].Err
+			return addressLookup{}, results[0].Err
 		}
-		pa = results[0].Value.resp
+		pa, aState = results[0].Value.resp, results[0].Value.state
 		if pa.NoSuchName() {
-			return nil, nil
+			state.causes.record(key, "")
+			return addressLookup{a: pa}, nil
 		}
 
 		if results[1].Value.state != nil {
@@ -294,9 +314,9 @@ func (r *Recursor) getAddressesFor(ctx context.Context, name string, state *recu
 			state.unlock()
 		}
 		if results[1].Err != nil {
-			return nil, results[1].Err
+			return addressLookup{}, results[1].Err
 		}
-		paaaa = results[1].Value.resp
+		paaaa, aaaaState = results[1].Value.resp, results[1].Value.state
 	}
 
 	var res []netip.Addr
@@ -307,7 +327,12 @@ func (r *Recursor) getAddressesFor(ctx context.Context, name string, state *recu
 
 	res = append(res, collectAddresses(pa, target, cnames)...)
 	res = append(res, collectAddresses(paaaa, target, cnames)...)
-	return nameserver.CapAddresses(ctx, strings.ToLower(target.String()), res), nil
+	out := addressLookup{addrs: nameserver.CapAddresses(ctx, key, res), a: pa, aaaa: paaaa}
+	if len(out.addrs) == 0 {
+		out.loop = lowest(walkLoop(pa, aState), walkLoop(paaaa, aaaaState))
+		state.causes.record(key, out.loop)
+	}
+	return out, nil
 }
 
 // ClearCache clears the recursive cache.
@@ -709,20 +734,26 @@ func (r *Recursor) getNSFrom(ctx context.Context, resp packet.Packet, state *rec
 	})
 	sort.Strings(extra)
 
+	set := &nsSet{}
+	state.lock()
+	state.set = set
+	state.unlock()
 	out := make([]queryer, 0, len(withGlue)+len(extra))
 	for _, ns := range withGlue {
 		out = append(out, ns)
 	}
 	for _, name := range extra {
-		out = append(out, lazyNameserver{name: name, recursor: r, state: state})
+		out = append(out, lazyNameserver{name: name, zone: owner, recursor: r, state: state, set: set})
 	}
 	return out, nil
 }
 
 type lazyNameserver struct {
 	name     string
+	zone     string
 	recursor *Recursor
 	state    *recurseState
+	set      *nsSet
 }
 
 // QueryWithClass resolves addresses for the lazy nameserver and forwards the query.
@@ -746,6 +777,7 @@ func (l lazyNameserver) QueryWithClass(ctx context.Context, qname string, qtype 
 				if !spendQuery(ctx) {
 					return packet.Packet{}, nil
 				}
+				l.set.markAsked()
 				ns, err := nameserver.NewWithContext(ctx, l.name, addr.String(), l.recursor.client)
 				if err != nil {
 					continue
@@ -764,6 +796,7 @@ func (l lazyNameserver) QueryWithClass(ctx context.Context, qname string, qtype 
 				if !spendQuery(ctx) {
 					return packet.Packet{}, nil
 				}
+				l.set.markAsked()
 				ns, err := nameserver.NewWithContext(ctx, l.name, addr.String(), l.recursor.client)
 				if err != nil {
 					return packet.Packet{}, err
@@ -804,9 +837,13 @@ func (l lazyNameserver) QueryWithClass(ctx context.Context, qname string, qtype 
 		return queryAddresses(nameserver.CapAddresses(ctx, nameKey, cachedAddrs))
 	}
 
-	addrs, err := l.recursor.getAddressesFor(ctx, l.name, l.state)
+	res, err := l.recursor.getAddressesFor(ctx, l.name, l.zone, l.state)
 	if err != nil {
 		return packet.Packet{}, err
+	}
+	addrs := res.addrs
+	if len(addrs) == 0 {
+		l.set.recordLoop(res.loop)
 	}
 	if l.state != nil {
 		l.state.ensureLock()

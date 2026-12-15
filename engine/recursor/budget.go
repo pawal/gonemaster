@@ -54,10 +54,13 @@ func budgetSpent(ctx context.Context) bool {
 	return ok && b.left.Load() < 0
 }
 
-// ask sends a walk query to q; a lazy nameserver spends the budget per address it queries.
-func ask(ctx context.Context, q queryer, name string, qtype string, qclass string) (packet.Packet, error) {
-	if _, lazy := q.(lazyNameserver); !lazy && !spendQuery(ctx) {
-		return packet.Packet{}, nil
+// ask sends a walk query to q of set; a lazy nameserver spends the budget and marks set per address it queries.
+func ask(ctx context.Context, set *nsSet, q queryer, name string, qtype string, qclass string) (packet.Packet, error) {
+	if _, lazy := q.(lazyNameserver); !lazy {
+		if !spendQuery(ctx) {
+			return packet.Packet{}, nil
+		}
+		set.markAsked()
 	}
 	return q.QueryWithClass(ctx, name, qtype, qclass)
 }

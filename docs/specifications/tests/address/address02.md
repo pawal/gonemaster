@@ -79,6 +79,7 @@ emit TEST_CASE_END
 | `CNAME_CHAIN_TOO_LONG` | `query_name` | `string` | The NS hostname whose CNAME chain exceeded the depth bound. |
 | `CNAME_TARGET_UNRESOLVED` | `query_name` | `string` | The NS hostname whose CNAME target could not be resolved. |
 | `CNAME_TARGET_UNRESOLVED` | `cname_target` | `string` | The last attempted CNAME target. |
+| `CNAME_TARGET_UNRESOLVED` | `reason` | `string` | Why the chain does not resolve: `loop`, `loop-outer`, `broken-chain` or `qtype-mismatch`, as defined in [basic01](../basic/basic01.md). |
 | `CNAME_TOO_MANY_RECORDS` | `query_name` | `string` | The NS hostname whose answer carried too many CNAME RRs. |
 | `NAMESERVER_IP_WITHOUT_REVERSE` | `ns` | `string` | Nameserver name associated with the checked IP (first-seen for that IP). |
 | `NAMESERVER_IP_WITHOUT_REVERSE` | `address` | `string` | Checked nameserver IP address. |

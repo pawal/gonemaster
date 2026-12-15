@@ -23,7 +23,7 @@ Primary artifact:
 ## Summary
 - Modules: 9
 - Testcases: 87
-- Unique tags: 631
+- Unique tags: 633
 
 Module testcase counts:
 - `address`: 3

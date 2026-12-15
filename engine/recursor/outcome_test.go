@@ -1,0 +1,158 @@
+package recursor_test
+
+import (
+	"errors"
+	"testing"
+
+	"codeberg.org/pawal/gonemaster/engine/internal/dnstest"
+	"codeberg.org/pawal/gonemaster/engine/internal/testhelpers"
+	"codeberg.org/pawal/gonemaster/engine/packet"
+	"codeberg.org/pawal/gonemaster/engine/recursor"
+	"codeberg.org/pawal/gonemaster/engine/recursor/recursortest"
+)
+
+func TestAddressOutcomeShapes(t *testing.T) {
+	want := map[string]recursor.AddressOutcome{
+		"cname self-loop":            {Reason: "cname", Detail: "loop"},
+		"cname ring":                 {Reason: "cname", Detail: "chain-too-long"},
+		"mutual glueless delegation": {Reason: "loop", LoopName: "ns.mx"},
+		"delegation ring":            {Reason: "loop", LoopName: "ns.ga"},
+		"fan-out":                    {Reason: "loop", LoopName: "ns1.fa"},
+		"nxdomain":                   {Reason: "nxdomain"},
+		"refused":                    {Reason: "rcode", Detail: "REFUSED"},
+		"cname into a looping zone":  {Reason: "loop", LoopName: "ns.mx"},
+		"nodata":                     {Reason: "nodata"},
+		"no response":                {Reason: "no-response"},
+		"recovered loop on an infrastructure name": {Reason: "rcode", Detail: "SERVFAIL"},
+		"revisit of a missing name":                {Reason: "no-response"},
+	}
+	modes := []struct {
+		name      string
+		unordered bool
+		parallel  int
+	}{
+		{"default", true, 8},
+		{"ordered parallel", false, 2},
+	}
+	for _, mode := range modes {
+		for _, shape := range recursortest.Shapes() {
+			t.Run(mode.name+"/"+shape.Name, func(t *testing.T) {
+				expected, ok := want[shape.Name]
+				if !ok {
+					t.Fatalf("no expected outcome for shape %q", shape.Name)
+				}
+				ctx, prof, _ := testhelpers.Context(t)
+				if err := prof.Set("resolver.defaults.unordered", mode.unordered); err != nil {
+					t.Fatalf("set unordered: %v", err)
+				}
+				if err := prof.Set("resolver.defaults.parallel", mode.parallel); err != nil {
+					t.Fatalf("set parallel: %v", err)
+				}
+				r, _ := recursortest.Recursor(t, ctx, shape.Zones...)
+
+				addrs, err := r.GetAddressesFor(ctx, shape.Outer)
+				if len(addrs) != 0 {
+					t.Fatalf("addresses = %v, want none", addrs)
+				}
+				var ce *recursor.CNAMEError
+				switch {
+				case expected.Reason == "cname" && !errors.As(err, &ce):
+					t.Fatalf("error = %v, want a CNAME error", err)
+				case expected.Reason != "cname" && err != nil:
+					t.Fatalf("unexpected error: %v", err)
+				}
+				got, ok := r.AddressOutcome(shape.Outer)
+				if !ok {
+					t.Fatalf("no outcome recorded for %s", shape.Outer)
+				}
+				if got != expected {
+					t.Fatalf("outcome = %+v, want %+v", got, expected)
+				}
+			})
+		}
+	}
+}
+
+func TestAddressOutcomeIgnoresStopsTheWalkRecoveredFrom(t *testing.T) {
+	tests := []struct {
+		shape    string
+		stopName string
+		stopZone string
+		want     recursor.AddressOutcome
+	}{
+		{"recovered loop on an infrastructure name", "ns.infra", "cdn", recursor.AddressOutcome{Reason: "rcode", Detail: "SERVFAIL"}},
+		{"revisit of a missing name", "ns.tt", "am", recursor.AddressOutcome{Reason: "no-response"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.shape, func(t *testing.T) {
+			var shape recursortest.Shape
+			for _, candidate := range recursortest.Shapes() {
+				if candidate.Name == tt.shape {
+					shape = candidate
+				}
+			}
+			if shape.Outer == "" {
+				t.Fatalf("no shape %q", tt.shape)
+			}
+			ctx, _, log := testhelpers.Context(t)
+			r, _ := recursortest.Recursor(t, ctx, shape.Zones...)
+			_, _ = r.GetAddressesFor(ctx, shape.Outer)
+
+			stopped := false
+			for _, entry := range log.Entries() {
+				if entry.Tag == "LOOP_PROTECTION" && entry.Args["intermediate_query_name"] == tt.stopName && entry.Args["zone_name"] == tt.stopZone {
+					stopped = true
+				}
+			}
+			if !stopped {
+				t.Fatalf("no stop on %s in zone %s", tt.stopName, tt.stopZone)
+			}
+			if got, ok := r.AddressOutcome(shape.Outer); !ok || got != tt.want {
+				t.Fatalf("outcome = %+v, %t, want %+v", got, ok, tt.want)
+			}
+		})
+	}
+}
+
+func TestAddressOutcomeLookupRepeatSendsNoQuery(t *testing.T) {
+	for _, shape := range recursortest.Shapes() {
+		t.Run(shape.Name, func(t *testing.T) {
+			ctx, _, _ := testhelpers.Context(t)
+			r, queries := recursortest.Recursor(t, ctx, shape.Zones...)
+			_, _ = r.GetAddressesFor(ctx, shape.Outer)
+			first := queries.Load()
+			if first == 0 {
+				t.Fatalf("first lookup of %s sent no query", shape.Outer)
+			}
+			_, _ = r.GetAddressesFor(ctx, shape.Outer)
+			if again := queries.Load() - first; again != 0 {
+				t.Fatalf("second lookup of %s sent %d queries, want 0", shape.Outer, again)
+			}
+		})
+	}
+}
+
+func TestAddressOutcomeAbsentForResolvedName(t *testing.T) {
+	ctx, _, _ := testhelpers.Context(t)
+	r, _ := recursortest.Recursor(t, ctx, recursortest.Zone{
+		Name: "ok",
+		NS:   []string{"ns.ok"},
+		Glue: map[string]string{"ns.ok": "192.0.2.81"},
+		Answer: func(qname string, qtype string) packet.Packet {
+			if qtype == "A" {
+				return dnstest.Response(dnstest.Answers(dnstest.ARR(qname, "192.0.2.81")))
+			}
+			return dnstest.NoData("ok")
+		},
+	})
+	addrs, err := r.GetAddressesFor(ctx, "ns.ok")
+	if err != nil {
+		t.Fatalf("get addresses: %v", err)
+	}
+	if len(addrs) != 1 || addrs[0].String() != "192.0.2.81" {
+		t.Fatalf("addresses = %v, want [192.0.2.81]", addrs)
+	}
+	if got, ok := r.AddressOutcome("ns.ok"); ok {
+		t.Fatalf("outcome = %+v for a resolved name, want none", got)
+	}
+}

@@ -122,6 +122,14 @@ Description:
 
 A nameserver returned a response code that an authoritative server for your zone should not produce for a direct SOA query. The server is reachable but behaving incorrectly, which usually indicates a misconfigured service or a non-DNS application answering on the same endpoint.
 
+## Tag CNAME_TARGET_UNRESOLVED
+
+Header: Nameserver alias does not resolve
+
+Description:
+
+A nameserver name of your domain is an alias (a CNAME record), and following the alias did not lead to an address. The aliases may point back to each other in a loop, may not form a single chain, or may come with address records for a different name. A nameserver name must have address records of its own; point the delegation at such a name.
+
 ## Tag HAS_A_RECORDS
 
 Header: Answer without authority

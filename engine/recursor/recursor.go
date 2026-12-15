@@ -41,6 +41,7 @@ type Recursor struct {
 	undelegatedRoot  bool
 	referrals        map[string]referralEntry
 	referralClaims   map[string]*referralClaim
+	outcomes         map[string]AddressOutcome
 	cacheMu          sync.Mutex
 }
 

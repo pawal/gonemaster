@@ -186,6 +186,11 @@ A panic inside the engine is `UNKNOWN` with the status line
 `ZONE UNKNOWN - panic: <value>`; the stack of the goroutine that panicked
 goes to standard error.
 
+A result in which a testcase or a module did not complete, because of an
+error or a panic inside it, is `UNKNOWN` with the status line
+`ZONE UNKNOWN - <testcase> did not complete: <error>`; for a panic, the
+stack goes to standard error.
+
 Note: `--warning` and `--critical` only control how the plugin maps Gonemaster
 severity to Nagios states. To change Gonemaster's own severity assignments,
 resolver settings, or performance behavior, adjust the profile and pass

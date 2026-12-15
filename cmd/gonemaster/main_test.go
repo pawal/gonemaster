@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -315,6 +316,30 @@ func TestRunReportsEnginePanic(t *testing.T) {
 			res.RequireErrContains(t, `panic: boom\x1b[31m`, "goroutine 7 [running]:")
 		})
 	}
+}
+
+// A testcase error prints the result, writes the error and stack to stderr, and exits 2.
+func TestRunReportsTestcaseError(t *testing.T) {
+	entries := []engine.LogEntry{
+		{Module: "Basic", Testcase: "Basic01", Tag: "B01_CHILD_FOUND", Level: "INFO", Args: map[string]any{"domain": "example.com"}},
+		{Module: "System", Testcase: "Unspecified", Tag: "TESTCASE_ERROR", Level: "ERROR", Args: map[string]any{"testcase": "Basic02", "exception": "panic: boom"}},
+	}
+	enginetest.Stub(t, &runEngine, func(req engine.RunRequest) ([]engine.LogEntry, error) {
+		req.OnTestcaseError("Basic02", errors.New("panic: boom\x1b[31m"), []byte("goroutine 9 [running]:\n"))
+		return entries, nil
+	})
+	res := clitest.Run(t, run, "--json", "--min-level", "INFO", "example.com")
+	res.RequireCode(t, 2)
+	res.RequireOutContains(t, "B01_CHILD_FOUND", "TESTCASE_ERROR")
+	res.RequireErrContains(t, `testcase error in Basic02: panic: boom\x1b[31m`, "goroutine 9 [running]:")
+}
+
+// A module error in the result exits 2 after printing it.
+func TestRunExitsTwoOnModuleError(t *testing.T) {
+	enginetest.Entries(t, &runEngine, engine.LogEntry{Module: "System", Testcase: "Unspecified", Tag: "MODULE_ERROR", Level: "ERROR", Args: map[string]any{"module": "Zone", "exception": "boom"}})
+	res := clitest.Run(t, run, "--json", "--min-level", "INFO", "example.com")
+	res.RequireCode(t, 2)
+	res.RequireOutContains(t, "MODULE_ERROR")
 }
 
 func TestRunWritesJSONAndError(t *testing.T) {

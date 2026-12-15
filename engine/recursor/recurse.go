@@ -50,6 +50,8 @@ type recurseState struct {
 	skipReferrals bool
 	// claim is held during the root step so concurrent walks wait for its referral.
 	claim *referralClaim
+	// cut is the zone of the servers in ns; empty when unknown.
+	cut string
 	// via is the zone whose referral named the NS name this lookup resolves.
 	via string
 	// path lists the address lookups enclosing this walk; a stop on one of them is a loop.
@@ -400,6 +402,7 @@ func (r *Recursor) processOrderedResponse(ctx context.Context, nameObj dnsname.N
 			return packet.Packet{}, state, orderedActionReturn, err
 		}
 		state.ns = next
+		state.cut = zkey
 		state.count++
 		if state.count > 20 {
 			state.lock()
@@ -612,6 +615,7 @@ func (r *Recursor) recurseUnordered(ctx context.Context, name string, qtype stri
 				return packet.Packet{}, state, err
 			}
 			state.ns = next
+			state.cut = zkey
 			state.count++
 			if state.count > 20 {
 				state.lock()

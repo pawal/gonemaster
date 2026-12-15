@@ -86,6 +86,10 @@ func Shapes() []Shape {
 			{Name: "cdn", NS: []string{"ns.infra"}},
 			{Name: "okz", NS: []string{"ns.okz"}, Glue: map[string]string{"ns.okz": "192.0.2.93"}, Answer: addressAnswer(map[string]string{"ns.okz": "192.0.2.93", "ns.infra": "192.0.2.92"})},
 		}},
+		{Name: "mutual delegation with unanswering sibling glue", Outer: "ns.sy", Zones: []Zone{
+			{Name: "sx", NS: []string{"ns.sy"}, Glue: map[string]string{"ns.sy": "192.0.2.97"}, Answer: silent},
+			{Name: "sy", NS: []string{"ns.sx"}, Glue: map[string]string{"ns.sx": "192.0.2.98"}, Answer: silent},
+		}},
 		{Name: "revisit of a missing name", Outer: "ns.am", Zones: []Zone{
 			{Name: "am", NS: []string{"ns.am", "ns.tt"}, Glue: map[string]string{"ns.am": "192.0.2.95"}, Answer: silent},
 			served("tt", "192.0.2.96", rcodeAnswer("tt", dns.RcodeNameError)),

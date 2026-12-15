@@ -211,6 +211,10 @@ func (r *Recursor) getAddressesFor(ctx context.Context, name string, via string,
 	if profile.FromContext(ctx).Resolver.Defaults.Unordered || isUnorderedContext(ctx) {
 		parallelism = 1
 	}
+	// A nested lookup shares the started names of its chain, so its two walks run in turn.
+	if state.path != nil {
+		parallelism = 1
+	}
 	if parallelism == 1 {
 		pa, aState, err = r.recurseFromRoot(ctx, name, "A", "IN", func() *recurseState {
 			return &recurseState{
@@ -662,6 +666,8 @@ func (r *Recursor) getNSFrom(ctx context.Context, resp packet.Packet, state *rec
 		names = append(names, byKey[key])
 	}
 
+	sibling := siblingGlue(resp, byKey, glueAllowed, state.cut)
+
 	state.lock()
 	for _, rr := range resp.GetRecords("A") {
 		if a, ok := rr.(*dns.A); ok {
@@ -743,7 +749,8 @@ func (r *Recursor) getNSFrom(ctx context.Context, resp packet.Packet, state *rec
 		out = append(out, ns)
 	}
 	for _, name := range extra {
-		out = append(out, lazyNameserver{name: name, zone: owner, recursor: r, state: state, set: set})
+		key := strings.ToLower(dnsname.New(name).String())
+		out = append(out, lazyNameserver{name: name, zone: owner, recursor: r, state: state, set: set, sibling: sibling[key]})
 	}
 	return out, nil
 }
@@ -754,6 +761,42 @@ type lazyNameserver struct {
 	recursor *Recursor
 	state    *recurseState
 	set      *nsSet
+	// sibling is the glue of the referral for a name outside the referral zone.
+	sibling []netip.Addr
+}
+
+// siblingGlue returns the additional section addresses of the NS names below parent that are not in the referral zone.
+func siblingGlue(resp packet.Packet, nsNames map[string]string, inDomain map[string]bool, parent string) map[string][]netip.Addr {
+	out := map[string][]netip.Addr{}
+	if parent == "" {
+		return out
+	}
+	parentName := dnsname.New(parent)
+	add := func(owner string, addr netip.Addr) {
+		ownerName := dnsname.New(owner)
+		key := strings.ToLower(ownerName.String())
+		if _, ok := nsNames[key]; !ok || inDomain[key] || !parentName.IsInBailiwick(ownerName) {
+			return
+		}
+		if !addr.IsValid() || slices.Contains(out[key], addr) {
+			return
+		}
+		out[key] = append(out[key], addr)
+	}
+	for _, rr := range resp.GetRecords("A", "additional") {
+		if a, ok := rr.(*dns.A); ok {
+			add(rr.Header().Name, a.Addr)
+		}
+	}
+	for _, rr := range resp.GetRecords("AAAA", "additional") {
+		if aaaa, ok := rr.(*dns.AAAA); ok {
+			add(rr.Header().Name, aaaa.Addr)
+		}
+	}
+	for key := range out {
+		slices.SortFunc(out[key], netip.Addr.Compare)
+	}
+	return out
 }
 
 // QueryWithClass resolves addresses for the lazy nameserver and forwards the query.
@@ -842,6 +885,11 @@ func (l lazyNameserver) QueryWithClass(ctx context.Context, qname string, qtype 
 		return packet.Packet{}, err
 	}
 	addrs := res.addrs
+	if len(addrs) == 0 && len(l.sibling) > 0 {
+		// The sibling glue stands in for the failed lookup, so the name is no loop cause.
+		l.state.causes.record(nameKey, "")
+		return queryAddresses(nameserver.CapAddresses(ctx, nameKey, l.sibling))
+	}
 	if len(addrs) == 0 {
 		l.set.recordLoop(res.loop)
 	}

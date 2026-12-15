@@ -138,11 +138,13 @@ func (r *Recursor) clearReferrals() {
 
 // seedReferral points state at the servers of a cached cut above name.
 func (r *Recursor) seedReferral(ctx context.Context, name dnsname.Name, cut string, resp packet.Packet, state *recurseState) (bool, error) {
+	state.cut = "."
 	ns, err := r.getNSFrom(ctx, resp, state)
 	if err != nil || len(ns) == 0 {
 		return false, err
 	}
 	state.ns = ns
+	state.cut = cut
 	state.seen = map[string]bool{cut: true}
 	state.common = dnsname.New(cut).Common(name)
 	state.count++
@@ -160,6 +162,7 @@ func (r *Recursor) startAtRoot(ctx context.Context, state *recurseState) error {
 		state.ns = append(state.ns, server)
 	}
 	state.atRoot = true
+	state.cut = "."
 	state.lock()
 	state.set = &nsSet{}
 	state.unlock()

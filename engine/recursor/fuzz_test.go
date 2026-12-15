@@ -42,7 +42,7 @@ const fuzzRootName = "root.test."
 // fuzzServers are the addresses of the servers whose responses the fuzz input describes; the first is the root server.
 var fuzzServers = []string{"192.0.2.1", "192.0.2.2", "192.0.2.3", "2001:db8::1", "2001:db8::2"}
 
-// fuzzPoison are the addresses of glue outside the referral zone; a query to one fails the target.
+// fuzzPoison are the addresses of glue the recursor must not use; a query to one fails the target.
 var fuzzPoison = []string{"198.51.100.1", "2001:db8:bad::1"}
 
 // fuzzQtypes are the query types an operation asks for.
@@ -195,6 +195,13 @@ func (s fuzzServer) response(qname string, qtype string) (packet.Packet, error) 
 			zone = ownerOf(rr)
 		}
 	}
+	// nsTargets are the NS names of the referral.
+	nsTargets := map[string]bool{}
+	for _, rr := range s.sections[1] {
+		if (rr.kind == kindNS || rr.kind == kindQtype && qtype == "NS") && ownerOf(rr) == zone {
+			nsTargets[fuzzNames[rr.target]] = true
+		}
+	}
 	ttl := uint32(60)
 	if s.ttl0 {
 		ttl = 0
@@ -211,8 +218,8 @@ func (s fuzzServer) response(qname string, qtype string) (packet.Packet, error) 
 				}
 				kind = []byte{kindA, kindAAAA, kindNS, kindSOA}[i]
 			}
-			// An address in a response other than NOERROR is poison, as is glue outside the referral zone or in a referral away from the query name.
-			poison := s.rcode != 0 || sec == 2 && zone != "" && (!inZone(owner, zone) || !inZone(qname, zone))
+			// An address in a response other than NOERROR is poison, as is glue in a referral away from the query name, or outside the referral zone for a name that is no NS name of the referral.
+			poison := s.rcode != 0 || sec == 2 && zone != "" && (!inZone(qname, zone) || !inZone(owner, zone) && !nsTargets[owner])
 			var rr dns.RR
 			switch kind {
 			case kindA:

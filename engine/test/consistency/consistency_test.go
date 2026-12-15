@@ -3,10 +3,12 @@ package consistency
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/netip"
 	"slices"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 
@@ -19,6 +21,7 @@ import (
 	"codeberg.org/pawal/gonemaster/engine/nameserver"
 	"codeberg.org/pawal/gonemaster/engine/packet"
 	"codeberg.org/pawal/gonemaster/engine/profile"
+	"codeberg.org/pawal/gonemaster/engine/recursor/recursortest"
 	"codeberg.org/pawal/gonemaster/engine/test/internal/tctest"
 	"codeberg.org/pawal/gonemaster/engine/zone"
 )
@@ -870,6 +873,248 @@ func TestDefaultParentZoneName(t *testing.T) {
 	}
 }
 
+// cycleShape returns the recursortest shape called name.
+func cycleShape(t *testing.T, name string) recursortest.Shape {
+	t.Helper()
+	for _, shape := range recursortest.Shapes() {
+		if shape.Name == name {
+			return shape
+		}
+	}
+	t.Fatalf("no shape %q", name)
+	return recursortest.Shape{}
+}
+
+func TestConsistency05SiblingGlueCycle(t *testing.T) {
+	cases := []struct {
+		name        string
+		shape       string
+		zone        string
+		ns          string
+		parent      string
+		known       bool
+		glue        []string
+		undelegated bool
+		servers     []map[string]any
+	}{
+		{name: "mutual glueless delegation", shape: "mutual glueless delegation", zone: "mx", ns: "ns.my", parent: ".", known: true,
+			servers: []map[string]any{{"ns": "ns.my", "loop_name": "ns.mx"}}},
+		{name: "delegation ring", shape: "delegation ring", zone: "ga", ns: "ns.gb", parent: ".", known: true,
+			servers: []map[string]any{{"ns": "ns.gb", "loop_name": "ns.ga"}}},
+		{name: "glue present", shape: "mutual glueless delegation", zone: "mx", ns: "ns.my", parent: ".", known: true,
+			glue: []string{"192.0.2.9"}},
+		{name: "outcome not a loop", shape: "nxdomain", zone: "example", ns: "ns.nx", parent: ".", known: true},
+		{name: "not a sibling", shape: "mutual glueless delegation", zone: "child.parent", ns: "ns.my", parent: "parent", known: true},
+		{name: "undelegated input", shape: "mutual glueless delegation", zone: "mx", ns: "ns.my", parent: ".", known: true,
+			undelegated: true},
+		{name: "parent unknown", shape: "mutual glueless delegation", zone: "mx", ns: "ns.my", parent: ".", known: false},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := tctest.Context(t)
+			r, queries := recursortest.Recursor(t, ctx, cycleShape(t, tc.shape).Zones...)
+			if _, err := r.GetAddressesFor(ctx, tc.ns); err != nil {
+				t.Fatalf("address lookup: %v", err)
+			}
+			if tc.undelegated {
+				if err := r.AddFakeAddresses(tc.zone, map[string][]string{tc.ns: {"192.0.2.9"}}); err != nil {
+					t.Fatalf("fake addresses: %v", err)
+				}
+			}
+			stubOutOfDomainDelegation(t, map[string][]string{tc.ns: tc.glue},
+				func(_ context.Context, _ *zone.Zone, _ string, _ string) (packet.Packet, error) {
+					return packet.Packet{}, nil
+				})
+			tctest.Stub(t, &parentZoneName, func(_ *zone.Zone) (dnsname.Name, bool) {
+				return dnsname.New(tc.parent), tc.known
+			})
+
+			before := queries.Load()
+			entries, err := Consistency05(ctx, tctest.Zone(t, tc.zone, r))
+			if err != nil {
+				t.Fatalf("consistency05: %v", err)
+			}
+			if sent := queries.Load() - before; sent != 0 {
+				t.Fatalf("consistency05 sent %d queries, want 0", sent)
+			}
+			tctest.RequireNoTag(t, entries, "SIBLING_GLUE_DEPENDENCY")
+			if tc.servers == nil {
+				tctest.RequireNoTag(t, entries, "SIBLING_GLUE_CYCLE")
+				return
+			}
+			tctest.RequireCount(t, entries, "SIBLING_GLUE_CYCLE", 1)
+			entry := tctest.First(entries, "SIBLING_GLUE_CYCLE")
+			tctest.RequireArgShape(t, entry, tctest.ArgShape{})
+			if got := tctest.Servers(t, entry.Args["servers"]); !slices.EqualFunc(got, tc.servers, maps.Equal) {
+				t.Fatalf("expected servers %v, got %v", tc.servers, got)
+			}
+		})
+	}
+}
+
+// siblingZone delegates name to nsNames with glue; its servers answer the apex NS and SOA and the A records in addrs.
+func siblingZone(name string, nsNames []string, glue map[string]string, addrs map[string]string) recursortest.Zone {
+	return recursortest.Zone{Name: name, NS: nsNames, Glue: glue, Answer: func(qname string, qtype string) packet.Packet {
+		switch {
+		case qname == name && qtype == "NS":
+			return tctest.Response(tctest.Answers(tctest.NSRRs(name, nsNames...)...))
+		case qname == name && qtype == "SOA":
+			return tctest.Response(tctest.Answers(tctest.SOARR(name)))
+		case qtype == "A" && addrs[qname] != "":
+			return tctest.Response(tctest.Answers(tctest.ARR(qname, addrs[qname])))
+		}
+		return tctest.Response(tctest.Authority(tctest.SOARR(name)))
+	}}
+}
+
+// runSiblingZones runs Consistency05 for za with servers as the parent nameservers the sibling referral is read from.
+func runSiblingZones(t *testing.T, zones []recursortest.Zone, servers func(context.Context, *zone.Zone) []nameserver.Nameserver) ([]*logger.Entry, int64) {
+	t.Helper()
+	ctx := tctest.Context(t)
+	// One query at a time, in server order.
+	profile.Effective().Resolver.Defaults.Parallel = 1
+	profile.Effective().Resolver.Defaults.Unordered = false
+	r, queries := recursortest.Recursor(t, ctx, zones...)
+	tctest.Stub(t, &parentServers, func(z *zone.Zone) []nameserver.Nameserver {
+		return servers(ctx, z)
+	})
+
+	entries, err := Consistency05(ctx, tctest.Zone(t, "za", r))
+	if err != nil {
+		t.Fatalf("consistency05: %v", err)
+	}
+	return entries, queries.Load()
+}
+
+// The sibling referral is read from the cache of the parent queries the run already sent.
+func TestConsistency05SiblingGlueDependency(t *testing.T) {
+	mutualZA := siblingZone("za", []string{"ns.zb"}, map[string]string{"ns.zb": "192.0.2.101"}, map[string]string{"ns.za": "192.0.2.102"})
+	mutualZB := siblingZone("zb", []string{"ns.za"}, map[string]string{"ns.za": "192.0.2.102"}, map[string]string{"ns.zb": "192.0.2.101"})
+	cases := []struct {
+		name      string
+		zones     []recursortest.Zone
+		elsewhere bool
+		cycle     []map[string]any
+		servers   []string
+	}{
+		{name: "mutual sibling glue", zones: []recursortest.Zone{mutualZA, mutualZB},
+			servers: []string{"ns.za/192.0.2.102", "ns.zb/192.0.2.101"}},
+		{name: "glue only in the zone referral", zones: []recursortest.Zone{mutualZA, {Name: "zb", NS: []string{"ns.za"}}},
+			servers: []string{"ns.zb/192.0.2.101"}},
+		{name: "glue only in the sibling referral", zones: []recursortest.Zone{{Name: "za", NS: []string{"ns.zb"}}, mutualZB},
+			servers: []string{"ns.za/192.0.2.102"}},
+		{name: "no sibling glue", zones: []recursortest.Zone{{Name: "za", NS: []string{"ns.zb"}}, {Name: "zb", NS: []string{"ns.za"}}},
+			cycle: []map[string]any{{"ns": "ns.zb", "loop_name": "ns.za"}}},
+		{name: "one-directional dependency", zones: []recursortest.Zone{
+			mutualZA,
+			siblingZone("zb", []string{"ns1.zb"}, map[string]string{"ns1.zb": "192.0.2.103"}, map[string]string{"ns.zb": "192.0.2.101", "ns1.zb": "192.0.2.103"}),
+		}},
+		{name: "sibling zone name server outside both zones", zones: []recursortest.Zone{
+			mutualZA,
+			siblingZone("zb", []string{"ns.za", "ns.zc"}, map[string]string{"ns.za": "192.0.2.102"}, map[string]string{"ns.zb": "192.0.2.101"}),
+			siblingZone("zc", []string{"ns.zc"}, map[string]string{"ns.zc": "192.0.2.104"}, map[string]string{"ns.zc": "192.0.2.104"}),
+		}},
+		{name: "zone name server outside both zones", zones: []recursortest.Zone{
+			siblingZone("za", []string{"ns.zb", "ns.zc"}, map[string]string{"ns.zb": "192.0.2.101"}, map[string]string{"ns.za": "192.0.2.102"}),
+			mutualZB,
+			siblingZone("zc", []string{"ns.zc"}, map[string]string{"ns.zc": "192.0.2.104"}, map[string]string{"ns.zc": "192.0.2.104"}),
+		}},
+		{name: "sibling zone with in-domain glue", zones: []recursortest.Zone{
+			mutualZA,
+			siblingZone("zb", []string{"ns.za", "ns1.zb"}, map[string]string{"ns.za": "192.0.2.102", "ns1.zb": "192.0.2.103"},
+				map[string]string{"ns.zb": "192.0.2.101", "ns1.zb": "192.0.2.103"}),
+		}},
+		{name: "zone with in-domain glue", zones: []recursortest.Zone{
+			siblingZone("za", []string{"ns.zb", "ns1.za"}, map[string]string{"ns.zb": "192.0.2.101", "ns1.za": "192.0.2.103"},
+				map[string]string{"ns.za": "192.0.2.102", "ns1.za": "192.0.2.103"}),
+			mutualZB,
+		}},
+		{name: "sibling referral not in the cache", zones: []recursortest.Zone{mutualZA, mutualZB}, elsewhere: true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var asked atomic.Int64
+			read := func(_ context.Context, z *zone.Zone) []nameserver.Nameserver { return defaultParentServers(z) }
+			if tc.elsewhere {
+				read = func(ctx context.Context, z *zone.Zone) []nameserver.Nameserver {
+					return []nameserver.Nameserver{tctest.NSOn(t, ctx, z.Recursor(), "a.elsewhere", "192.0.2.9", func(tctest.Query) packet.Packet {
+						asked.Add(1)
+						return packet.Packet{}
+					})}
+				}
+			}
+			var without, with []*logger.Entry
+			var sentWithout, sentWith int64
+			t.Run("without read", func(t *testing.T) {
+				without, sentWithout = runSiblingZones(t, tc.zones, func(context.Context, *zone.Zone) []nameserver.Nameserver { return nil })
+			})
+			t.Run("with read", func(t *testing.T) {
+				with, sentWith = runSiblingZones(t, tc.zones, read)
+			})
+			if sentWith != sentWithout || asked.Load() != 0 {
+				t.Fatalf("the sibling referral read sent %d queries and %d elsewhere, want 0", sentWith-sentWithout, asked.Load())
+			}
+			tctest.RequireNoTag(t, without, "SIBLING_GLUE_DEPENDENCY")
+			if tc.cycle == nil {
+				tctest.RequireNoTag(t, with, "SIBLING_GLUE_CYCLE")
+			} else if got := tctest.Servers(t, tctest.RequireTag(t, with, "SIBLING_GLUE_CYCLE").Args["servers"]); !slices.EqualFunc(got, tc.cycle, maps.Equal) {
+				t.Fatalf("expected cycle servers %v, got %v", tc.cycle, got)
+			}
+			if tc.servers == nil {
+				tctest.RequireNoTag(t, with, "SIBLING_GLUE_DEPENDENCY")
+				return
+			}
+			tctest.RequireCount(t, with, "SIBLING_GLUE_DEPENDENCY", 1)
+			entry := tctest.First(with, "SIBLING_GLUE_DEPENDENCY")
+			tctest.RequireArg(t, entry, "domain", "za")
+			tctest.RequireArg(t, entry, "zone", "zb")
+			if got := tctest.EndpointsAt(entry.Args, "servers"); !slices.Equal(got, tc.servers) {
+				t.Fatalf("expected servers %v, got %v", tc.servers, got)
+			}
+		})
+	}
+}
+
+// A cache miss sends no query; after the recursor walk the read is a cache hit.
+func TestCachedSiblingReferral(t *testing.T) {
+	ctx := tctest.Context(t)
+	r, queries := recursortest.Recursor(t, ctx,
+		siblingZone("za", []string{"ns.zb"}, map[string]string{"ns.zb": "192.0.2.101"}, map[string]string{"ns.za": "192.0.2.102"}),
+		siblingZone("zb", []string{"ns.za"}, map[string]string{"ns.za": "192.0.2.102"}, map[string]string{"ns.zb": "192.0.2.101"}))
+	roots, err := r.RootServers(ctx)
+	if err != nil {
+		t.Fatalf("root servers: %v", err)
+	}
+	tctest.Stub(t, &parentServers, func(*zone.Zone) []nameserver.Nameserver { return roots })
+	z := tctest.Zone(t, "za", r)
+	siblings := []dnsname.Name{dnsname.New("ns.zb")}
+
+	if _, ok := cachedSiblingReferral(ctx, z, dnsname.New("."), siblings); ok {
+		t.Fatalf("expected no referral before the walk")
+	}
+	if sent := queries.Load(); sent != 0 {
+		t.Fatalf("the read of an empty cache sent %d queries, want 0", sent)
+	}
+
+	if _, err := r.GetAddressesFor(ctx, "ns.zb"); err != nil {
+		t.Fatalf("address lookup: %v", err)
+	}
+	before := queries.Load()
+	ref, ok := cachedSiblingReferral(ctx, z, dnsname.New("."), siblings)
+	if !ok {
+		t.Fatalf("expected the cached referral for zb")
+	}
+	if sent := queries.Load() - before; sent != 0 {
+		t.Fatalf("the cached read sent %d queries, want 0", sent)
+	}
+	if ref.zone.String() != "zb" || !slices.Equal(slices.Sorted(maps.Keys(ref.names)), []string{"ns.za"}) ||
+		!slices.Equal(slices.Sorted(maps.Keys(ref.glue)), []string{"ns.za./192.0.2.102"}) {
+		t.Fatalf("expected zb with ns.za and its glue, got %s %v %v", ref.zone.String(), ref.names, ref.glue)
+	}
+}
+
 // glueReferral is one parent response for child.parent.
 type glueReferral struct {
 	from   string
@@ -1243,6 +1488,7 @@ func TestConsistency05OutOfDomainParentLoopbackNoMismatch(t *testing.T) {
 func stubConsistency05Child(t *testing.T, ctx context.Context) {
 	t.Helper()
 
+	tctest.Stub(t, &queryParentAll, queryParentAll)
 	tctest.Stub(t, &allNSNames, func(_ context.Context, _ *zone.Zone) ([]dnsname.Name, error) {
 		return []dnsname.Name{dnsname.New("ns1.example"), dnsname.New("ns2.example")}, nil
 	})

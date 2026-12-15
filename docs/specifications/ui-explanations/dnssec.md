@@ -1369,6 +1369,14 @@ Description:
 
 The address records of one of your nameservers carry no signature, although the name lies in a signed part of your zone and no insecure delegation accounts for the gap. Validating resolvers require a signature there, reject the unsigned answer, and cannot look the nameserver up.
 
+## Tag DS23_DENIAL_CASE_SENSITIVE
+
+Header: Proof of a missing name depends on letter case
+
+Description:
+
+A nameserver of your signed zone gives a different answer for a missing name when the name is asked with mixed upper and lower case letters. DNS names are not case-sensitive, so the answer must be the same. Some validating resolvers vary the case of the names they ask to detect forged answers; for their users every lookup of a name your zone does not hold fails, including the CAA lookups that certificate authorities make. Update or fix the nameserver software so that it compares names without regard to case.
+
 ## Tag DS23_MULTIPLE_NSEC3PARAM
 
 Header: Several NSEC3 chains published

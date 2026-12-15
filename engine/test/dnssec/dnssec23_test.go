@@ -689,3 +689,124 @@ func TestDNSSEC23ReusesDNSSEC10Queries(t *testing.T) {
 		}
 	}
 }
+
+// ds23Mixed is the probe name in the mixed case DNSSEC23 asks it.
+const ds23Mixed = "Xn--GoNeMaStEr-DnSsEc23.ExAmPlE"
+
+// ds23CaseServer answers the mixed-case probe name with mixed, matched by exact case, and every other question from answers.
+func ds23CaseServer(t *testing.T, ctx context.Context, answers ds22Answers, mixed packet.Packet, counts map[string]int) {
+	t.Helper()
+	tctest.NS(t, ctx, "ns1.example", "192.0.2.10", func(q tctest.Query) packet.Packet {
+		name := strings.TrimSuffix(q.Name, ".")
+		ds22CountMu.Lock()
+		counts[name+"/"+q.Type]++
+		ds22CountMu.Unlock()
+		if name == ds23Mixed && q.Type == "A" {
+			return mixed
+		}
+		return answers[ds22Key(name, q.Type)]
+	})
+}
+
+func TestDNSSEC23MixedCaseName(t *testing.T) {
+	if got := dnssec23MixedCase(ds23Probe); got != ds23Mixed {
+		t.Fatalf("mixed case = %q, want %q", got, ds23Mixed)
+	}
+	if got := dnssec23MixedCase("xn--gonemaster-dnssec23."); got != "Xn--GoNeMaStEr-DnSsEc23." {
+		t.Fatalf("mixed case under the root = %q", got)
+	}
+}
+
+func TestDNSSEC23CaseSensitiveDenial(t *testing.T) {
+	truncated := func(msg *dns.Msg) { msg.Truncated = true }
+	nxdomain := func(rrs ...dns.RR) packet.Packet {
+		return tctest.Response(tctest.Question(ds23Mixed, dns.TypeA), tctest.Secure(), tctest.NXDOMAIN(),
+			tctest.Authority(append([]dns.RR{tctest.SOARR("example")}, rrs...)...))
+	}
+	nsecProof := []dns.RR{ds23NSEC("example", "a.example"), ds23NSEC("x.example", "example")}
+	compact := func(owner string) dns.RR {
+		nsec := ds23NSEC(owner, "\\000."+owner)
+		nsec.TypeBitMap = []uint16{dns.TypeRRSIG, dns.TypeNSEC, 128}
+		return nsec
+	}
+	cases := []struct {
+		name  string
+		lower []dns.RR
+		mixed packet.Packet
+		want  bool
+	}{
+		{"same NSEC3 records", correctProof(), nxdomain(correctProof()...), false},
+		{"same records in other case", correctProof(), nxdomain(
+			ds23NSEC3("ONIB9MGUB9H0RML3CDF5BGRJ59DKJHVK", "ExAmPlE", "ordco76qihm48ohks3egm4pqq8tmh34d"),
+			ds23NSEC3("ASRL1C0M0TUT0MDOJU88NO598DU3O3O9", "ExAmPlE", "dpupkhehtk6l0tujcsq61uedlg9hu8i8"),
+			ds23NSEC3("SBUS2LGNOL7OO15JMVV398A481V5PPHB", "ExAmPlE", "9rhu5rbrs0uj718gm6fit3l5qt2sn9am"),
+		), false},
+		{"other NSEC3 records", correctProof(), nxdomain(observedProof()...), true},
+		{"other NSEC records", nsecProof, nxdomain(ds23NSEC("example", "b.example")), true},
+		{"no denial records", correctProof(), nxdomain(), true},
+		{"other RCODE", correctProof(), tctest.Response(tctest.Question(ds23Mixed, dns.TypeA), tctest.Secure(),
+			tctest.Rcode(dns.RcodeServerFailure)), true},
+		{"compact denial following the query case", nil, tctest.Response(tctest.Question(ds23Mixed, dns.TypeA),
+			tctest.Secure(), tctest.Authority(tctest.SOARR("example"), compact(ds23Mixed))), false},
+		{"truncated", correctProof(), tctest.Response(tctest.Question(ds23Mixed, dns.TypeA), tctest.Secure(),
+			tctest.NXDOMAIN(), truncated), false},
+		{"not authoritative", correctProof(), tctest.Response(tctest.Question(ds23Mixed, dns.TypeA), tctest.Secure(),
+			tctest.NotAuthoritative(), tctest.NXDOMAIN()), false},
+		{"no response", correctProof(), packet.Packet{}, false},
+		{"denial records for the mixed case only", []dns.RR{}, nxdomain(correctProof()...), true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := tctest.Context(t)
+			f := newDS23Fixture(t)
+			f.signed()
+			f.params(ds23Param(""))
+			if tc.lower == nil {
+				f.answers[ds22Key(ds23Probe, "A")] = tctest.Response(tctest.Question(ds23Probe, dns.TypeA), tctest.Secure(),
+					tctest.Authority(tctest.SOARR("example"), compact(ds23Probe)))
+			} else {
+				f.denial(tc.lower...)
+			}
+			counts := map[string]int{}
+			ds23CaseServer(t, ctx, f.answers, tc.mixed, counts)
+
+			entries := f.run(t, ctx, "ns1.example/192.0.2.10")
+			if got := counts[ds23Mixed+"/A"]; got != 1 {
+				t.Fatalf("mixed-case questions = %d, want 1", got)
+			}
+			if got := counts[ds23Probe+"/A"]; got != 1 {
+				t.Fatalf("lowercase questions = %d, want 1", got)
+			}
+			if !tc.want {
+				tctest.RequireNoTag(t, entries, "DS23_DENIAL_CASE_SENSITIVE")
+				return
+			}
+			entry := tctest.RequireTag(t, entries, "DS23_DENIAL_CASE_SENSITIVE")
+			if got := entry.Args["domain"]; got != ds23Mixed {
+				t.Fatalf("domain = %v, want %s", got, ds23Mixed)
+			}
+			if got := tctest.ServerEndpoints(t, entry.Args); !slices.Equal(got, []string{"ns1.example/192.0.2.10"}) {
+				t.Fatalf("servers = %v", got)
+			}
+			tctest.RequireNoTag(t, entries, "DS23_DENIAL_PROOF_CONSISTENT")
+		})
+	}
+}
+
+// A server skipped on the lowercase probe gets no mixed-case question.
+func TestDNSSEC23CaseCheckSkipsUnusableServer(t *testing.T) {
+	ctx := tctest.Context(t)
+	f := newDS23Fixture(t)
+	f.signed()
+	f.answers[ds22Key(ds23Probe, "A")] = tctest.Response(tctest.Secure(), tctest.Rcode(dns.RcodeRefused))
+	counts := map[string]int{}
+	ds23CaseServer(t, ctx, f.answers, packet.Packet{}, counts)
+
+	entries := f.run(t, ctx, "ns1.example/192.0.2.10")
+	if got := counts[ds23Mixed+"/A"]; got != 0 {
+		t.Fatalf("mixed-case questions = %d, want 0", got)
+	}
+	if tags := tctest.TagsWithPrefix(entries, "DS23_"); len(tags) != 0 {
+		t.Fatalf("tags = %v, want none", tags)
+	}
+}

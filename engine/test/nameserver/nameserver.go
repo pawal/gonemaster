@@ -968,7 +968,7 @@ func Nameserver06(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 		return results, err
 	}
 	childNames, err := apexNSNames(ctx, z)
-	if err := recursor.IgnoreCNAMEError(err); err != nil {
+	if err != nil {
 		return results, err
 	}
 	allNames := map[string]bool{}
@@ -979,16 +979,11 @@ func Nameserver06(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 		allNames[strings.ToLower(name.String())] = true
 	}
 
-	withIP := map[string]bool{}
 	nss, err := allNameservers(ctx, z)
 	if err != nil {
-		if err := recursor.IgnoreCNAMEError(err); err != nil {
-			return results, err
-		}
-		if withIP, err = namesWithAddress(ctx, z, allNames); err != nil {
-			return results, err
-		}
+		return results, err
 	}
+	withIP := map[string]bool{}
 	for _, server := range nss {
 		withIP[strings.ToLower(server.Name.String())] = true
 	}
@@ -2774,26 +2769,6 @@ func setTypedServersFromNames(args map[string]any, values []string) {
 		return
 	}
 	args["servers"] = servers
-}
-
-// namesWithAddress looks up each name on its own and returns the names with an address.
-func namesWithAddress(ctx context.Context, z *zone.Zone, names map[string]bool) (map[string]bool, error) {
-	r := z.Recursor()
-	withIP := map[string]bool{}
-	for _, name := range slices.Sorted(maps.Keys(names)) {
-		if len(r.GetFakeAddresses(z.Name.String(), name)) > 0 {
-			withIP[name] = true
-			continue
-		}
-		addrs, err := r.GetAddressesFor(ctx, name)
-		if err := recursor.IgnoreCNAMEError(err); err != nil {
-			return nil, err
-		}
-		if len(addrs) > 0 {
-			withIP[name] = true
-		}
-	}
-	return withIP, nil
 }
 
 // setAddressOutcomes adds to each servers item why the recursor found no address for it.

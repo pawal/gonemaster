@@ -2,6 +2,7 @@ package address
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -270,19 +271,13 @@ func Address02(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 
 	glueNS, err := glueNameservers(ctx, z)
 	if err != nil {
-		// CNAME failure: log the tag and continue; abort only on other errors.
-		cnamelog.Log(ctx, &results, addressModuleName, testcase, err)
-		if err := recursor.IgnoreCNAMEError(err); err != nil {
-			return results, err
-		}
+		return results, err
 	}
 	apexNS, err := apexNameservers(ctx, z)
 	if err != nil {
-		cnamelog.Log(ctx, &results, addressModuleName, testcase, err)
-		if err := recursor.IgnoreCNAMEError(err); err != nil {
-			return results, err
-		}
+		return results, err
 	}
+	logCNAMEErrors(ctx, &results, testcase, append(z.GlueCNAMEErrors(), z.NSCNAMEErrors()...))
 
 	type nsIP struct {
 		name string
@@ -381,12 +376,9 @@ func Address03(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 
 	apexNS, err := apexNameservers(ctx, z)
 	if err != nil {
-		// CNAME failure: log the tag and continue; abort only on other errors.
-		cnamelog.Log(ctx, &results, addressModuleName, testcase, err)
-		if err := recursor.IgnoreCNAMEError(err); err != nil {
-			return results, err
-		}
+		return results, err
 	}
+	logCNAMEErrors(ctx, &results, testcase, z.NSCNAMEErrors())
 
 	type nsIP struct {
 		name string
@@ -615,4 +607,21 @@ func isLocalUseCategory(category string) bool {
 		}
 	}
 	return false
+}
+
+// logCNAMEErrors logs one CNAME tag per NS name the nameserver lists left out.
+func logCNAMEErrors(ctx context.Context, results *[]*logger.Entry, testcase string, errs []error) {
+	seen := map[string]bool{}
+	for _, err := range errs {
+		var ce *recursor.CNAMEError
+		if !errors.As(err, &ce) {
+			continue
+		}
+		key := strings.ToLower(ce.Name)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		cnamelog.Log(ctx, results, addressModuleName, testcase, err)
+	}
 }

@@ -33,12 +33,16 @@ type Zone struct {
 
 	glue    []nameserver.Nameserver
 	glueSet bool
+	// glueCNAME holds the CNAME errors of the glue names left out of glue.
+	glueCNAME []error
 
 	nsNames    []dnsname.Name
 	nsNamesSet bool
 
 	ns    []nameserver.Nameserver
 	nsSet bool
+	// nsCNAME holds the CNAME errors of the apex NS names left out of ns.
+	nsCNAME []error
 
 	glueAddresses    []dns.RR
 	glueAddressesSet bool
@@ -179,6 +183,7 @@ func (z *Zone) Glue(ctx context.Context) ([]nameserver.Nameserver, error) {
 	}
 
 	var servers []nameserver.Nameserver
+	var cnameErrs []error
 	if z.recursor.HasFakeAddresses(z.Name.String()) {
 		for _, nsName := range glueNames {
 			for _, addr := range z.recursor.GetFakeAddresses(z.Name.String(), nsName.String()) {
@@ -192,6 +197,10 @@ func (z *Zone) Glue(ctx context.Context) ([]nameserver.Nameserver, error) {
 	} else {
 		for _, nsName := range glueNames {
 			addrs, err := z.recursor.GetAddressesFor(ctx, nsName.String())
+			if isCNAMEError(err) {
+				cnameErrs = append(cnameErrs, err)
+				continue
+			}
 			if err != nil {
 				return nil, err
 			}
@@ -206,6 +215,7 @@ func (z *Zone) Glue(ctx context.Context) ([]nameserver.Nameserver, error) {
 	}
 
 	z.glue = servers
+	z.glueCNAME = cnameErrs
 	z.glueSet = true
 	return append([]nameserver.Nameserver{}, z.glue...), nil
 }
@@ -358,8 +368,13 @@ func (z *Zone) NS(ctx context.Context) ([]nameserver.Nameserver, error) {
 		return nil, err
 	}
 	var servers []nameserver.Nameserver
+	var cnameErrs []error
 	for _, nsName := range names {
 		addrs, err := z.recursor.GetAddressesFor(ctx, nsName.String())
+		if isCNAMEError(err) {
+			cnameErrs = append(cnameErrs, err)
+			continue
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -372,8 +387,23 @@ func (z *Zone) NS(ctx context.Context) ([]nameserver.Nameserver, error) {
 		}
 	}
 	z.ns = servers
+	z.nsCNAME = cnameErrs
 	z.nsSet = true
 	return append([]nameserver.Nameserver{}, z.ns...), nil
+}
+
+// GlueCNAMEErrors returns the CNAME errors of the glue names that Glue left out.
+func (z *Zone) GlueCNAMEErrors() []error {
+	return append([]error{}, z.glueCNAME...)
+}
+
+// NSCNAMEErrors returns the CNAME errors of the apex NS names that NS left out.
+func (z *Zone) NSCNAMEErrors() []error {
+	return append([]error{}, z.nsCNAME...)
+}
+
+func isCNAMEError(err error) bool {
+	return err != nil && recursor.IgnoreCNAMEError(err) == nil
 }
 
 // CachedParent returns the memoized parent zone; the bool is false when parent

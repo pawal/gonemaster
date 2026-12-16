@@ -20,7 +20,7 @@ func TestAlgorithmSupported(t *testing.T) {
 			t.Errorf("algorithm %d should be supported", algo)
 		}
 	}
-	unsupported := []uint8{dns.RSAMD5, dns.DSA, dns.ECCGOST, dns.SM2SM3, 0, 99}
+	unsupported := []uint8{dns.RSAMD5, dns.DSA, dns.ECCGOST, dns.SM2SM3, dnssecutil.MTLMLDSA44, 0, 99}
 	for _, algo := range unsupported {
 		if dnssecutil.AlgorithmSupported(algo) {
 			t.Errorf("algorithm %d should not be supported", algo)
@@ -60,6 +60,7 @@ func TestKeySizeFixedSizeAlgorithms(t *testing.T) {
 		{dns.ED25519, 256},
 		{dns.ED448, 456},
 		{dns.MLDSA44, 10496},
+		{dnssecutil.MTLMLDSA44, 10496},
 		// Recognised, never verified; the size still comes from the curve.
 		{dns.ECCGOST, 256},
 		{dns.ECCGOST12, 256},
@@ -366,6 +367,7 @@ func TestExpectedBitsAreFixedOnlyForTheCurveAlgorithms(t *testing.T) {
 		{dns.ED448, 456, 912},
 		{dns.RSASHA256, 0, 0},
 		{dns.MLDSA44, 10496, 19360},
+		{dnssecutil.MTLMLDSA44, 10496, 0},
 		{200, 0, 0},
 	} {
 		name := dns.AlgorithmToString[c.algorithm]

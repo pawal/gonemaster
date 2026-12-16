@@ -4,36 +4,23 @@ import (
 	"testing"
 
 	dns "codeberg.org/miekg/dns"
+	"codeberg.org/pawal/gonemaster/engine/internal/ianatest"
 )
 
-// One case per row of the IANA algorithm registry signing and validation columns (RFC 9904).
+// Every number follows the signing and validation columns of the registry snapshot (RFC 9904).
 func TestAlgorithmPolicy(t *testing.T) {
-	for _, c := range []struct {
-		algorithm                                     uint8
-		signing, validation, notRecommendedForSigning bool
-	}{
-		{dns.RSAMD5, true, true, false},
-		{dns.DSA, true, true, false},
-		{dns.RSASHA1, false, false, true},
-		{dns.DSANSEC3SHA1, true, true, false},
-		{dns.RSASHA1NSEC3SHA1, false, false, true},
-		{dns.RSASHA256, false, false, false},
-		{dns.RSASHA512, false, false, true},
-		{dns.ECCGOST, true, false, false},
-		{dns.ECDSAP256SHA256, false, false, false},
-		{dns.ECDSAP384SHA384, false, false, false},
-		{dns.ED25519, false, false, false},
-		{dns.ED448, false, false, false},
-	} {
-		name := dns.AlgorithmToString[c.algorithm]
-		if got := AlgorithmSigningProhibited(c.algorithm); got != c.signing {
-			t.Errorf("AlgorithmSigningProhibited(%s) = %v, want %v", name, got, c.signing)
-		}
-		if got := AlgorithmValidationProhibited(c.algorithm); got != c.validation {
-			t.Errorf("AlgorithmValidationProhibited(%s) = %v, want %v", name, got, c.validation)
-		}
-		if got := AlgorithmSigningNotRecommended(c.algorithm); got != c.notRecommendedForSigning {
-			t.Errorf("AlgorithmSigningNotRecommended(%s) = %v, want %v", name, got, c.notRecommendedForSigning)
+	for _, row := range ianatest.Algorithms(t) {
+		for n := int(row.First); n <= int(row.Last); n++ {
+			algo := uint8(n)
+			if got, want := AlgorithmSigningProhibited(algo), row.Signing == "MUST NOT"; got != want {
+				t.Errorf("AlgorithmSigningProhibited(%d) = %v, registry signing %q", algo, got, row.Signing)
+			}
+			if got, want := AlgorithmValidationProhibited(algo), row.Validation == "MUST NOT"; got != want {
+				t.Errorf("AlgorithmValidationProhibited(%d) = %v, registry validation %q", algo, got, row.Validation)
+			}
+			if got, want := AlgorithmSigningNotRecommended(algo), row.Signing == "NOT RECOMMENDED"; got != want {
+				t.Errorf("AlgorithmSigningNotRecommended(%d) = %v, registry signing %q", algo, got, row.Signing)
+			}
 		}
 	}
 }
@@ -48,23 +35,17 @@ func TestAlgorithmPolicyDoesNotOverlap(t *testing.T) {
 	}
 }
 
-// The IANA digest registry delegation and validation columns (RFC 9904); 0 is the RFC 8078 delete signal.
+// Every digest type follows the delegation and validation columns of the registry snapshot (RFC 9904).
 func TestDigestPolicy(t *testing.T) {
-	for _, c := range []struct {
-		digest              uint8
-		signing, validation bool
-	}{
-		{0, true, true},
-		{dns.SHA1, true, false},
-		{dns.SHA256, false, false},
-		{dns.GOST94, true, false},
-		{dns.SHA384, false, false},
-	} {
-		if got := DigestSigningProhibited(c.digest); got != c.signing {
-			t.Errorf("DigestSigningProhibited(%d) = %v, want %v", c.digest, got, c.signing)
-		}
-		if got := DigestValidationProhibited(c.digest); got != c.validation {
-			t.Errorf("DigestValidationProhibited(%d) = %v, want %v", c.digest, got, c.validation)
+	for _, row := range ianatest.Digests(t) {
+		for n := int(row.First); n <= int(row.Last); n++ {
+			digest := uint8(n)
+			if got, want := DigestSigningProhibited(digest), row.Delegation == "MUST NOT"; got != want {
+				t.Errorf("DigestSigningProhibited(%d) = %v, registry delegation %q", digest, got, row.Delegation)
+			}
+			if got, want := DigestValidationProhibited(digest), row.Validation == "MUST NOT"; got != want {
+				t.Errorf("DigestValidationProhibited(%d) = %v, registry validation %q", digest, got, row.Validation)
+			}
 		}
 	}
 }

@@ -27,6 +27,7 @@ import (
 	"codeberg.org/pawal/gonemaster/engine/dnssecchain"
 	"codeberg.org/pawal/gonemaster/engine/dnssecutil"
 	"codeberg.org/pawal/gonemaster/engine/internal/dnstest"
+	"codeberg.org/pawal/gonemaster/engine/internal/ianatest"
 	"codeberg.org/pawal/gonemaster/engine/logger"
 	"codeberg.org/pawal/gonemaster/engine/nameserver"
 	"codeberg.org/pawal/gonemaster/engine/nsdiscovery"
@@ -180,7 +181,8 @@ func TestDNSSEC01TagForKeyAlgorithmTable(t *testing.T) {
 		{16, "DS01_KEY_ALGO_OK"},
 		{17, "DS01_KEY_ALGO_OK"},
 		{18, "DS01_KEY_ALGO_OK"},
-		{19, "DS01_KEY_ALGO_UNASSIGNED"},
+		{19, "DS01_KEY_ALGO_OK"},
+		{20, "DS01_KEY_ALGO_UNASSIGNED"},
 		{22, "DS01_KEY_ALGO_UNASSIGNED"},
 		{23, "DS01_KEY_ALGO_OK"},
 		{24, "DS01_KEY_ALGO_UNASSIGNED"},
@@ -219,16 +221,12 @@ func TestDNSSEC01TagMirrorsDNSSEC05(t *testing.T) {
 	}
 }
 
-// The registry signing column decides the deprecated and not-recommended classes, SHA-1 signing aside.
+// The registry signing column decides the deprecated and not-recommended classes.
 func TestDNSSEC05TagFollowsSigningPolicy(t *testing.T) {
 	for i := range 256 {
 		algo := uint8(i)
 		got := dnssec05TagForAlgorithm(algo)
 		switch {
-		case algo == 5 || algo == 7:
-			if got != "DS05_ALGO_DEPRECATED" {
-				t.Errorf("algo %d: got %s, want DS05_ALGO_DEPRECATED", algo, got)
-			}
 		case dnssecutil.AlgorithmSigningProhibited(algo):
 			if got != "DS05_ALGO_DEPRECATED" {
 				t.Errorf("algo %d: got %s, want DS05_ALGO_DEPRECATED", algo, got)
@@ -240,6 +238,60 @@ func TestDNSSEC05TagFollowsSigningPolicy(t *testing.T) {
 		default:
 			if got == "DS05_ALGO_DEPRECATED" || got == "DS05_ALGO_NOT_RECOMMENDED" {
 				t.Errorf("algo %d: got %s without a registry recommendation", algo, got)
+			}
+		}
+	}
+}
+
+// Every algorithm number gets the class and mnemonic of its row in the registry snapshot.
+func TestDNSSEC05TagFollowsRegistry(t *testing.T) {
+	for _, row := range ianatest.Algorithms(t) {
+		want, mnemonic := "DS05_ALGO_OK", row.Mnemonic
+		switch {
+		case row.Description == "Unassigned":
+			want, mnemonic = "DS05_ALGO_UNASSIGNED", "UNASSIGNED"
+		case row.Description == "Reserved":
+			want, mnemonic = "DS05_ALGO_RESERVED", "RESERVED"
+		case row.Signing == "MUST NOT":
+			want = "DS05_ALGO_DEPRECATED"
+		case row.Signing == "NOT RECOMMENDED":
+			want = "DS05_ALGO_NOT_RECOMMENDED"
+		case row.ZoneSigning == "N":
+			want = "DS05_ALGO_NOT_ZONE_SIGN"
+		case strings.HasPrefix(row.Description, "private algorithm"):
+			want = "DS05_ALGO_PRIVATE"
+		}
+		for n := int(row.First); n <= int(row.Last); n++ {
+			algo := uint8(n)
+			if got := dnssec05TagForAlgorithm(algo); got != want {
+				t.Errorf("algo %d (%s): got %s, want %s", algo, row.Description, got, want)
+			}
+			if got := algoPropertyFor(algo).mnemonic; got != mnemonic {
+				t.Errorf("algo %d: mnemonic %s, want %s", algo, got, mnemonic)
+			}
+		}
+	}
+}
+
+// Every digest type gets the class of its row in the registry snapshot.
+func TestDNSSEC01TagForDigestFollowsRegistry(t *testing.T) {
+	for _, row := range ianatest.Digests(t) {
+		want := "DS01_DS_ALGO_OK"
+		switch {
+		case row.First == 0:
+			want = "DS01_DS_ALGO_NOT_DS"
+		case row.Description == "Unassigned":
+			want = "DS01_DS_ALGO_UNASSIGNED"
+		case row.Description == "Reserved":
+			want = "DS01_DS_ALGO_RESERVED"
+		case row.Description == "Reserved for Private Use":
+			want = "DS01_DS_ALGO_PRIVATE"
+		case row.Delegation == "MUST NOT":
+			want = "DS01_DS_ALGO_DEPRECATED"
+		}
+		for n := int(row.First); n <= int(row.Last); n++ {
+			if got := dnssec01TagForDigest(uint8(n)); got != want {
+				t.Errorf("digest %d (%s): got %s, want %s", n, row.Description, got, want)
 			}
 		}
 	}
@@ -1494,6 +1546,11 @@ func TestDNSSEC05AlgorithmMatrix(t *testing.T) {
 			"algo_num":   uint8(18),
 			"algo_descr": "ML-DSA-44",
 			"algo_mnemo": "MLDSA44",
+		}},
+		{name: "AlgoMTLMLDSA44", ip: "192.0.2.33", algo: 19, wantArgs: map[string]any{
+			"algo_num":   uint8(19),
+			"algo_descr": "MTL-ML-DSA-44",
+			"algo_mnemo": "MTLMLDSA44",
 		}},
 		// 23 = ECC-GOST12 (RFC 9558)
 		{name: "AlgoECCGOST12", ip: "192.0.2.34", algo: 23},

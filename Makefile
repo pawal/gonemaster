@@ -30,7 +30,7 @@ CMD ?= all
 	spec-generate-tags spec-check-tags spec-export-log-args spec-check-coherency spec-check-log-args spec-check-i18n-placeholders \
 	spec-check-go spec-check-node \
 	spec-check-ui-explanations \
-	architecture-check anchors-check badkeys-update badkeys-update-embed man man-gz clean-man \
+	architecture-check anchors-check registry-check badkeys-update badkeys-update-embed man man-gz clean-man \
 	package-binaries package-deb package-rpm packages clean-packages
 
 help:
@@ -82,6 +82,7 @@ help:
 	@echo "  spec-check         Run spec-check-go + spec-check-node"
 	@echo "  architecture-check Verify docs/architecture.md against cmd/, build tags, drivers, and the Last reviewed date"
 	@echo "  anchors-check      Verify the root trust anchors in engine/dnssecutil against IANA (network, openssl)"
+	@echo "  registry-check     Compare the IANA DNSSEC algorithm and digest registry snapshots with IANA (network)"
 	@echo "  docs             Build the documentation site (writes site/public/)"
 	@echo "  docs-serve       Serve the documentation site locally"
 	@echo "  man              Generate man pages from docs/man/*.md"
@@ -382,6 +383,9 @@ architecture-check:
 
 anchors-check:
 	GOOS= GOARCH= $(GO) run ./tools/anchors-check
+
+registry-check:
+	GOOS= GOARCH= $(GO) run ./tools/registry-check
 
 badkeys-update:
 	GOOS= GOARCH= $(GO) run ./tools/badkeys-update --output share/badkeys

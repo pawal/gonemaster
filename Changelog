@@ -2,6 +2,17 @@
 
 All notable changes to all gonemaster components will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- tools: `make registry-check` compares the IANA DNSSEC algorithm and digest registries with the engine's snapshots
+
+### Changed
+
+- dnssec01, dnssec05: algorithm 19 (MTL-ML-DSA-44) is OK, was UNASSIGNED
+- engine: the dnssecutil policy follows RFC 9905 and RFC 9906 for RSASHA1 signing and GOST validation
+
 ## [v1.7.36] - 2026-12-15
 
 ### Added

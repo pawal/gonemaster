@@ -290,6 +290,7 @@ var dnskeyAlgorithmMnemonics = map[int]string{
 	16: "ED448",
 	17: "SM2SM3",
 	18: "MLDSA44",
+	19: "MTLMLDSA44",
 	23: "ECC-GOST12",
 }
 
@@ -311,6 +312,7 @@ var dnskeyAlgorithmTones = map[int]string{
 	16: "ok",
 	17: "notice",
 	18: "ok",
+	19: "ok",
 	23: "notice",
 }
 

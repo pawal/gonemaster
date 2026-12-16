@@ -581,6 +581,13 @@ against the ICANN certificate in
 [tools/anchors-check/](../tools/anchors-check/). It needs the network
 and openssl, and is part of neither `make test` nor CI.
 
+The algorithm and digest policy in `engine/dnssecutil/policy.go` and the
+algorithm classes of DNSSEC01 and DNSSEC05 follow the IANA DNS Security
+Algorithm Numbers and DS RR Type Digest Algorithms registries. Unit tests
+check both against CSV snapshots in `engine/internal/ianatest/`, and
+`make registry-check` compares the snapshots with IANA. It needs the
+network, and is part of neither `make test` nor CI.
+
 Further reading:
 [docs/server/public-api-and-proxy.md](server/public-api-and-proxy.md).
 
@@ -861,6 +868,7 @@ yet described here; see [Chapter 15](#15-known-limitations).
 |---|---|---|
 | badkeys blocklist | [tools/badkeys-update/](../tools/badkeys-update/) | Explicit operator step. |
 | IANA root trust anchors (`root-anchors.xml`) | Edited in `engine/dnssecutil/anchors.go`, verified by [tools/anchors-check/](../tools/anchors-check/). | At a root KSK roll. |
+| IANA DNSSEC algorithm and DS digest registries | Snapshots in `engine/internal/ianatest/`, compared by [tools/registry-check/](../tools/registry-check/). | When IANA updates either registry. |
 | IANA registries (`named.root` from [IANA Root Files](https://www.iana.org/domains/root/files), special-purpose CSVs) | Manual replacement of files in `share/`. | When IANA publishes updates. |
 
 Further reading:
@@ -971,7 +979,7 @@ Top-level directories tracked in the repository.
 | [internal/](../internal/) | Test fakes and small helpers shared across packages. |
 | [scoring/](../scoring/) | Score and grade computation from run entries. |
 | [share/](../share/) | Embedded assets: default profile, named.root, IANA registries, translations, badkeys data. |
-| [tools/](../tools/) | Code-generation and spec tooling: testcase metadata, log-args inventory, i18n placeholders, badkeys-update, release-prune, anchors-check. |
+| [tools/](../tools/) | Code-generation and spec tooling: testcase metadata, log-args inventory, i18n placeholders, badkeys-update, release-prune, anchors-check, registry-check. |
 | [ui/](../ui/) | Admin UI source (Svelte 5 + Vite). Embedded into `gonemaster-server`. |
 | [ui-public/](../ui-public/) | Public UI source. Embedded. |
 | [analysis-ui/](../analysis-ui/) | Cohort analysis UI source. Embedded. |

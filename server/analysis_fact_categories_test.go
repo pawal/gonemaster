@@ -95,6 +95,23 @@ func TestGradeDistributionUnknownLabelFallsBackToNeutral(t *testing.T) {
 	}
 }
 
+func TestDNSKEYAlgorithmKeyLabelAndToneForRecentAlgorithms(t *testing.T) {
+	cases := []struct{ key, label, tone string }{
+		{"17", "SM2SM3", "notice"},
+		{"18", "MLDSA44", "ok"},
+		{"19", "MTLMLDSA44", "ok"},
+		{"23", "ECC-GOST12", "notice"},
+	}
+	for _, c := range cases {
+		if got := dnskeyAlgorithmKeyLabel(c.key); got != c.label {
+			t.Errorf("label(%s) = %q, want %q", c.key, got, c.label)
+		}
+		if got := dnskeyAlgorithmKeyTone(c.key); got != c.tone {
+			t.Errorf("tone(%s) = %q, want %q", c.key, got, c.tone)
+		}
+	}
+}
+
 func TestDNSKEYAlgorithmKeyLabelFallback(t *testing.T) {
 	if got := dnskeyAlgorithmKeyLabel("999"); got != "ALGO 999" {
 		t.Fatalf("unknown algo number should render as ALGO <n>, got %q", got)

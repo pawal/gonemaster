@@ -3,11 +3,13 @@ package dnssec
 import (
 	"context"
 	"crypto"
+	"encoding/base64"
 	"testing"
 	"time"
 
 	dns "codeberg.org/miekg/dns"
 	"codeberg.org/pawal/gonemaster/engine/dnsname"
+	"codeberg.org/pawal/gonemaster/engine/dnssecutil"
 	"codeberg.org/pawal/gonemaster/engine/nameserver"
 	"codeberg.org/pawal/gonemaster/engine/packet"
 	"codeberg.org/pawal/gonemaster/engine/test/internal/tctest"
@@ -136,5 +138,45 @@ func TestMLDSA44Supported(t *testing.T) {
 	// ECC-GOST has no local verifier, so the widening has to stop short of it.
 	if dnssecAlgorithmSupported(dns.ECCGOST) {
 		t.Error("algorithm 12 (ECC-GOST) is still unsupported")
+	}
+}
+
+// A zone signed with algorithm 19 draws the NOTICE for an algorithm without a local verifier, not an ERROR.
+func TestDNSSEC08MTLMLDSA44NotSupported(t *testing.T) {
+	ctx := tctest.Context(t)
+
+	now := time.Unix(1700000000, 0).UTC()
+	key := tctest.DNSKEYRR("example", dnssecutil.MTLMLDSA44, tctest.SEP(),
+		tctest.PublicKey(base64.StdEncoding.EncodeToString(make([]byte, 1312))))
+	sig := tctest.RRSIGRR("example", dns.TypeDNSKEY, tctest.SigAlgo(dnssecutil.MTLMLDSA44),
+		tctest.KeyTag(dnssecutil.KeyTag(key)), tctest.Inception(now.Add(-time.Hour)),
+		tctest.Expiration(now.Add(time.Hour)))
+
+	ns := tctest.NS(t, ctx, "ns1.example", "192.0.2.99", func(q tctest.Query) packet.Packet {
+		if q.Type != "DNSKEY" {
+			return packet.Packet{}
+		}
+		pkt := answerPacket(q.Name, dns.TypeDNSKEY, key, sig)
+		pkt.Timestamp = now
+		return pkt
+	})
+
+	tctest.Stub(t, &glueNameservers, func(_ context.Context, _ *zone.Zone) ([]nameserver.Nameserver, error) {
+		return []nameserver.Nameserver{ns}, nil
+	})
+	tctest.Stub(t, &apexNameservers, func(_ context.Context, _ *zone.Zone) ([]nameserver.Nameserver, error) {
+		return nil, nil
+	})
+
+	z := zone.Zone{Name: dnsname.New("example")}
+	entries, err := DNSSEC08(ctx, &z)
+	if err != nil {
+		t.Fatalf("dnssec08: %v", err)
+	}
+	tctest.RequireTags(t, entries, "DS08_ALGO_NOT_SUPPORTED_BY_ZM")
+	for _, tag := range []string{"DS08_DNSKEY_RRSIG_VALID", "DS08_RRSIG_NOT_VALID_BY_DNSKEY", "DS08_NO_MATCHING_DNSKEY"} {
+		if tctest.Has(entries, tag) {
+			t.Errorf("did not expect %s for an algorithm 19 signature", tag)
+		}
 	}
 }

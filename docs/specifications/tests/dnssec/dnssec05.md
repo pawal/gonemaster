@@ -25,7 +25,7 @@ Status: Final
    - If no apex DNSKEY records are present, classify nameserver as `Responds Without DNSKEY`.
    - Else classify nameserver as `Responds With DNSKEY`, and for each DNSKEY:
      - Compute keytag.
-     - Classify `Algorithm` value (RFC 4034 section 2.1.3) with `dnssec05TagForAlgorithm`: algorithms 5 and 7, and every algorithm the IANA DNS Security Algorithm Numbers registry marks `MUST NOT` for signing, map to `DS05_ALGO_DEPRECATED`; `NOT RECOMMENDED` maps to `DS05_ALGO_NOT_RECOMMENDED`; every other value follows the registry status (RFC 9904).
+     - Classify `Algorithm` value (RFC 4034 section 2.1.3) with `dnssec05TagForAlgorithm`, against the IANA DNS Security Algorithm Numbers registry as updated on 2026-12-03: every algorithm the registry marks `MUST NOT` for signing maps to `DS05_ALGO_DEPRECATED`; `NOT RECOMMENDED` maps to `DS05_ALGO_NOT_RECOMMENDED`; every other value follows the registry status (RFC 9904).
      - Store `(tag, algo, keytag, ns)` tuple.
 4. Emit all `DS05_ALGO_*` tags grouped by `(algo, keytag)` with merged `servers`, including `algo_descr` and `algo_mnemo`.
 5. If both `Responds Without DNSKEY` and `Responds With DNSKEY` are empty, emit `DS05_NO_RESPONSE` for ignored nameservers.
@@ -167,3 +167,4 @@ emit TEST_CASE_END
 - Algorithms 5 and 7 sign with SHA-1. RFC 9905 section 2 makes both `MUST NOT` for signing, and this testcase maps them to `DS05_ALGO_DEPRECATED` at `ERROR`.
 - Nameservers with non-`NOERROR` or non-`AA` DNSKEY responses are treated as ignored for DS05 classification and can only contribute to `DS05_NO_RESPONSE`.
 - If a DNSKEY algorithm maps outside explicit switch cases, Gonemaster classifies it as `DS05_ALGO_UNASSIGNED`.
+- Algorithm 19 (MTL-ML-DSA-44, draft-kaizer-dnsop-ml-dsa-mtl-dnssec-05) maps to `DS05_ALGO_OK`, and 20 to 22 map to `DS05_ALGO_UNASSIGNED`.

@@ -41,10 +41,14 @@ describe("algoMnemonic", () => {
     expect(tipParams(ds, "pub.dnssec_chain_tip_algorithm").algo).toBe("MLDSA44 (alg 18)");
   });
 
+  it("names MTL-ML-DSA-44, algorithm 19", () => {
+    expect(algoMnemonic(19)).toBe("MTLMLDSA44");
+  });
+
   // Unassigned numbers have no mnemonic, so the raw value is the right
   // fallback, not a missing entry.
   it("falls back to the raw number for an unassigned algorithm", () => {
-    expect(algoMnemonic(19)).toBe("19");
+    expect(algoMnemonic(20)).toBe("20");
   });
 });
 

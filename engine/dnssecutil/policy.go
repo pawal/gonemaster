@@ -6,17 +6,17 @@ import (
 	dns "codeberg.org/miekg/dns"
 )
 
-// IANA DNS Security Algorithm Numbers, the signing and validation columns (RFC 9904).
+// IANA DNS Security Algorithm Numbers, the signing and validation columns (RFC 9904, 9905, 9906).
 var (
-	algorithmSigningProhibited     = []uint8{dns.RSAMD5, dns.DSA, dns.DSANSEC3SHA1, dns.ECCGOST}
-	algorithmValidationProhibited  = []uint8{dns.RSAMD5, dns.DSA, dns.DSANSEC3SHA1}
-	algorithmSigningNotRecommended = []uint8{dns.RSASHA1, dns.RSASHA1NSEC3SHA1, dns.RSASHA512}
+	algorithmSigningProhibited     = []uint8{dns.RSAMD5, dns.DSA, dns.RSASHA1, dns.DSANSEC3SHA1, dns.RSASHA1NSEC3SHA1, dns.ECCGOST}
+	algorithmValidationProhibited  = []uint8{dns.RSAMD5, dns.DSA, dns.DSANSEC3SHA1, dns.ECCGOST}
+	algorithmSigningNotRecommended = []uint8{dns.RSASHA512}
 )
 
-// IANA DS Digest Algorithms, the delegation and validation columns (RFC 9904); 0 is the RFC 8078 delete signal.
+// IANA DS Digest Algorithms, the delegation and validation columns (RFC 9904, 9905, 9906); 0 is the RFC 8078 delete signal.
 var (
 	digestSigningProhibited    = []uint8{0, dns.SHA1, dns.GOST94}
-	digestValidationProhibited = []uint8{0}
+	digestValidationProhibited = []uint8{0, dns.GOST94}
 )
 
 // AlgorithmSigningProhibited reports an algorithm marked MUST NOT for signing.

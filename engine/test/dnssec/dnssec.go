@@ -89,6 +89,7 @@ var algoProperties = map[uint8]algoProperty{
 	16:  {description: "Ed448", mnemonic: "ED448"},
 	17:  {description: "SM2 signing algo w SM3 hash algo", mnemonic: "SM2SM3"},
 	18:  {description: "ML-DSA-44", mnemonic: "MLDSA44"},
+	19:  {description: "MTL-ML-DSA-44", mnemonic: "MTLMLDSA44"},
 	23:  {description: "GOST R 34.10-2012", mnemonic: "ECC-GOST12"},
 	252: {description: "Reserved for Indirect Keys", mnemonic: "INDIRECT"},
 	253: {description: "private algorithm", mnemonic: "PRIVATEDNS"},
@@ -7662,9 +7663,6 @@ func dnssec01TagForKeyAlgorithm(algo uint8) string {
 // dnssec05TagForAlgorithm classifies a DNSKEY algorithm by registry status and signing recommendation.
 func dnssec05TagForAlgorithm(algo uint8) string {
 	switch {
-	// SHA-1 signing is reported deprecated, stricter than the registry's NOT RECOMMENDED.
-	case algo == 5 || algo == 7:
-		return "DS05_ALGO_DEPRECATED"
 	case dnssecutil.AlgorithmSigningProhibited(algo):
 		return "DS05_ALGO_DEPRECATED"
 	case dnssecutil.AlgorithmSigningNotRecommended(algo):
@@ -7693,7 +7691,9 @@ func dnssec05TagForAlgorithm(algo uint8) string {
 		return "DS05_ALGO_OK"
 	case algo == 18:
 		return "DS05_ALGO_OK"
-	case algo >= 19 && algo <= 22:
+	case algo == 19:
+		return "DS05_ALGO_OK"
+	case algo >= 20 && algo <= 22:
 		return "DS05_ALGO_UNASSIGNED"
 	case algo == 23:
 		return "DS05_ALGO_OK"
@@ -11386,7 +11386,7 @@ func algoPropertyFor(algo uint8) algoProperty {
 		return prop
 	}
 	switch {
-	case algo >= 19 && algo <= 22:
+	case algo >= 20 && algo <= 22:
 		return algoProperty{description: "Unassigned", mnemonic: "UNASSIGNED"}
 	case algo >= 24 && algo <= 122:
 		return algoProperty{description: "Unassigned", mnemonic: "UNASSIGNED"}

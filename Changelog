@@ -13,6 +13,10 @@ All notable changes to all gonemaster components will be documented in this file
 - dnssec01, dnssec05: algorithm 19 (MTL-ML-DSA-44) is OK, was UNASSIGNED
 - engine: the dnssecutil policy follows RFC 9905 and RFC 9906 for RSASHA1 signing and GOST validation
 
+### Fixed
+
+- dnssec01: the DS owner name is compared case-insensitively
+
 ## [v1.7.36] - 2026-12-15
 
 ### Added

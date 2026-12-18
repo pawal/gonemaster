@@ -879,7 +879,7 @@ func DNSSEC01(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 						continue
 					}
 					owner := dnsname.New(ds.Hdr.Name)
-					if owner.String() == z.Name.String() {
+					if strings.EqualFold(owner.String(), z.Name.String()) {
 						validDS = true
 						break
 					}

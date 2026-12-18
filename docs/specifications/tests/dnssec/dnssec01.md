@@ -32,7 +32,7 @@ Status: Final
    - If transport is disabled, emit `IPV4_DISABLED` or `IPV6_DISABLED` for query type `DS` and skip.
    - Send DS query with DNSSEC enabled.
    - If response is absent or fails required shape checks (`NOERROR`, `OPT`, `DO`, `AA`), mark nameserver as ignored.
-   - If response has no DS record with owner matching child zone name, mark nameserver in `Responds Without Valid DS`.
+   - If the answer section has no DS RR whose owner name equals the child zone name, mark nameserver in `Responds Without Valid DS`. The comparison is case-insensitive (RFC 4343 section 3).
    - Else mark nameserver in `Responds With DS` and classify each DS digest algorithm and each DS algorithm field value (RFC 4034 sections 5.1.2 and 5.1.3) into the corresponding DS01 tag sets. A digest type the IANA DS Digest Algorithms registry marks `MUST NOT` for delegation maps to `DS01_DS_ALGO_DEPRECATED`, digest 0 maps to `DS01_DS_ALGO_NOT_DS`, and every other value follows the registry status (RFC 9904), as the digest registry was updated on 2026-01-13 and the algorithm registry on 2026-12-03.
 6. Emit DS classification tags (`DS01_DS_ALGO_*`) grouped by `(digest, keytag)` with merged `servers`, and DS algorithm field classification tags (`DS01_KEY_ALGO_*`) grouped by `(algorithm, keytag)` with merged `servers`. The algorithm-to-class mapping mirrors the DNSKEY algorithm classification of DNSSEC05 (`dnssec01TagForKeyAlgorithm` reuses the ranges of `dnssec05TagForAlgorithm`; 253 and 254 map to `_PRIVATE`).
 7. Emit `DS01_DS_ALGO_2_MISSING` for keytags that have non-2 DS but no digest-2 DS on the same source nameservers.
@@ -66,7 +66,8 @@ Otherwise, per unique parent NS IP (parallel; fan-out = resolver.defaults.parall
    query DS at z.Name, DNSSEC=on
     +- resp.Msg == nil / RCODE != NOERROR / no EDNS / !DO / !AA
                                          -> ignoredParentNS += matching ns/ip
-    +- no DS with owner == z.Name        -> respondsWithoutValidDS += matching ns/ip
+    +- no DS with owner == z.Name (case-insensitive)
+                                         -> respondsWithoutValidDS += matching ns/ip
     +- DS present
                                          -> respondsWithDS += matching ns/ip
         for each DS:
@@ -249,6 +250,7 @@ emit TEST_CASE_END
 - Differences (Upstream vs Gonemaster):
   - Upstream: does not explicitly specify testcase boundary and per-query transport debug emissions in this testcase summary. Gonemaster: emits `TEST_CASE_START`, `TEST_CASE_END`, `IPV4_DISABLED`, and `IPV6_DISABLED`.
   - Upstream: Summary argument list omits `ds_algo_descr` for some DS01 tags. Gonemaster: includes `ds_algo_descr` for all emitted `DS01_DS_ALGO_*` classification tags.
+  - Upstream: compares the DS owner name with the child zone name case-sensitively. Gonemaster: compares them case-insensitively (RFC 4343 section 3).
   - Upstream: does not classify the DS algorithm field. Gonemaster: emits `DS01_KEY_ALGO_*` classification tags for every observed DS algorithm field value.
 - Potential upstream report:
   - `no`

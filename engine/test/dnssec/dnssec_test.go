@@ -406,6 +406,40 @@ func TestDNSSEC01KeyAlgoOK(t *testing.T) {
 	tctest.RequireTags(t, entries, "DS01_DS_ALGO_OK")
 }
 
+func TestDNSSEC01DSOwnerCase(t *testing.T) {
+	for _, owner := range []string{"example", "EXAMPLE", "ExAmPlE"} {
+		t.Run(owner, func(t *testing.T) {
+			ctx := tctest.Context(t)
+
+			tctest.Stub(t, &zoneParent, func(_ context.Context, _ *zone.Zone) (*zone.Zone, error) {
+				return nil, nil
+			})
+			tctest.Stub(t, &hasFakeAddresses, func(_ *zone.Zone) bool {
+				return false
+			})
+
+			ns := tctest.NS(t, ctx, "ns1.example", "192.0.2.35", func(q tctest.Query) packet.Packet {
+				if q.Type != "DS" {
+					return packet.Packet{}
+				}
+				return dsPacketFromDS(q.Name, tctest.DSRR(owner, 12345, 13, 2, "DEADBEEF"))
+			})
+
+			tctest.Stub(t, &parentNameservers, func(_ context.Context, _ *zone.Zone) ([]nameserver.Nameserver, error) {
+				return []nameserver.Nameserver{ns}, nil
+			})
+
+			z := zone.Zone{Name: dnsname.New("example")}
+			entries, err := DNSSEC01(ctx, &z)
+			if err != nil {
+				t.Fatalf("dnssec01: %v", err)
+			}
+			tctest.RequireTags(t, entries, "DS01_DS_ALGO_OK", "DS01_KEY_ALGO_OK")
+			tctest.RequireNoTag(t, entries, "DS01_PARENT_ZONE_NO_DS", "DS01_PARENT_SERVER_NO_DS")
+		})
+	}
+}
+
 func TestDNSSEC01KeyAlgoUndelegated(t *testing.T) {
 	ctx := tctest.Context(t)
 

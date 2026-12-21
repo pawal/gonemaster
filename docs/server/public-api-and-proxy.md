@@ -61,6 +61,14 @@ of each NS name as an absolute name. It does not consult `/etc/hosts` or search
 domains. An address the [query-time guard](#query-time-guard-for-non-global-targets)
 refuses is omitted unless `allow_non_global_targets` is on.
 
+## Vantage Node Surface
+
+Vantage nodes poll and report on `/vantage/v1/`. The routes are not
+implemented yet. A deployment with nodes on other hosts MUST make this prefix
+reachable for them, and MAY do so without exposing `/api/v1/`. Every request
+on it requires a node token. See
+[../vantage/protocol.md](../vantage/protocol.md#transport).
+
 ## Rate Limiting
 
 > **Required for internet-facing deployments.** Rate limiting is **off by

@@ -211,6 +211,14 @@ as `Authorization: Bearer` only; the admin UI cookie is rejected there. The
 stdio bridge `gonemaster-mcp` reads the token from `GONEMASTER_TOKEN`. See
 [../mcp/README.md](../mcp/README.md).
 
+## Vantage node tokens
+
+Multi-vantage testing has a credential of its own, the node token (`gmv_...`),
+for the routes under `/vantage/v1/`. These routes are not implemented yet. The
+server accepts a node token on node routes only and refuses an admin token
+there. Node routes require a node token in open mode as well. See
+[../vantage/protocol.md](../vantage/protocol.md#authentication).
+
 ## Turn auth off
 
 Empty `auth.admin_tokens` (or unset the environment variable) and turn

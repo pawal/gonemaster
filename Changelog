@@ -6,6 +6,7 @@ All notable changes to all gonemaster components will be documented in this file
 
 ### Added
 
+- docs: the vantage node protocol for multi-vantage testing
 - tools: `make registry-check` compares the IANA DNSSEC algorithm and digest registries with the engine's snapshots
 
 ### Changed

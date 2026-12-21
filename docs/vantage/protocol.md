@@ -156,8 +156,9 @@ A poll is the heartbeat of a node. The server records the time of each poll
 and has no other liveness check.
 
 A node whose latest poll is older than a threshold set by the server operator
-is stale. A stale node is online again with its next poll. Neither operator has
-to act.
+is stale. A stale node gets no assignment for a test that is
+submitted while it is stale. It is online again with its next poll. Neither
+operator has to act.
 
 ### Disabled
 
@@ -177,3 +178,421 @@ node program reads its token file again on `SIGHUP`.
 
 Removing a node makes its token unknown. Its requests get `unauthorized`, the
 same answer as after a token replacement.
+
+## Poll
+
+A node polls with `POST /vantage/v1/poll`. The request states the versions,
+the features and the free capacity of the node. The response contains the
+payloads the server assigns to it and the ids of its assignments that are
+cancelled. A node learns of a cancellation from a poll response only.
+
+### Poll request
+
+| Field | Type | Meaning |
+|---|---|---|
+| `protocol` | integer | The protocol version of the node, 1. |
+| `engine_version` | string | The engine release of the node. |
+| `output_revision` | integer | The output revision of the node's engine. The server assigns work only to nodes whose revision it accepts. |
+| `dns_library_version` | string | The version of the DNS library in the node program. |
+| `badkeys_dataset` | string | The SHA-256 of the node's badkeys blocklist in hexadecimal, or an empty string when the node has none. |
+| `features` | array of strings | The address families the node can use: `ipv4`, `ipv6`. |
+| `max_concurrent` | integer | The highest number of runs the node executes at the same time. |
+| `slots` | integer | The number of assignments the node accepts in this response. 0 is valid. |
+| `running` | array of strings | The ids of the assignments the node has. |
+| `hold_seconds` | integer | The longest time the node accepts the server to hold this request. |
+
+A node MUST list an assignment in `running` from the moment it receives the
+payload until the server has answered its report or the node has dropped the
+result. The server reads an id that is missing from `running` as a run the
+node lost.
+
+A node MUST NOT have more than one poll in flight.
+
+`slots` MUST NOT exceed `max_concurrent` minus the number of runs in progress.
+
+```json
+{
+  "protocol": 1,
+  "engine_version": "1.7.36",
+  "output_revision": 1,
+  "dns_library_version": "v0.6.157",
+  "badkeys_dataset": "5d0c1b0e8f5a4c3d2b1a09f8e7d6c5b4a3928170f6e5d4c3b2a1908f7e6d5c4b",
+  "features": ["ipv4", "ipv6"],
+  "max_concurrent": 2,
+  "slots": 1,
+  "running": ["a7Qm2xV9KpL4"],
+  "hold_seconds": 30
+}
+```
+
+### Poll response
+
+The server answers a valid poll with HTTP 200 and the same fields every time.
+A response with no assignments is the idle answer.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `node` | string | The name the server has for the token. |
+| `assignments` | array of payloads | The new assignments of the node, at most `slots`. |
+| `cancelled` | array of strings | Ids from `running` whose test is cancelled. |
+| `retry_after_seconds` | integer | The time the node waits before its next poll. |
+| `server_time` | string | The time of the server, RFC 3339 in UTC. |
+| `engine_version` | string | The engine release of the server. |
+| `output_revision` | integer | The output revision of the server's engine. |
+
+The server answers at once when it can give the node an assignment within
+`slots`, or has an id for `cancelled`. Otherwise it holds the request and
+answers when one of the two arrives, or when the hold time ends. The hold time is the lower of the server's own
+maximum and `hold_seconds`.
+
+A node MUST wait `retry_after_seconds` before its next poll. A node with runs
+in progress keeps polling, with `slots` 0 when it has no free capacity.
+
+`server_time` is information for the node's log. A node MUST NOT set its
+clock from it.
+
+```json
+{
+  "node": "se-1",
+  "assignments": [
+    {
+      "protocol": 1,
+      "assignment": "c3Xw8RtB1nZe",
+      "domain": "example.com",
+      "tests": [],
+      "profile": {
+        "net": {"ipv4": true, "ipv6": true, "allow_non_global_targets": false},
+        "resolver": {"defaults": {"timeout": 5, "retry": 2}},
+        "test_cases": ["basic01", "nameserver16"]
+      },
+      "nameservers": [],
+      "ds_info": [],
+      "stored_level": "INFO",
+      "timeout_seconds": 280,
+      "want": []
+    }
+  ],
+  "cancelled": [],
+  "retry_after_seconds": 0,
+  "server_time": "2026-12-21T10:15:02Z",
+  "engine_version": "1.7.36",
+  "output_revision": 1
+}
+```
+
+The `profile` object in the example is shortened. A payload contains the
+complete profile.
+
+## Payload
+
+A payload describes one assignment. The server builds the payload of a test
+once, when the test is submitted, so every node receives the same `domain`,
+`tests`, `profile`, `nameservers`, `ds_info`, `stored_level` and `want`. A
+change of a server setting applies to tests submitted after the change.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `protocol` | integer | The protocol version of the payload, 1. |
+| `assignment` | string | The opaque id of the assignment. |
+| `domain` | string | The domain to test. |
+| `tests` | array of strings | Testcase ids to run. An empty array means every testcase in `profile.test_cases`. |
+| `profile` | object | The complete profile the node runs with, in the format of a profile file. |
+| `nameservers` | array of objects | Undelegated nameservers, each `{"ns": name, "ip": address}` with `ip` optional. Empty for a delegated test. |
+| `ds_info` | array of objects | Undelegated DS data, each `{"keytag", "algorithm", "digtype", "digest"}`. |
+| `stored_level` | string | The lowest level of the entries the node reports. |
+| `timeout_seconds` | integer | The time the node has for the run, counted from the receipt of the payload. |
+| `want` | array of strings | Optional parts of the report the server asks for. This version defines `dnssec_chain`. |
+
+The server resolves the profile before it builds the payload: a stored
+profile, profile overrides, excluded testcases and the resolver settings of
+the server are all in `profile`. A payload has no profile id and no separate
+list of excluded testcases.
+
+The server sets `timeout_seconds` to the time that remains of the timeout of
+the test when it answers the poll.
+
+A node MUST ignore a value in `want` that it does not know.
+
+## Run rules on the node
+
+A node runs a payload with the engine under these rules:
+
+1. With more than one id in `tests`, the node runs one engine run per id, in
+   the order given, on one query cache, and appends the entries of each run
+   to the report.
+2. Every assignment starts with an empty query cache. A node MUST NOT share a
+   query cache between assignments.
+3. The node counts `timeout_seconds` from the receipt of the payload on a
+   monotonic clock. When the time has passed, the node stops the run and
+   drops the result without a report.
+4. The node sets `resolver.source4`, `resolver.source6` and `badkeys.path` in
+   the profile from its own options, whatever the payload contains.
+5. The node uses IPv4 only when `net.ipv4` in the payload is true and `ipv4`
+   is one of its features. The same applies to IPv6 with `net.ipv6` and
+   `ipv6`.
+6. The node keeps `net.allow_non_global_targets` false unless the payload has
+   it true and the node's own option allows it.
+7. The node reports the entries at `stored_level` and above, and no entry
+   below it.
+8. The node MUST NOT execute more runs at the same time than its
+   `max_concurrent`.
+9. When a poll response lists an assignment in `cancelled`, the node stops
+   the run and drops the result without a report.
+
+## Report
+
+A node returns the result of one assignment with `POST /vantage/v1/report`.
+One request has one report.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `protocol` | integer | The protocol version of the node, 1. |
+| `assignment` | string | The id from the payload. |
+| `status` | string | `done` or `failed`. |
+| `error` | object | Only with `failed`: `code` and `message`. |
+| `engine_version` | string | The engine release the run used. |
+| `output_revision` | integer | The output revision of that engine. |
+| `started_at` | string | The start of the run on the node's clock, RFC 3339 in UTC. |
+| `duration_ms` | integer | The duration of the run. |
+| `entries` | array of objects | The log entries of the run at `stored_level` and above. |
+| `query_stats` | object | `queries_ipv4`, `queries_ipv6`, `cache_hits`, `cache_misses`: counters of the run. |
+| `nameserver_timings` | array of objects | One object per queried address, see below. |
+| `sources` | object | The source address the node sent queries from, per family: `ipv4`, `ipv6`. A family the node did not use is absent. |
+| `badkeys_dataset` | string | As in the poll request, for the dataset the run used. |
+| `dnssec_chain` | object | Only when `want` has `dnssec_chain`: the DNSSEC chain summary of the run. |
+
+An entry has the fields of a stored log entry: `timestamp` (seconds since the
+start of the run), `module`, `testcase`, `tag`, `level` and `args`. A report
+has no rendered messages and no locale. The server renders messages when a
+result is read.
+
+An object in `nameserver_timings` has `address`, `count`, `min_ms`, `max_ms`,
+`median_ms`, `avg_ms`, `stddev_ms`, `timeout_count` and `refused_count`. A
+node reports timings per address only. The server joins them to nameserver
+names from the entries of the run.
+
+`started_at` and `duration_ms` are information. The server records its own
+time for the assignment and for the report, and uses those when it compares
+the time of two node runs.
+
+`error.code` of a failed report is one of:
+
+| Code | Meaning |
+|---|---|
+| `engine_panic` | The engine panicked. `message` has the panic value and MUST NOT contain a stack trace. |
+| `engine_error` | The engine returned an error. `message` has its text. |
+
+A failed report MAY contain the entries the run produced before it failed.
+
+```json
+{
+  "protocol": 1,
+  "assignment": "c3Xw8RtB1nZe",
+  "status": "done",
+  "engine_version": "1.7.36",
+  "output_revision": 1,
+  "started_at": "2026-12-21T10:15:02Z",
+  "duration_ms": 8412,
+  "entries": [
+    {
+      "timestamp": 3.52,
+      "module": "Nameserver",
+      "testcase": "Nameserver16",
+      "tag": "N16_HAS_NSID",
+      "level": "INFO",
+      "args": {
+        "nsid": "ams-1",
+        "servers": [{"ns": "ns1.example.net", "address": "192.0.2.53"}]
+      }
+    }
+  ],
+  "query_stats": {
+    "queries_ipv4": 61,
+    "queries_ipv6": 58,
+    "cache_hits": 240,
+    "cache_misses": 119
+  },
+  "nameserver_timings": [
+    {
+      "address": "192.0.2.53",
+      "count": 14,
+      "min_ms": 9.1,
+      "max_ms": 31.7,
+      "median_ms": 11.4,
+      "avg_ms": 13.2,
+      "stddev_ms": 5.6,
+      "timeout_count": 0,
+      "refused_count": 0
+    }
+  ],
+  "sources": {"ipv4": "198.51.100.7", "ipv6": "2001:db8:7::7"},
+  "badkeys_dataset": "5d0c1b0e8f5a4c3d2b1a09f8e7d6c5b4a3928170f6e5d4c3b2a1908f7e6d5c4b"
+}
+```
+
+### Size and encoding
+
+A node MAY send a report with `Content-Encoding: gzip`. The server limits the
+size of a report after decompression. The limit is a server setting, 16 MiB
+by default, and is separate from the body limit of the other routes. The
+server answers a larger report with the error code `report_too_large`.
+
+### What the server checks
+
+The server stores a report only when all of these are true:
+
+- The assignment exists, belongs to the node that sends the report and is
+  running.
+- The report is within the size limit and is valid JSON with the fields
+  above.
+- Every entry has the fields of an entry and a level the server knows.
+
+The server stores an entry whose tag or testcase it does not know. A node one
+output revision behind the server can emit such an entry.
+
+### Report response
+
+The server answers a stored report with HTTP 200 and `{"assignment": id}`.
+It gives the same answer to a repeat of a report it has stored. The server
+recognises a repeat by the assignment id and does not compare the bodies.
+
+A node that gets no answer to a report MUST send it again, with a growing
+delay between attempts, until `timeout_seconds` has passed.
+
+## Assignment states
+
+The server keeps one state per assignment.
+
+| From | To | Cause |
+|---|---|---|
+| none | `pending` | Server: a test is submitted, and the node is enabled, online and inside the revision window. |
+| none | `skipped` | Server: a test is submitted, and the node is enabled and outside the revision window. |
+| none | `skipped` | Server: a test is submitted, and the node is enabled and is stale or has never polled. |
+| `pending` | `running` | Server: a poll response gives the payload to the node. |
+| `pending` | `vp_timeout` | Server: the timeout of the test passes before the node polls. |
+| `running` | `reported` | Node: the server stores a report with `status` `done`. |
+| `running` | `failed` | Node: the server stores a report with `status` `failed`. |
+| `running` | `failed` | Server: a poll of the node does not list the assignment in `running`. |
+| `pending`, `running` | `failed` | Server: the node is disabled or removed. |
+| `running` | `vp_timeout` | Server: the timeout of the test passes without a report. |
+| `pending`, `running` | `cancelled` | Server: the test is cancelled. |
+
+`skipped`, `reported`, `failed`, `vp_timeout` and `cancelled` are final. A
+test is complete when every assignment of it is in a final state.
+
+The revision window is the set of output revisions the server assigns work
+to: its own revision and the one before it.
+
+## Failure cases
+
+Tests of the node program and of the server refer to these cases by number.
+
+### F1: The node restarts
+
+The node has lost its runs. Its first poll after the restart has an empty
+`running`. The server moves every assignment it has as `running` for the node
+to `failed`.
+
+### F2: The poll response is lost
+
+The server has moved an assignment to `running`, and the node never received
+the payload. The next poll of the node does not list the assignment, and the
+server moves it to `failed`. The server does not assign it again.
+
+### F3: The report response is lost
+
+The node sends the report again. The server has stored the first one and
+answers the repeat with HTTP 200.
+
+### F4: The central server is unreachable or restarts
+
+A reverse proxy that answers for the server with a 5xx status is the same
+case. The server stores assignments in its database, and they survive a
+restart. The node repeats its poll with a growing delay up to a ceiling, and
+repeats a report until `timeout_seconds` has passed. When the server starts,
+it completes the tests whose timeout passed while it was down.
+
+### F5: The run exceeds the timeout on the node
+
+The node stops the run and drops the result. It sends no report: the timeout
+of the test passes on the server at the same time, and F6 applies.
+
+### F6: The timeout of the test passes on the server
+
+The server moves the assignments that are `pending` or `running` to
+`vp_timeout` and completes the test. A report that arrives later gets
+`assignment_closed`, and the node drops the result.
+
+### F7: The test is cancelled
+
+The server moves the assignments of the test to `cancelled`. The next poll
+response of each node lists the id in `cancelled`, and the node stops the run.
+A report for the assignment gets `assignment_cancelled`.
+
+### F8: The node is outside the revision window
+
+The node gets no assignments, and its assignment for each new test is
+`skipped`. Its polls still get HTTP 200, and the node logs that its
+`output_revision` is outside the window of the `output_revision` in the poll
+response. The node returns to work when it or the server is upgraded into the
+same window.
+
+### F9: The node has a protocol version the server does not accept
+
+Every request gets `protocol_unsupported` with the accepted versions in
+`error.details`. The node logs them and polls at the ceiling of its delay.
+
+### F10: The node is disabled or removed during a run
+
+The server moves the assignments of the node to `failed`. The report of the
+node gets `node_disabled` or `unauthorized`, and the node drops the result.
+
+### F11: The token is replaced during a run
+
+The report gets `unauthorized`. The node repeats it until `timeout_seconds`
+has passed, so the report is stored when the new token is installed in time.
+
+### F12: A server setting changes while a test is open
+
+The payload of the test does not change. The change applies to the next test.
+
+### F13: The server and a node run different engine releases
+
+The output revision decides: inside the revision window the node gets
+assignments, and the result of the test states the release and the revision of
+every node. Outside it, F8 applies.
+
+### F14: The node is stale when a test is submitted
+
+The node gets no assignment for the test, and the result of the test lists it
+as `skipped`. The test does not wait for the node.
+
+## Error codes
+
+In this table, a node that drops a result stops the run if it is still in
+progress, discards the result and no longer lists the assignment in
+`running`.
+
+| Code | HTTP | Route | Meaning | The node |
+|---|---|---|---|---|
+| `unauthorized` | 401 | both | No token, or a token the server does not know. | Exits with status 2 at start. Later: keeps polling at the ceiling of its delay and repeats a report until its timeout. |
+| `node_disabled` | 403 | both | The node is disabled. | Exits with status 2 at start. Later: drops its results and keeps polling at the ceiling. |
+| `protocol_unsupported` | 400 | both | The server does not accept the `protocol` of the request. | Drops its results and keeps polling at the ceiling. |
+| `multi_vantage_disabled` | 503 | both | Multi-vantage testing is off on the server. | Drops its results and keeps polling at the ceiling. |
+| `rate_limited` | 429 | both | The token is above its request limit. | Repeats the request after the time in the `Retry-After` header. |
+| `assignment_unknown` | 404 | report | The server has no assignment with this id. | Drops the result. |
+| `assignment_not_yours` | 403 | report | The assignment belongs to another node. | Drops the result. |
+| `assignment_closed` | 409 | report | The assignment is in a final state other than `cancelled`. | Drops the result. |
+| `assignment_cancelled` | 409 | report | The test is cancelled. | Drops the result. |
+| `report_too_large` | 413 | report | The report exceeds the size limit. | Drops the result. |
+| `report_invalid` | 400 | report | The report fails a structure check. | Drops the result. |
+
+A node MUST NOT repeat a request that got one of the six report codes. A
+dropped result needs no further request: the next poll does not list the
+assignment, and the server moves it to `failed` if it is still `running`.
+
+A response can have no `error.code`, for example an error page of a reverse
+proxy, or a code the node does not know. The node then decides from the HTTP
+status. After 429 and after a 5xx status it repeats the request, as in F4.
+After another 4xx status it drops the result of a report, and keeps polling
+at the ceiling of its delay after a poll.

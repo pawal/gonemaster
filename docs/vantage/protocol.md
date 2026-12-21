@@ -575,8 +575,8 @@ progress, discards the result and no longer lists the assignment in
 
 | Code | HTTP | Route | Meaning | The node |
 |---|---|---|---|---|
-| `unauthorized` | 401 | both | No token, or a token the server does not know. | Exits with status 2 at start. Later: keeps polling at the ceiling of its delay and repeats a report until its timeout. |
-| `node_disabled` | 403 | both | The node is disabled. | Exits with status 2 at start. Later: drops its results and keeps polling at the ceiling. |
+| `unauthorized` | 401 | both | No token, or a token the server does not know. | Keeps polling at the ceiling of its delay and repeats a report until its timeout. |
+| `node_disabled` | 403 | both | The node is disabled. | Drops its results and keeps polling at the ceiling. |
 | `protocol_unsupported` | 400 | both | The server does not accept the `protocol` of the request. | Drops its results and keeps polling at the ceiling. |
 | `multi_vantage_disabled` | 503 | both | Multi-vantage testing is off on the server. | Drops its results and keeps polling at the ceiling. |
 | `rate_limited` | 429 | both | The token is above its request limit. | Repeats the request after the time in the `Retry-After` header. |
@@ -596,3 +596,157 @@ proxy, or a code the node does not know. The node then decides from the HTTP
 status. After 429 and after a 5xx status it repeats the request, as in F4.
 After another 4xx status it drops the result of a report, and keeps polling
 at the ceiling of its delay after a poll.
+
+## Versioning and compatibility
+
+A node and the central server exchange three versions.
+
+| Version | Type | Decides |
+|---|---|---|
+| `protocol` | integer | Whether the two can talk. This page specifies 1. |
+| `engine_version` | string | Nothing in the protocol. It names the release in logs and in the result of a test. |
+| `output_revision` | integer | Whether the results of two engines can be compared. |
+
+### Protocol version
+
+Within one `protocol` version these rules apply to every body:
+
+- A receiver MUST ignore a field it does not know.
+- A sender MUST NOT change the meaning of a field.
+- A change that breaks one of these two rules raises `protocol`.
+
+The server answers a request with a `protocol` it does not accept with
+`protocol_unsupported`. `error.details.protocols` lists the versions it
+accepts.
+
+### Output revision
+
+The output revision is an integer of the engine. A release raises it when a
+change can alter the entries a run produces for some zone: the conditions,
+tags or arguments of a testcase, the query options, the transport, or the
+version of the DNS library. A release that changes only the server, a user
+interface or the documentation leaves it unchanged. Default levels are not
+part of it, because the profile in the payload sets the levels.
+
+A node MAY be one output revision behind the central server and MUST NOT be
+ahead of it. A server at revision R assigns work to nodes at R and at R-1. An
+operator therefore upgrades the central server first and then every node. A
+node that is still at R-1 when the server moves to R+1 gets no assignments
+until it is upgraded.
+
+The result of a test states `engine_version` and `output_revision` of every
+node run. How a difference between two revisions counts in the comparison is
+part of the comparison method.
+
+### Badkeys dataset
+
+Every node SHOULD run with the same badkeys blocklist. The poll and the report
+state which one a node has, so that the server can tell when two nodes differ.
+
+## Security considerations
+
+[Roles and trust](#roles-and-trust) states what each side checks about the
+other. The protocol has no check against the following.
+
+- The operator of a node sees every domain that is tested while the node is
+  enabled, whether the test comes from the admin API or the public API.
+- A node can report false observations for its own assignments. The
+  comparison of the node runs shows such a node as an outlier.
+- Someone who has the token of a node receives its payloads and can send
+  reports in its name. The token gives no access to results. Disabling the
+  node or replacing its token ends this at once.
+- The payload of an undelegated test contains nameserver addresses that the
+  submitter chose. The node's guard against non-global targets is the control,
+  as it is on the central server.
+- A test from the public API reaches every node. The rate limits of the public
+  API on the central server bound the number of tests a node runs per hour,
+  and `--max-concurrent` bounds the number it runs at once.
+
+## Not covered
+
+This version does not specify:
+
+- Tests of more than one domain in one submission.
+- Groups of nodes, and a test that is complete before every node has reported.
+- A report that is stored after its test is complete.
+- Progress of a run per testcase.
+- Two valid tokens for one node during a replacement.
+- The comparison of node runs.
+
+## The node program
+
+`gonemaster-vantage` is one binary with no state directory and no listening
+port. Every option has a flag and an environment variable, except the token
+itself, which has no flag.
+
+| Flag | Environment | Default | Meaning |
+|---|---|---|---|
+| `--central URL` | `GONEMASTER_VANTAGE_CENTRAL` | none, required except for `run` | Base URL of the central server. `https` is required unless the host is a loopback address. |
+| `--token-file PATH` | `GONEMASTER_VANTAGE_TOKEN_FILE` | none | File that contains the node token. |
+| none | `GONEMASTER_VANTAGE_TOKEN` | none | The node token itself, for a container. |
+| `--max-concurrent N` | `GONEMASTER_VANTAGE_MAX_CONCURRENT` | number of CPU cores | Highest number of runs at the same time. |
+| `--sourceaddr4 ADDR` | `GONEMASTER_VANTAGE_SOURCEADDR4` | chosen by the host | IPv4 source address of the queries. |
+| `--sourceaddr6 ADDR` | `GONEMASTER_VANTAGE_SOURCEADDR6` | chosen by the host | IPv6 source address of the queries. |
+| `--no-ipv4` | `GONEMASTER_VANTAGE_NO_IPV4` | detected | Removes `ipv4` from the features. |
+| `--no-ipv6` | `GONEMASTER_VANTAGE_NO_IPV6` | detected | Removes `ipv6` from the features. |
+| `--allow-non-global-targets` | `GONEMASTER_VANTAGE_ALLOW_NON_GLOBAL_TARGETS` | off | Lets a payload turn off the guard against non-global targets. |
+| `--badkeys-path PATH` | `GONEMASTER_VANTAGE_BADKEYS_PATH` | `/usr/share/gonemaster/badkeys` | Directory of the badkeys blocklist. |
+| `--ca-file PATH` | `GONEMASTER_VANTAGE_CA_FILE` | system roots | CA certificates for the central server. |
+| `--log-format FORMAT` | `GONEMASTER_LOG_FORMAT` | `text` | `text` or `json`, as for `gonemaster-server`. |
+| `--log-level LEVEL` | `GONEMASTER_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
+
+### Token
+
+The node reads the token at start. With `--token-file` it reads the file
+again on `SIGHUP`, so a replaced token is installed without a restart. Setting
+both the file and `GONEMASTER_VANTAGE_TOKEN` is a configuration error.
+
+### Running one payload from a file
+
+`gonemaster-vantage run --payload FILE` reads one payload from `FILE`, or from
+standard input when `FILE` is `-`, runs it and writes one report to standard
+output. It makes no connection to a central server and needs no token. The
+payload and the report are the same JSON objects as in the poll response and
+the report request.
+
+### Shutdown and exit status
+
+On `SIGTERM` the node stops accepting assignments and polls with `slots` 0. It
+exits when every run in progress is reported or dropped.
+
+| Status | Meaning |
+|---|---|
+| 0 | Shutdown after `SIGTERM`, or `run` wrote a report. |
+| 1 | Configuration error. |
+
+A node does not exit on an error answer of the central server, `unauthorized`
+and `node_disabled` at the first request included. It logs the error code and
+keeps polling, so it returns to work when the token is installed or the node
+is enabled.
+
+## Related server routes
+
+A multi-vantage test also needs routes for the operator of the central server
+and for the user who submits a test. This page names them and does not specify their request and response fields.
+
+- Node registry, on the admin API: `GET` and `POST /api/v1/vantage-points`,
+  `GET`, `PATCH` and `DELETE /api/v1/vantage-points/{name}`, and
+  `POST /api/v1/vantage-points/{name}/token` to replace a token. The registry
+  shows for every node its status, the versions and features of its latest
+  poll, and the number of its runs in progress.
+- Submission: a `vantage` object in the request that creates a job, on the
+  admin API and on the public API. `{"nodes": "all"}` asks for a test on every
+  enabled node. A request without the object is a test from the central
+  server alone.
+- Results: the status of a job lists the state of each node. The result of the
+  test has the nodes, the comparison and the anycast instances. The entries of
+  one node run are read from
+  `GET /api/v1/runs/{id}/vantage/{node}/result` and
+  `GET /pub/api/v1/jobs/{public_id}/vantage/{node}/result`.
+- Public node list: `GET /pub/api/v1/vantage-points` lists the enabled nodes
+  with name, display name, features and status. It shows no address, no token
+  state and no engine version.
+- Settings of the central server: whether multi-vantage tests are enabled, and
+  enabled for the public API, the public rate limits for them, the timeout of
+  a test, the stale threshold, the time window of the comparison, and the size
+  limit of a report.

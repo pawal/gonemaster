@@ -281,7 +281,8 @@ clock from it.
 ```
 
 The `profile` object in the example is shortened. A payload contains the
-complete profile.
+complete profile: [example-payload.json](example-payload.json) is a complete
+payload with the default profile of release 1.7.36.
 
 ## Payload
 
@@ -310,6 +311,8 @@ list of excluded testcases.
 
 The server sets `timeout_seconds` to the time that remains of the timeout of
 the test when it answers the poll.
+
+The server MUST NOT set `stored_level` above `INFO`.
 
 A node MUST ignore a value in `want` that it does not know.
 

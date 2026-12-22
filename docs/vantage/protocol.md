@@ -282,7 +282,8 @@ clock from it.
 
 The `profile` object in the example is shortened. A payload contains the
 complete profile: [example-payload.json](example-payload.json) is a complete
-payload with the default profile of release 1.7.36.
+payload. Its profile is the default profile of release 1.7.36 with every
+property set.
 
 ## Payload
 
@@ -308,6 +309,11 @@ The server resolves the profile before it builds the payload: a stored
 profile, profile overrides, excluded testcases and the resolver settings of
 the server are all in `profile`. A payload has no profile id and no separate
 list of excluded testcases.
+
+The server MUST set every property of the profile in `profile`. A node sets
+a property that the payload lacks to the default of its own engine, and that
+default can differ from the server's when the two are at different output
+revisions.
 
 The server sets `timeout_seconds` to the time that remains of the timeout of
 the test when it answers the poll.
@@ -637,6 +643,14 @@ operator therefore upgrades the central server first and then every node. A
 node that is still at R-1 when the server moves to R+1 gets no assignments
 until it is upgraded.
 
+The profile in a payload can have a property that the engine of a node at R-1
+does not know. The node MUST ignore that property, log its name and run the
+assignment.
+
+A node at R-1 can emit a tag that the profile in the payload has no level
+for. An entry with such a tag has the level `DEBUG`, as it has on the central
+server. It is in the report only when `stored_level` is `DEBUG`.
+
 The result of a test states `engine_version` and `output_revision` of every
 node run. How a difference between two revisions counts in the comparison is
 part of the comparison method.
@@ -712,6 +726,11 @@ output. It makes no connection to a central server and needs no token. The
 payload and the report are the same JSON objects as in the poll response and
 the report request.
 
+When the engine fails, `run` writes a report with the status `failed` and
+exits with status 0. When it cannot use the payload, or when
+`timeout_seconds` passes before the run ends, `run` writes no report and
+exits with status 1.
+
 ### Shutdown and exit status
 
 On `SIGTERM` the node stops accepting assignments and polls with `slots` 0. It
@@ -720,7 +739,7 @@ exits when every run in progress is reported or dropped.
 | Status | Meaning |
 |---|---|
 | 0 | Shutdown after `SIGTERM`, or `run` wrote a report. |
-| 1 | Configuration error. |
+| 1 | Configuration error, or `run` wrote no report. |
 
 A node does not exit on an error answer of the central server, `unauthorized`
 and `node_disabled` at the first request included. It logs the error code and

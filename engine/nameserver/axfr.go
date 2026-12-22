@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"strings"
+	"time"
 
 	dns "codeberg.org/miekg/dns"
 	"codeberg.org/miekg/dns/dnsutil"
@@ -19,6 +20,32 @@ var errCachedAXFRFailure = errors.New("cached AXFR failure")
 
 // errEmptyTransfer marks a transfer that ended without a record.
 var errEmptyTransfer = errors.New("AXFR ended without records")
+
+// Bounds of one zone transfer.
+const (
+	maxTransferRecords = 100000
+	maxTransferOctets  = 16 << 20
+	transferTimeouts   = 4
+)
+
+// Bound names in LIMIT_REACHED for a zone transfer.
+const (
+	boundTransferRecords = "records_per_transfer"
+	boundTransferOctets  = "octets_per_transfer"
+)
+
+var (
+	errTransferIncomplete = errors.New("AXFR ended before the terminating SOA")
+	errTransferTime       = errors.New("AXFR passed its transfer time")
+	errTransferBound      = errors.New("AXFR reached a transfer bound")
+)
+
+// transferBounds limits one zone transfer.
+type transferBounds struct {
+	records int
+	octets  int
+	time    time.Duration
+}
 
 // AXFR performs a zone transfer and streams RRs to the callback. A per-run cache,
 // when present, is consulted first and the streamed result recorded on a miss.
@@ -125,29 +152,89 @@ func (ns Nameserver) transferIn(ctx context.Context, domain string, class string
 	if err != nil {
 		return err
 	}
-	client.Transport.Dialer = dialer
 
-	address := net.JoinHostPort(ns.Address.String(), "53")
-
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	ch, err := client.TransferIn(ctx, msg, address, nil)
+	raw, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort(ns.Address.String(), "53"))
 	if err != nil {
 		return err
 	}
+	bounds := transferBounds{records: maxTransferRecords, octets: maxTransferOctets, time: transferTimeouts * client.ReadTimeout}
+	return transferAXFR(ctx, client, raw, msg, domain, bounds, callback)
+}
 
+// transferAXFR runs the transfer msg asks for on raw, within bounds, and closes raw.
+func transferAXFR(ctx context.Context, client *dns.Client, raw net.Conn, msg *dns.Msg, domain string, bounds transferBounds, callback func(dns.RR) bool) error {
+	ctx, cancel := context.WithTimeoutCause(ctx, bounds.time, errTransferTime)
+	defer cancel()
+
+	conn := &transferConn{Conn: raw, limit: bounds.octets}
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
+	defer stop()
+
+	ch, err := client.TransferInWithConn(ctx, msg, conn, nil)
+	if err != nil {
+		_ = conn.Close()
+		return transferErr(ctx, err)
+	}
+	defer func() {
+		cancel()
+		_ = conn.Close()
+		for range ch {
+		}
+	}()
+
+	records := 0
+	var last dns.RR
 	for env := range ch {
 		if env.Error != nil {
-			return env.Error
+			if conn.refused {
+				LimitReached(ctx, boundTransferOctets, domain, bounds.octets, bounds.octets+1)
+				return errTransferBound
+			}
+			return transferErr(ctx, env.Error)
 		}
 		for _, rr := range env.Answer {
+			records++
+			if records > bounds.records {
+				LimitReached(ctx, boundTransferRecords, domain, bounds.records, records)
+				return errTransferBound
+			}
 			if callback != nil && !callback(rr) {
-				cancel()
 				return nil
 			}
+			last = rr
 		}
 	}
-
+	if _, ok := last.(*dns.SOA); !ok || records < 2 {
+		return transferErr(ctx, errTransferIncomplete)
+	}
 	return nil
+}
+
+// transferErr returns the cause of a done transfer context, else err.
+func transferErr(ctx context.Context, err error) error {
+	if cause := context.Cause(ctx); cause != nil {
+		return cause
+	}
+	return err
+}
+
+// transferConn reads at most limit octets from a transfer connection.
+type transferConn struct {
+	net.Conn
+	limit   int
+	read    int
+	refused bool
+}
+
+func (c *transferConn) Read(p []byte) (int, error) {
+	if c.read >= c.limit {
+		c.refused = true
+		return 0, errTransferBound
+	}
+	if len(p) > c.limit-c.read {
+		p = p[:c.limit-c.read]
+	}
+	n, err := c.Conn.Read(p)
+	c.read += n
+	return n, err
 }

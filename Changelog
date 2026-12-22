@@ -18,6 +18,11 @@ All notable changes to all gonemaster components will be documented in this file
 
 - dnssec01: the DS owner name is compared case-insensitively
 
+### Security
+
+- engine: a stopped zone transfer closes its connection at once
+- engine: a zone transfer is bounded in records, octets and time
+
 ## [v1.7.36] - 2026-12-15
 
 ### Added

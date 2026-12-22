@@ -5,6 +5,7 @@ import (
 	"math/rand"
 	"strings"
 	"testing"
+	"time"
 
 	"codeberg.org/pawal/gonemaster/engine/constants"
 	"codeberg.org/pawal/gonemaster/engine/internal/testhelpers"
@@ -83,5 +84,32 @@ func TestIPVersionOK(t *testing.T) {
 	}
 	if IPVersionOK(ctx, 0) {
 		t.Fatalf("expected unknown version to be disabled")
+	}
+}
+
+func TestWithNow(t *testing.T) {
+	pinned := time.Date(2026, 12, 1, 12, 0, 0, 0, time.FixedZone("CET", 3600))
+	for _, tc := range []struct {
+		name       string
+		now        time.Time
+		wantPinned bool
+	}{
+		{"pinned", pinned, true},
+		{"zero pins nothing", time.Time{}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := WithNow(t.Context(), tc.now)
+			got, ok := PinnedNow(ctx)
+			if ok != tc.wantPinned {
+				t.Fatalf("PinnedNow ok = %v, want %v", ok, tc.wantPinned)
+			}
+			if !tc.wantPinned {
+				return
+			}
+			want := time.Date(2026, 12, 1, 11, 0, 0, 0, time.UTC)
+			if got != want || Now(ctx) != want {
+				t.Fatalf("PinnedNow = %v, Now = %v, want %v", got, Now(ctx), want)
+			}
+		})
 	}
 }

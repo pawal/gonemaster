@@ -5,6 +5,7 @@ import (
 	"errors"
 	"sync"
 	"testing"
+	"time"
 
 	"codeberg.org/pawal/gonemaster/engine/internal/dnstest"
 	"codeberg.org/pawal/gonemaster/engine/internal/parallel"
@@ -167,6 +168,20 @@ func TestRunEmitsStartupTags(t *testing.T) {
 		if !dnstest.HasTag(log.Entries(), tag) {
 			t.Errorf("expected %s tag in run output", tag)
 		}
+	}
+}
+
+func TestRunPinsStartTime(t *testing.T) {
+	runner := newTestRunner(t, withRunLimits(1), withTestcases("syntax01"))
+	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	_, _ = RunWithRunner(RunRequest{Domain: "example.com", Testcases: []string{"syntax01"}, Now: now}, runner)
+
+	entry := dnstest.EntryByTag(runner.Logger.Entries(), "START_TIME")
+	if entry == nil {
+		t.Fatal("START_TIME not logged")
+	}
+	if got := entry.Args["start_time"]; got != "2026-12-01T12:00:00Z" {
+		t.Fatalf("start_time = %v, want 2026-12-01T12:00:00Z", got)
 	}
 }
 

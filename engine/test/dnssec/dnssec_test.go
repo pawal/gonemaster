@@ -1432,6 +1432,52 @@ func TestDNSSEC04ExpiredRRSIG(t *testing.T) {
 	tctest.RequireTags(t, entries, "RRSIG_EXPIRED")
 }
 
+// A pinned run time overrides the receive time and covers a restored response, which has none.
+func TestDNSSEC04PinnedClock(t *testing.T) {
+	received := time.Date(2100, 1, 1, 0, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		name     string
+		received time.Time
+		pinned   time.Time
+		expired  bool
+	}{
+		{"received, not pinned", received, time.Time{}, false},
+		{"received, pinned past expiration", received, received.Add(time.Hour), true},
+		{"restored, pinned past expiration", time.Time{}, received.Add(time.Hour), true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := util.WithNow(tctest.Context(t), tc.pinned)
+			key := tctest.DNSKEYRR("example", 8, tctest.PublicKey("AwEAAc=="))
+			sig := rrsigRecord("example", dns.TypeDNSKEY, 12345, received.Unix()-600, received.Unix()+600)
+			dnskeyResp := answerPacket("example", dns.TypeDNSKEY, key, sig)
+			dnskeyResp.Timestamp = tc.received
+			soaResp := answerPacket("example", dns.TypeSOA, tctest.SOARR("example"))
+			soaResp.Timestamp = tc.received
+			tctest.Stub(t, &zoneQueryOne, func(_ context.Context, _ *zone.Zone, _ string, rrtype string, _ *nameserver.QueryOptions) (packet.Packet, error) {
+				switch rrtype {
+				case "DNSKEY":
+					return dnskeyResp, nil
+				case "SOA":
+					return soaResp, nil
+				default:
+					return packet.Packet{}, nil
+				}
+			})
+
+			z := zone.Zone{Name: dnsname.New("example")}
+			entries, err := DNSSEC04(ctx, &z)
+			if err != nil {
+				t.Fatalf("dnssec04: %v", err)
+			}
+			if tc.expired {
+				tctest.RequireTags(t, entries, "RRSIG_EXPIRED")
+			} else {
+				tctest.RequireNoTag(t, entries, "RRSIG_EXPIRED")
+			}
+		})
+	}
+}
+
 func TestDNSSEC04DurationOK(t *testing.T) {
 	ctx := tctest.Context(t)
 

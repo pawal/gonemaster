@@ -106,3 +106,4 @@ The following behaviors are implementation choices, not mandated by RFC 5936 (DN
 - Nameservers skipped due disabled transport do not contribute AXFR findings.
 - Nameservers whose address the non-global guard blocks do not contribute AXFR findings.
 - Only the first AXFR RR is inspected in testcase logic.
+- The connection closes after the first RR, before any [zone transfer](../../nameserver-resolution.md#zone-transfers) bound is reached.

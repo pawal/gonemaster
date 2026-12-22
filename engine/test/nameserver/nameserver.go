@@ -3,6 +3,7 @@ package nameserver
 import (
 	"context"
 	"crypto/rand"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -57,7 +58,7 @@ var (
 		}
 		return nameserversFromNSItems(ctx, z, items), nil
 	}
-	scrambleCaseFunc = util.ScrambleCase
+	scrambleCaseFunc = util.ScrambleCaseWith
 )
 
 // All runs the Nameserver test cases in order.
@@ -1119,9 +1120,10 @@ func Nameserver08(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 	}
 
 	original := strings.TrimRight("www."+z.Name.String(), ".")
-	randomized := scrambleCaseFunc(original)
+	r := util.Rand(ctx, testcase)
+	randomized := scrambleCaseFunc(original, r)
 	for randomized == original {
-		randomized = scrambleCaseFunc(original)
+		randomized = scrambleCaseFunc(original, r)
 	}
 
 	nss, err := authoritativeNS(ctx, z)
@@ -1217,13 +1219,14 @@ func Nameserver09(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 
 	original := strings.TrimRight("www."+z.Name.String(), ".")
 	recordType := "SOA"
-	random1 := scrambleCaseFunc(original)
+	r := util.Rand(ctx, testcase)
+	random1 := scrambleCaseFunc(original, r)
 	for random1 == original {
-		random1 = scrambleCaseFunc(original)
+		random1 = scrambleCaseFunc(original, r)
 	}
-	random2 := scrambleCaseFunc(original)
+	random2 := scrambleCaseFunc(original, r)
 	for random2 == original || random2 == random1 {
-		random2 = scrambleCaseFunc(original)
+		random2 = scrambleCaseFunc(original, r)
 	}
 
 	allResultsMatch := true
@@ -2252,7 +2255,7 @@ func Nameserver17(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 				}
 
 				// One Client Cookie per server IP address (RFC 9018 section 3).
-				clientCookieHex, err := newClientCookie()
+				clientCookieHex, err := newClientCookie(ctx, server.String())
 				if err != nil {
 					return err
 				}
@@ -2403,10 +2406,12 @@ func Nameserver17(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 	return appendTestCaseEnd(ctx, results, testcase)
 }
 
-// newClientCookie returns a random 8-byte Client Cookie (RFC 7873) as hex.
-func newClientCookie() (string, error) {
+// newClientCookie returns an 8-byte Client Cookie (RFC 7873) for server as hex, from the run seed if set.
+func newClientCookie(ctx context.Context, server string) (string, error) {
 	var b [8]byte
-	if _, err := rand.Read(b[:]); err != nil {
+	if r, ok := util.SeededRand(ctx, "Nameserver17 "+server); ok {
+		binary.BigEndian.PutUint64(b[:], r.Uint64())
+	} else if _, err := rand.Read(b[:]); err != nil {
 		return "", err
 	}
 	return hex.EncodeToString(b[:]), nil

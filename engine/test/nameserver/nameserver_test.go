@@ -885,7 +885,7 @@ func TestNameserver08QNameCaseInsensitive(t *testing.T) {
 	ctx := tctest.Context(t)
 
 	fixedRand := rand.New(rand.NewSource(42))
-	tctest.Stub(t, &scrambleCaseFunc, func(s string) string { return util.ScrambleCaseWith(s, fixedRand) })
+	tctest.Stub(t, &scrambleCaseFunc, func(s string, _ *rand.Rand) string { return util.ScrambleCaseWith(s, fixedRand) })
 
 	ns1 := tctest.NS(t, ctx, "ns1.example", "192.0.2.9", func(q tctest.Query) packet.Packet {
 		msg := new(dns.Msg)
@@ -927,7 +927,7 @@ func TestNameserver08DoesNotReuseDifferentCaseCachedPacket(t *testing.T) {
 	tctest.Stub(t, &authoritativeNS, func(_ context.Context, _ *zone.Zone) ([]ens.Nameserver, error) {
 		return []ens.Nameserver{ns1}, nil
 	})
-	tctest.Stub(t, &scrambleCaseFunc, func(string) string { return "wWw.eXaMpLe" })
+	tctest.Stub(t, &scrambleCaseFunc, func(string, *rand.Rand) string { return "wWw.eXaMpLe" })
 
 	z := zone.Zone{Name: dnsname.New("example")}
 	entries, err := Nameserver08(ctx, &z)
@@ -945,7 +945,7 @@ func TestNameserver09CaseQueriesSameAnswer(t *testing.T) {
 	ctx := tctest.Context(t)
 
 	fixedRand := rand.New(rand.NewSource(42))
-	tctest.Stub(t, &scrambleCaseFunc, func(s string) string { return util.ScrambleCaseWith(s, fixedRand) })
+	tctest.Stub(t, &scrambleCaseFunc, func(s string, _ *rand.Rand) string { return util.ScrambleCaseWith(s, fixedRand) })
 
 	ns1 := tctest.NS(t, ctx, "ns1.example", "192.0.2.10", func(q tctest.Query) packet.Packet {
 		return soaPacket("example")

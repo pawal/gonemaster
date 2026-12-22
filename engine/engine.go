@@ -98,6 +98,8 @@ type RunRequest struct {
 	Badkeys *badkeys.Loader
 	// Now pins the run time; zero means the wall clock.
 	Now time.Time
+	// Seed fixes the random choices of a run; zero means random.
+	Seed uint64
 	// NameserverCache optionally provides the per-run nameserver cache store.
 	NameserverCache *ns.CacheStore
 	// Recursor optionally supplies a prepared recursor. When set, the engine
@@ -674,6 +676,7 @@ func RunWithRunner(req RunRequest, runner *Runner) (_ []LogEntry, err error) {
 		runner.StartedAt = time.Now()
 	}
 	ctx = util.WithNow(ctx, req.Now)
+	ctx = util.WithSeed(ctx, req.Seed)
 	if runner.Profile != nil {
 		runner.Logger.SetProfile(runner.Profile)
 	}

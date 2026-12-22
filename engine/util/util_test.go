@@ -23,9 +23,8 @@ func TestSerialGT(t *testing.T) {
 }
 
 func TestScrambleCasePreservesLetters(t *testing.T) {
-	scrambleRand = rand.New(rand.NewSource(1))
 	input := "AbCdEf123"
-	out := ScrambleCase(input)
+	out := ScrambleCaseWith(input, rand.New(rand.NewSource(1)))
 	if len(out) != len(input) {
 		t.Fatalf("unexpected length: %d", len(out))
 	}

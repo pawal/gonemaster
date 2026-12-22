@@ -74,6 +74,10 @@ Status: Final
 - Potential upstream report:
   - `no`
 
+## Implementation Notes
+
+- **Seeded case pattern**: a run seed (`RunRequest.Seed`) fixes the case pattern, so a replay of a saved cache sends the same query name as the saved run. Without a seed, the pattern is random per run.
+
 ## Edge Cases And Limitations
 - If response is missing or question section is empty, no case-behavior tag is emitted for that nameserver.
 - A reply whose question differs from the query in name, ignoring ASCII case, or in type or class is invalid (RFC 5452 section 9.1) and counts as a missing response.

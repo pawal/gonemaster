@@ -941,6 +941,42 @@ func TestNameserver08DoesNotReuseDifferentCaseCachedPacket(t *testing.T) {
 	tctest.RequireNoTag(t, entries, "QNAME_CASE_INSENSITIVE")
 }
 
+// A run seed fixes the scrambled query names; a change here invalidates saved captures.
+func TestNameserverCaseSeeded(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		run  func(context.Context, *zone.Zone) ([]*logger.Entry, error)
+		want []string
+	}{
+		{"nameserver08", Nameserver08, []string{"wWW.ExamPle"}},
+		{"nameserver09", Nameserver09, []string{"Www.exAmPLe", "wWW.eXamPle"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := util.WithSeed(tctest.Context(t), 7)
+			var mu sync.Mutex
+			var names []string
+			ns1 := tctest.NS(t, ctx, "ns1.example", "192.0.2.11", func(q tctest.Query) packet.Packet {
+				mu.Lock()
+				names = append(names, q.Name)
+				mu.Unlock()
+				return soaPacket("example")
+			})
+			tctest.Stub(t, &authoritativeNS, func(_ context.Context, _ *zone.Zone) ([]ens.Nameserver, error) {
+				return []ens.Nameserver{ns1}, nil
+			})
+
+			z := zone.Zone{Name: dnsname.New("example")}
+			if _, err := tc.run(ctx, &z); err != nil {
+				t.Fatalf("%s: %v", tc.name, err)
+			}
+			slices.Sort(names)
+			if !slices.Equal(names, tc.want) {
+				t.Fatalf("query names = %q, want %q", names, tc.want)
+			}
+		})
+	}
+}
+
 func TestNameserver09CaseQueriesSameAnswer(t *testing.T) {
 	ctx := tctest.Context(t)
 
@@ -1941,6 +1977,23 @@ func TestNameserver17ClientCookiePerServer(t *testing.T) {
 	}
 	if clients["ns1"] == clients["ns2"] {
 		t.Fatalf("expected a different Client Cookie per server, both got %q", clients["ns1"])
+	}
+}
+
+// A run seed fixes the Client Cookie per server; a change here invalidates saved captures.
+func TestNewClientCookieSeeded(t *testing.T) {
+	ctx := util.WithSeed(tctest.Context(t), 7)
+	got := map[string]string{}
+	for _, server := range []string{"ns1.example/192.0.2.17", "ns2.example/192.0.2.18"} {
+		c, err := newClientCookie(ctx, server)
+		if err != nil {
+			t.Fatalf("%s: %v", server, err)
+		}
+		got[server] = c
+	}
+	want := map[string]string{"ns1.example/192.0.2.17": "f52a91d9ebc7afb4", "ns2.example/192.0.2.18": "eec5a276732d1699"}
+	if !maps.Equal(got, want) {
+		t.Fatalf("cookies = %v, want %v", got, want)
 	}
 }
 

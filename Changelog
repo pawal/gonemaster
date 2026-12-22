@@ -8,6 +8,7 @@ All notable changes to all gonemaster components will be documented in this file
 
 - docs: the vantage node protocol for multi-vantage testing
 - engine: `RunRequest.Now` pins the run time
+- engine: `RunRequest.Seed` fixes the random choices of a run
 - tools: `make registry-check` compares the DNSSEC algorithm and digest snapshots with IANA
 
 ### Changed

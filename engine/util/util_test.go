@@ -112,3 +112,31 @@ func TestWithNow(t *testing.T) {
 		})
 	}
 }
+
+func TestSeededRand(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		seed   uint64
+		seeded bool
+	}{
+		{"no seed", 0, false},
+		{"seed", 7, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := WithSeed(t.Context(), tc.seed)
+			r, ok := SeededRand(ctx, "a")
+			if ok != tc.seeded {
+				t.Fatalf("SeededRand ok = %v, want %v", ok, tc.seeded)
+			}
+			if !tc.seeded {
+				return
+			}
+			again, _ := SeededRand(ctx, "a")
+			other, _ := SeededRand(ctx, "b")
+			a1, a2, b := r.Uint64(), again.Uint64(), other.Uint64()
+			if a1 != 0x35874f7a243b68b3 || a2 != a1 || b != 0x610db8ecb5feebdc {
+				t.Fatalf("label a gave %#x and %#x, label b gave %#x", a1, a2, b)
+			}
+		})
+	}
+}

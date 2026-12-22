@@ -2,6 +2,7 @@ package profile
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 )
 
@@ -110,6 +111,23 @@ func TestFromJSONParsesValues(t *testing.T) {
 func TestFromJSONRejectsUnknown(t *testing.T) {
 	if _, err := FromJSON(`{"net":1}`); err == nil {
 		t.Fatalf("expected error for unknown property")
+	}
+}
+
+func TestFromJSONLenientDropsUnknown(t *testing.T) {
+	const text = `{"net":{"ipv4":true,"future":1},"later":{"a":true},"resolver":{"defaults":{"debug":true}}}`
+	p, dropped, err := FromJSONLenient(text)
+	if err != nil {
+		t.Fatalf("from json lenient: %v", err)
+	}
+	if want := []string{"later.a", "net.future"}; !slices.Equal(dropped, want) {
+		t.Fatalf("dropped = %v, want %v", dropped, want)
+	}
+	if !p.Net.IPv4 {
+		t.Fatal("net.ipv4 = false, want true")
+	}
+	if _, err := FromJSON(text); err == nil || err.Error() != `unknown property "later.a"` {
+		t.Fatalf("FromJSON error = %v, want unknown property \"later.a\"", err)
 	}
 }
 

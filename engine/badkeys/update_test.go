@@ -333,6 +333,41 @@ func TestUpdateTreatsUnreadableBlocklistAsAbsent(t *testing.T) {
 	}
 }
 
+func TestDatasetID(t *testing.T) {
+	const metadata = `{"bkformat":0,"blocklist_sha256":"ab12"}`
+	for _, tc := range []struct {
+		name      string
+		metadata  string
+		blocklist bool
+		want      string
+	}{
+		{"metadata and blocklist", metadata, true, "ab12"},
+		{"metadata without blocklist", metadata, false, ""},
+		{"no metadata", "", true, ""},
+		{"malformed metadata", "{", true, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if tc.metadata != "" {
+				if err := os.WriteFile(filepath.Join(dir, "badkeysdata.json"), []byte(tc.metadata), 0o644); err != nil {
+					t.Fatalf("write metadata: %v", err)
+				}
+			}
+			if tc.blocklist {
+				if err := os.WriteFile(filepath.Join(dir, "blocklist.dat"), nil, 0o644); err != nil {
+					t.Fatalf("write blocklist: %v", err)
+				}
+			}
+			if got := DatasetID(dir); got != tc.want {
+				t.Fatalf("DatasetID = %q, want %q", got, tc.want)
+			}
+		})
+	}
+	if got := DatasetID(filepath.Join(t.TempDir(), "absent")); got != "" {
+		t.Fatalf("DatasetID of a missing directory = %q, want empty", got)
+	}
+}
+
 func TestDefaultDataDir(t *testing.T) {
 	tests := []struct {
 		name string

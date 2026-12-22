@@ -5,8 +5,11 @@ import (
 	"net/netip"
 )
 
-// ipv6RouteProbe is a.root-servers.net; a UDP dial selects a route and sends nothing.
-const ipv6RouteProbe = "[2001:503:ba3e::2:30]:53"
+// routeProbes are a.root-servers.net per network; a UDP dial selects a route and sends nothing.
+var routeProbes = map[string]string{
+	"udp4": "198.41.0.4:53",
+	"udp6": "[2001:503:ba3e::2:30]:53",
+}
 
 // dialFunc opens a connection, as net.Dial does.
 type dialFunc func(network, address string) (net.Conn, error)
@@ -16,28 +19,35 @@ func shouldAutoDisableIPv6(req RunRequest, enabled bool, dial dialFunc) bool {
 	if req.IPv6 != nil || req.SkipIPv6Detect || !enabled {
 		return false
 	}
-	return !hasIPv6Route(dial)
+	_, ok := LocalSource("udp6", dial)
+	return !ok
 }
 
-// hasIPv6Route reports whether the host routes to a global IPv6 address from a usable source.
-func hasIPv6Route(dial dialFunc) bool {
-	conn, err := dial("udp6", ipv6RouteProbe)
+// LocalSource returns the usable source address dial picks for a global address on network udp4 or udp6.
+func LocalSource(network string, dial func(network, address string) (net.Conn, error)) (netip.Addr, bool) {
+	probe, ok := routeProbes[network]
+	if !ok {
+		return netip.Addr{}, false
+	}
+	conn, err := dial(network, probe)
 	if err != nil {
-		return false
+		return netip.Addr{}, false
 	}
 	defer conn.Close()
 	local, ok := conn.LocalAddr().(*net.UDPAddr)
 	if !ok {
-		return false
+		return netip.Addr{}, false
 	}
 	addr, ok := netip.AddrFromSlice(local.IP)
-	return ok && usableIPv6Source(addr)
-}
-
-// usableIPv6Source reports whether addr can source a query to a global IPv6 address.
-func usableIPv6Source(addr netip.Addr) bool {
-	if !addr.Is6() || addr.Is4In6() {
-		return false
+	if network == "udp4" {
+		addr = addr.Unmap()
 	}
-	return !addr.IsLoopback() && !addr.IsUnspecified() && !addr.IsMulticast() && !addr.IsLinkLocalUnicast()
+	// Wrong family, or an IPv4-mapped address on an IPv6 socket.
+	if !ok || addr.Is4() != (network == "udp4") || addr.Is4In6() {
+		return netip.Addr{}, false
+	}
+	if addr.IsLoopback() || addr.IsUnspecified() || addr.IsMulticast() || addr.IsLinkLocalUnicast() {
+		return netip.Addr{}, false
+	}
+	return addr, true
 }

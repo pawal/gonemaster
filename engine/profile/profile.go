@@ -190,9 +190,21 @@ func Default() (*Profile, error) {
 
 // FromJSON creates a profile from a JSON string.
 func FromJSON(text string) (*Profile, error) {
+	p, unknown, err := FromJSONLenient(text)
+	if err != nil {
+		return nil, err
+	}
+	if len(unknown) > 0 {
+		return nil, fmt.Errorf("unknown property %q", unknown[0])
+	}
+	return p, nil
+}
+
+// FromJSONLenient creates a profile from a JSON string and returns the unknown property paths it dropped, sorted.
+func FromJSONLenient(text string) (*Profile, []string, error) {
 	data, err := decodeProfileJSON([]byte(text))
 	if err != nil {
-		return nil, fmt.Errorf("load json profile: %w", err)
+		return nil, nil, fmt.Errorf("load json profile: %w", err)
 	}
 	return fromDataMap(data)
 }
@@ -320,26 +332,28 @@ func (p *Profile) toMap() map[string]any {
 	return out
 }
 
-func fromDataMap(data map[string]any) (*Profile, error) {
+func fromDataMap(data map[string]any) (*Profile, []string, error) {
 	paths := map[string]bool{}
 	collectPaths(paths, data, nil)
 	p := New()
+	var unknown []string
 	for path := range paths {
 		if _, ok := propertyDefs[path]; !ok {
-			if deprecatedProperties[path] {
-				continue
+			if !deprecatedProperties[path] {
+				unknown = append(unknown, path)
 			}
-			return nil, fmt.Errorf("unknown property %q", path)
+			continue
 		}
 		value, ok := getNestedValue(data, path)
 		if !ok {
 			continue
 		}
 		if err := p.setWithSource(path, value, sourceJSON); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
-	return p, nil
+	slices.Sort(unknown)
+	return p, unknown, nil
 }
 
 func decodeProfileJSON(data []byte) (map[string]any, error) {

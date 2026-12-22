@@ -8,7 +8,7 @@
     "logSystem(tag, args), logSystemWithLogger(..., tag, args)"
   ],
   "summary": {
-    "file_count": 151,
+    "file_count": 152,
     "log_call_count": 780,
     "unique_tag_count": 564,
     "unique_key_count": 94,
@@ -473,7 +473,7 @@
         {
           "tag": "LIMIT_REACHED",
           "file": "engine/test/dnssec/dnssec.go",
-          "line": 8168,
+          "line": 8172,
           "shape": "unknown"
         }
       ]
@@ -1363,7 +1363,7 @@
         {
           "tag": "MODULE_ERROR",
           "file": "engine/engine.go",
-          "line": 838,
+          "line": 844,
           "shape": "string"
         },
         {
@@ -1885,7 +1885,7 @@
         {
           "tag": "LIMIT_REACHED",
           "file": "engine/test/dnssec/dnssec.go",
-          "line": 8168,
+          "line": 8172,
           "shape": "unknown"
         },
         {
@@ -2214,13 +2214,13 @@
         {
           "tag": "MODULE_END",
           "file": "engine/engine.go",
-          "line": 842,
+          "line": 848,
           "shape": "unknown"
         },
         {
           "tag": "MODULE_ERROR",
           "file": "engine/engine.go",
-          "line": 838,
+          "line": 844,
           "shape": "unknown"
         }
       ]
@@ -3729,31 +3729,31 @@
         {
           "tag": "DS24_SIGNAL_CHAIN_BROKEN",
           "file": "engine/test/dnssec/dnssec.go",
-          "line": 11360,
+          "line": 11364,
           "shape": "unknown"
         },
         {
           "tag": "DS24_SIGNAL_UNSIGNED",
           "file": "engine/test/dnssec/dnssec.go",
-          "line": 11369,
+          "line": 11373,
           "shape": "unknown"
         },
         {
           "tag": "DS24_SIGNAL_VALIDATED",
           "file": "engine/test/dnssec/dnssec.go",
-          "line": 11379,
+          "line": 11383,
           "shape": "unknown"
         },
         {
           "tag": "DS24_SIGNAL_ZONE_INSECURE",
           "file": "engine/test/dnssec/dnssec.go",
-          "line": 11358,
+          "line": 11362,
           "shape": "unknown"
         },
         {
           "tag": "DS24_SIGNAL_ZONE_UNREACHABLE",
           "file": "engine/test/dnssec/dnssec.go",
-          "line": 11364,
+          "line": 11368,
           "shape": "unknown"
         }
       ]

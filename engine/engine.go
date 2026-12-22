@@ -96,6 +96,8 @@ type RunRequest struct {
 	BadkeysPath *string
 	// Badkeys shares blocklist loads across runs; nil loads per run.
 	Badkeys *badkeys.Loader
+	// Now pins the run time; zero means the wall clock.
+	Now time.Time
 	// NameserverCache optionally provides the per-run nameserver cache store.
 	NameserverCache *ns.CacheStore
 	// Recursor optionally supplies a prepared recursor. When set, the engine
@@ -665,9 +667,13 @@ func RunWithRunner(req RunRequest, runner *Runner) (_ []LogEntry, err error) {
 	if req.Badkeys != nil {
 		ctx = badkeys.WithLoader(ctx, req.Badkeys)
 	}
+	if !req.Now.IsZero() {
+		runner.StartedAt = req.Now
+	}
 	if runner.StartedAt.IsZero() {
 		runner.StartedAt = time.Now()
 	}
+	ctx = util.WithNow(ctx, req.Now)
 	if runner.Profile != nil {
 		runner.Logger.SetProfile(runner.Profile)
 	}

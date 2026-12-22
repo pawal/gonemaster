@@ -1361,7 +1361,7 @@ func DNSSEC02(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 				}
 
 				rrset := dnskeyRRset(dnskeyRecords)
-				testTime := packetTime(resp)
+				testTime := packetTime(ctx, resp)
 				sigs := capRRSIGs(ctx, dnskeyRRSIG)
 				perTag := map[[2]uint16]int{}
 				for _, dnskey := range dnskeyRecords {
@@ -2082,7 +2082,7 @@ func DNSSEC04(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 	keySigs := dnskeyResp.GetRecords("RRSIG", "answer")
 	soaSigs := soaResp.GetRecords("RRSIG", "answer")
 
-	now := packetTime(dnskeyResp).Unix()
+	now := packetTime(ctx, dnskeyResp).Unix()
 	remainingShortLimit := int64(profile.FromContext(ctx).TestCasesVars.DNSSEC04.RemainingShort)
 	remainingLongLimit := int64(profile.FromContext(ctx).TestCasesVars.DNSSEC04.RemainingLong)
 	durationLongLimit := int64(profile.FromContext(ctx).TestCasesVars.DNSSEC04.DurationLong)
@@ -2894,7 +2894,7 @@ func DNSSEC08(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 				}
 
 				outcome.hadRRSIGs = true
-				testTime := packetTime(resp)
+				testTime := packetTime(ctx, resp)
 
 				for _, rr := range capRRSIGs(ctx, rrsigRRs) {
 					sig, ok := rr.(*dns.RRSIG)
@@ -3210,7 +3210,7 @@ func DNSSEC09(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 				}
 
 				outcome.hadRRSIGs = true
-				testTime := packetTime(dnskeyResp)
+				testTime := packetTime(ctx, dnskeyResp)
 
 				for _, rr := range capRRSIGs(ctx, rrsigRRs) {
 					sig, ok := rr.(*dns.RRSIG)
@@ -3464,7 +3464,7 @@ func DNSSEC10(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 
 	nss := nameserversFromNSItems(ctx, z, append(delItems, zoneItems...))
 	allNS := uniqueStrings(nsStrings(nss))
-	testingTime := time.Now().UTC()
+	testingTime := util.Now(ctx)
 	testingTimeUnix := testingTime.Unix()
 
 	groups := nameserversByIP(nss)
@@ -5360,7 +5360,7 @@ func DNSSEC16(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 
 	keys := slices.Sorted(maps.Keys(nss))
 
-	testingTime := time.Now().UTC()
+	testingTime := util.Now(ctx)
 	var ordered []nameserver.Nameserver
 	ipAlreadyProcessed := map[string]bool{}
 	for _, key := range keys {
@@ -5436,7 +5436,7 @@ func DNSSEC16(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 						outcome.dnskeyRRSIG = append(outcome.dnskeyRRSIG, sig)
 					}
 				}
-				outcome.testingTime = packetTime(dnskeyResp)
+				outcome.testingTime = packetTime(ctx, dnskeyResp)
 				outcome.hasTestingTime = true
 				outcomes[i] = outcome
 				return nil
@@ -5856,7 +5856,7 @@ func DNSSEC17(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 
 	keys := slices.Sorted(maps.Keys(nss))
 
-	testingTime := time.Now().UTC()
+	testingTime := util.Now(ctx)
 	var ordered []nameserver.Nameserver
 	ipAlreadyProcessed := map[string]bool{}
 	for _, key := range keys {
@@ -5932,7 +5932,7 @@ func DNSSEC17(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 						outcome.dnskeyRRSIG = append(outcome.dnskeyRRSIG, sig)
 					}
 				}
-				outcome.testingTime = packetTime(dnskeyResp)
+				outcome.testingTime = packetTime(ctx, dnskeyResp)
 				outcome.hasTestingTime = true
 				outcomes[i] = outcome
 				return nil
@@ -8063,7 +8063,11 @@ func equalStringSets(left []string, right []string) bool {
 	return true
 }
 
-func packetTime(pkt packet.Packet) time.Time {
+// packetTime returns the pinned run time, else the receive time of pkt, else the wall clock.
+func packetTime(ctx context.Context, pkt packet.Packet) time.Time {
+	if now, ok := util.PinnedNow(ctx); ok {
+		return now
+	}
 	if pkt.Timestamp.IsZero() {
 		return time.Now().UTC()
 	}
@@ -8632,7 +8636,7 @@ func DNSSEC21(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 				return nil
 			}
 
-			testTime := packetTime(dsResp)
+			testTime := packetTime(ctx, dsResp)
 			dsRRset := append([]dns.RR{}, dsRRs...)
 
 			for _, sig := range capRRSIGs(ctx, rrsigCoverDS) {
@@ -8876,14 +8880,14 @@ func ds07ReadDenial(ctx context.Context, name dnsname.Name, resp packet.Packet) 
 		if !ok || !rrOwnerMatchesZone(rr, name) {
 			continue
 		}
-		return ds07DelegationFromBitmap(nsec.TypeBitMap), ds07DenialFor(resp, dns.TypeNSEC, rr)
+		return ds07DelegationFromBitmap(nsec.TypeBitMap), ds07DenialFor(ctx, resp, dns.TypeNSEC, rr)
 	}
 	records, ok := dnssecutil.NSEC3Usable(nsec3Records(resp, "authority"))
 	if !ok {
 		return ds07Unproven, ds07Denial{}
 	}
 	if nsec3, ok := nsec3Matching(ctx, records, name); ok && nsec3 != nil {
-		return ds07DelegationFromBitmap(nsec3.TypeBitMap), ds07DenialFor(resp, dns.TypeNSEC3, nsec3)
+		return ds07DelegationFromBitmap(nsec3.TypeBitMap), ds07DenialFor(ctx, resp, dns.TypeNSEC3, nsec3)
 	}
 	return ds07Unproven, ds07Denial{}
 }
@@ -8905,10 +8909,10 @@ func ds07DelegationFromBitmap(types []uint16) ds07Delegation {
 // ds07DenialFor collects the denial RRset of the given type and the signatures
 // covering it. Owner names are compared case-insensitively: a server is free to
 // vary the case it echoes, and 0x20 randomisation makes it do so.
-func ds07DenialFor(resp packet.Packet, rrtype uint16, owner dns.RR) ds07Denial {
+func ds07DenialFor(ctx context.Context, resp packet.Packet, rrtype uint16, owner dns.RR) ds07Denial {
 	ownerName := dnsname.New(owner.Header().Name)
 	typeName := rrsigTypeString(rrtype)
-	denial := ds07Denial{at: packetTime(resp)}
+	denial := ds07Denial{at: packetTime(ctx, resp)}
 	for _, rr := range resp.GetRecords(typeName, "authority") {
 		if rrOwnerMatchesZone(rr, ownerName) {
 			denial.rrset = append(denial.rrset, rr)
@@ -8969,7 +8973,7 @@ func ds07ParentAnchors(ctx context.Context, z *zone.Zone, parentNS []nameserver.
 		return "", false
 	}
 	keySigs := filterRRSIGByType(keyResp.GetRecordsForName("RRSIG", parent.Name, "answer"), dns.TypeDNSKEY)
-	keyCheck := dnssec22VerifySigs(ctx, keySigs, matched, packetTime(keyResp), func(*dns.RRSIG) []dns.RR { return keyRRs })
+	keyCheck := dnssec22VerifySigs(ctx, keySigs, matched, packetTime(ctx, keyResp), func(*dns.RRSIG) []dns.RR { return keyRRs })
 	if !keyCheck.verified {
 		return "", false
 	}
@@ -9401,7 +9405,7 @@ func (w *dnssec22Walker) provenCut(ctx context.Context, name dnsname.Name, resp 
 			}
 			keys = signerKeys
 		}
-		check := dnssec22VerifySigs(ctx, sigs, keys, packetTime(resp), func(*dns.RRSIG) []dns.RR {
+		check := dnssec22VerifySigs(ctx, sigs, keys, packetTime(ctx, resp), func(*dns.RRSIG) []dns.RR {
 			return rrsetForName(resp.GetRecords(rrsigTypeString(rrtype), "authority"), owner.String())
 		})
 		if checked := dnssec22CutFromCheck(check); checked != dnssec22SecureCut {
@@ -9466,7 +9470,7 @@ func (w *dnssec22Walker) dsStatus(ctx context.Context, name dnsname.Name, resp p
 		return dnssec22Cut{status: keyStatus}
 	}
 
-	dsCheck := dnssec22VerifySigs(ctx, sigs, keys, packetTime(resp), func(*dns.RRSIG) []dns.RR { return dsRRs })
+	dsCheck := dnssec22VerifySigs(ctx, sigs, keys, packetTime(ctx, resp), func(*dns.RRSIG) []dns.RR { return dsRRs })
 	if status := dnssec22CutFromCheck(dsCheck); status != dnssec22SecureCut {
 		return dnssec22Cut{status: status}
 	}
@@ -9488,7 +9492,7 @@ func dnssec22ChildKeys(ctx context.Context, ns nameserver.Nameserver, name dnsna
 	}
 	keyset := dnskeyRRset(keys)
 	sigs := filterRRSIGByType(resp.GetRecordsForName("RRSIG", name, "answer"), dns.TypeDNSKEY)
-	check := dnssec22VerifySigs(ctx, sigs, matched, packetTime(resp), func(*dns.RRSIG) []dns.RR { return keyset })
+	check := dnssec22VerifySigs(ctx, sigs, matched, packetTime(ctx, resp), func(*dns.RRSIG) []dns.RR { return keyset })
 	if status := dnssec22CutFromCheck(check); status != dnssec22SecureCut {
 		return dnssec22Cut{status: status}, true
 	}
@@ -9659,7 +9663,7 @@ func (w *dnssec22Walker) evaluate(ctx context.Context, name dnsname.Name) dnssec
 	}
 
 	if signer.Compare(expected) == 0 {
-		check := dnssec22VerifySigs(ctx, sigs, expectedCut.keys, packetTime(sigResp), func(sig *dns.RRSIG) []dns.RR {
+		check := dnssec22VerifySigs(ctx, sigs, expectedCut.keys, packetTime(ctx, sigResp), func(sig *dns.RRSIG) []dns.RR {
 			return rrsetForName(sigResp.GetRecords(rrsigTypeString(sig.TypeCovered), section), sig.Hdr.Name)
 		})
 		switch {
@@ -10775,11 +10779,11 @@ func ds24ReferralCut(resp packet.Packet) (dnsname.Name, bool) {
 }
 
 // levelFromReferral returns the memoized level of cut, or builds it from the referral.
-func (w *ds24Walker) levelFromReferral(resp packet.Packet, cut dnsname.Name, parent *ds24Level) *ds24Level {
+func (w *ds24Walker) levelFromReferral(ctx context.Context, resp packet.Packet, cut dnsname.Name, parent *ds24Level) *ds24Level {
 	if known, ok := w.levels[cut.StringLower()]; ok {
 		return known
 	}
-	l := &ds24Level{cut: cut, parent: parent, dsAt: packetTime(resp), glue: map[string][]netip.Addr{}}
+	l := &ds24Level{cut: cut, parent: parent, dsAt: packetTime(ctx, resp), glue: map[string][]netip.Addr{}}
 	l.ds = resp.GetRecordsForName("DS", cut, "authority")
 	l.dsSigs = filterRRSIGByType(resp.GetRecordsForName("RRSIG", cut, "authority"), dns.TypeDS)
 	seen := map[string]bool{}
@@ -10847,7 +10851,7 @@ func (w *ds24Walker) ask(ctx context.Context, level *ds24Level, n dnsname.Name) 
 				return ds24Found{kind: ds24AtCut, level: level}, nil
 			}
 			if ds24Below(cut, level.cut) && cut.IsInBailiwick(n) {
-				return ds24Found{}, w.levelFromReferral(resp, cut, level)
+				return ds24Found{}, w.levelFromReferral(ctx, resp, cut, level)
 			}
 			continue
 		}
@@ -10921,7 +10925,7 @@ func (w *ds24Walker) discover(ctx context.Context, from *ds24Level, s dnsname.Na
 			resp := dnssec22Query(ctx, ns, s, "DS")
 			if cut, ok := ds24ReferralCut(resp); ok {
 				if ds24Below(cut, cur.cut) && cut.IsInBailiwick(s) {
-					next = w.levelFromReferral(resp, cut, cur)
+					next = w.levelFromReferral(ctx, resp, cut, cur)
 					break
 				}
 				continue
@@ -10949,7 +10953,7 @@ func (w *ds24Walker) discover(ctx context.Context, from *ds24Level, s dnsname.Na
 
 // levelFromAnswer builds the level of s from an authoritative answer to s DS.
 func (w *ds24Walker) levelFromAnswer(ctx context.Context, cur *ds24Level, s dnsname.Name, first nameserver.Nameserver, resp packet.Packet) (*ds24Level, *ds24Verdict) {
-	l := &ds24Level{cut: s, parent: cur, dsAt: packetTime(resp), resolved: true}
+	l := &ds24Level{cut: s, parent: cur, dsAt: packetTime(ctx, resp), resolved: true}
 	l.servers = ds24FirstServer(w.serversOf(ctx, cur), first)
 	l.ds = resp.GetRecordsForName("DS", s, "answer")
 	l.dsSigs = filterRRSIGByType(resp.GetRecordsForName("RRSIG", s, "answer"), dns.TypeDS)
@@ -11106,7 +11110,7 @@ func (w *ds24Walker) evaluate(ctx context.Context, n dnsname.Name, apex ds24Apex
 		if len(set.rrs) > 0 {
 			sigs := ds24SignedBy(filterRRSIGByType(set.resp.GetRecordsForName("RRSIG", n, "answer"), set.rrtype), level.cut)
 			rrs := set.rrs
-			switch ds24StatusOf(dnssec22VerifySigs(ctx, sigs, verdict.keys, packetTime(set.resp), func(*dns.RRSIG) []dns.RR { return rrs })) {
+			switch ds24StatusOf(dnssec22VerifySigs(ctx, sigs, verdict.keys, packetTime(ctx, set.resp), func(*dns.RRSIG) []dns.RR { return rrs })) {
 			case ds24Broken:
 				d.unsigned = append(d.unsigned, qtype)
 				continue

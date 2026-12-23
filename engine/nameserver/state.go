@@ -3,6 +3,7 @@ package nameserver
 import (
 	"context"
 	"maps"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -171,6 +172,13 @@ func (c *queryCache) get(key string) (*packet.Packet, bool) {
 		c.observeMissLocked()
 	}
 	return value, ok
+}
+
+func (c *queryCache) has(key string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	_, ok := c.data[key]
+	return ok
 }
 
 func (c *queryCache) set(key string, value *packet.Packet) {
@@ -399,6 +407,7 @@ type CacheStore struct {
 	axfrMu            sync.Mutex
 	axfrCache         map[string]*axfrRecord
 	limits            *runLimits
+	misses            []cacheMiss // queries no_network stopped
 }
 
 // NewCacheStore creates an empty nameserver cache store.
@@ -494,6 +503,37 @@ func (c *CacheStore) RecordQueryRefused(key string) {
 	}
 	c.queryRefused[key]++
 	c.mu.Unlock()
+}
+
+type cacheMiss struct{ server, key string }
+
+// recordMiss keeps a query that no_network stopped, unless ctx is CacheOnly.
+func (c *CacheStore) recordMiss(ctx context.Context, server, key string) {
+	if c == nil || ctx.Value(cacheOnlyKey{}) != nil {
+		return
+	}
+	c.mu.Lock()
+	c.misses = append(c.misses, cacheMiss{server, key})
+	c.mu.Unlock()
+}
+
+// Misses returns the queries no_network stopped whose question no address has cached, sorted, without duplicates.
+func (c *CacheStore) Misses() []string {
+	if c == nil {
+		return nil
+	}
+	c.mu.Lock()
+	misses := slices.Clone(c.misses)
+	caches := slices.Collect(maps.Values(c.cacheByAddress))
+	c.mu.Unlock()
+	var out []string
+	for _, m := range misses {
+		if !slices.ContainsFunc(caches, func(q *queryCache) bool { return q.has(m.key) }) {
+			out = append(out, m.server+" "+m.key)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // QueryRefused returns a copy of the per-nameserver REFUSED response counts.

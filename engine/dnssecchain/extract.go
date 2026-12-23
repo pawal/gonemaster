@@ -11,7 +11,6 @@ import (
 
 	"codeberg.org/pawal/gonemaster/engine/dnsname"
 	"codeberg.org/pawal/gonemaster/engine/dnssecutil"
-	"codeberg.org/pawal/gonemaster/engine/logger"
 	"codeberg.org/pawal/gonemaster/engine/nameserver"
 	"codeberg.org/pawal/gonemaster/engine/packet"
 	"codeberg.org/pawal/gonemaster/engine/profile"
@@ -49,7 +48,7 @@ func Extract(ctx context.Context, in Input) *Summary {
 	if prof == nil {
 		return nil
 	}
-	cctx := cacheOnlyContext(ctx, prof)
+	cctx := nameserver.CacheOnly(ctx)
 
 	at := in.At
 	if at.IsZero() {
@@ -106,15 +105,6 @@ type extractor struct {
 	signed         map[string][]RRSIG         // RRset type -> covering signatures
 	signedRefs     map[string]map[uint16]bool // RRset type -> referenced DNSKEY key tags
 	signedTTL      map[string]uint32          // RRset type -> RRset TTL
-}
-
-// cacheOnlyContext clones the profile with NoNetwork set and swaps in a fresh
-// discard logger so reads cannot query or pollute the run.
-func cacheOnlyContext(ctx context.Context, prof *profile.Profile) context.Context {
-	clone := *prof
-	clone.NoNetwork = true
-	out := profile.WithContext(ctx, &clone)
-	return logger.WithContext(out, logger.New())
 }
 
 func query(ctx context.Context, ns nameserver.Nameserver, name string, qtype string) (packet.Packet, bool) {

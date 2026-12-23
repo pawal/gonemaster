@@ -219,6 +219,7 @@ func (ns Nameserver) QueryWithOptions(ctx context.Context, qname string, qtype s
 	}
 
 	if prof.NoNetwork {
+		ns.cache.recordMiss(ctx, ns.String(), cacheKey)
 		return packet.Packet{}, fmt.Errorf("external query for %s %s attempted to %s while running with no_network", qname, qtype, ns.String())
 	}
 

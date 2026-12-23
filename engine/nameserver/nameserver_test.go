@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -1222,6 +1223,47 @@ func TestAXFRNoNetwork(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "external AXFR query") {
 		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func TestNoNetworkMisses(t *testing.T) {
+	store := NewCacheStore()
+	ns := newCacheNS(t, store, "ns.example", "192.0.2.25")
+	ctx, prof := testContext(t)
+	ns.SetQueryHook(func(_ context.Context, _ string, _ string, _ string, _ *QueryOptions) (packet.Packet, error) {
+		return packet.Packet{Msg: new(dns.Msg)}, nil
+	})
+	if _, err := ns.QueryWithOptions(ctx, "cached.example", "A", nil); err != nil {
+		t.Fatalf("prime cache: %v", err)
+	}
+
+	prof.NoNetwork = true
+	if _, err := ns.QueryWithOptions(ctx, "cached.example", "A", nil); err != nil {
+		t.Fatalf("cached query: %v", err)
+	}
+	for range 2 {
+		if _, err := ns.QueryWithOptions(ctx, "www.example", "AAAA", nil); err == nil {
+			t.Fatal("expected an error for a query that misses the cache")
+		}
+	}
+	if err := ns.AXFR(ctx, "example", nil, ""); err == nil {
+		t.Fatal("expected an error for a zone transfer with no_network")
+	}
+	if _, err := ns.QueryWithOptions(CacheOnly(ctx), "probe.example", "A", nil); err == nil {
+		t.Fatal("expected an error for a cache-only read that misses the cache")
+	}
+	// Cached at the other address: not a miss.
+	ns2 := newCacheNS(t, store, "ns2.example", "192.0.2.26")
+	if _, err := ns2.QueryWithOptions(ctx, "cached.example", "A", nil); err == nil {
+		t.Fatal("expected an error for a query that misses the cache at ns2")
+	}
+
+	want := []string{
+		"ns.example/192.0.2.25 AXFR example IN",
+		"ns.example/192.0.2.25 NAME=www.example|TYPE=AAAA|CLASS=IN|DNSSEC=false|USEVC=false|RECURSE=false|EDNS_SIZE=0",
+	}
+	if got := store.Misses(); !slices.Equal(got, want) {
+		t.Fatalf("Misses() = %q, want %q", got, want)
 	}
 }
 

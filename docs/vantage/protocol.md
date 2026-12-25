@@ -280,25 +280,26 @@ clock from it.
 }
 ```
 
-The `profile` object in the example is shortened. A payload contains the
-complete profile: [example-payload.json](example-payload.json) is a complete
-payload. Its profile is the default profile of release 1.7.36 with every
+The `profile` object in the example is shortened. A payload with a profile
+contains the complete profile: [example-payload.json](example-payload.json) is
+such a payload. Its profile is the default profile of release 1.7.36 with every
 property set.
 
 ## Payload
 
 A payload describes one assignment. The server builds the payload of a test
 once, when the test is submitted, so every node receives the same `domain`,
-`tests`, `profile`, `nameservers`, `ds_info`, `stored_level` and `want`. A
-change of a server setting applies to tests submitted after the change.
+`tests`, `nameservers`, `ds_info`, `stored_level` and `want`, and runs with
+the same profile settings, apart from run rules 4 to 6. A change of a server
+setting applies to tests submitted after the change.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `protocol` | integer | The protocol version of the payload, 1. |
 | `assignment` | string | The opaque id of the assignment. |
 | `domain` | string | The domain to test. |
-| `tests` | array of strings | Testcase ids to run. An empty array means every testcase in `profile.test_cases`. |
-| `profile` | object | The complete profile the node runs with, in the format of a profile file. |
+| `tests` | array of strings | Testcase ids to run. An empty array means every testcase in `test_cases` of the profile. |
+| `profile` | object | The complete profile the node runs with, in the format of a profile file. Absent when the node runs with its own default profile. |
 | `nameservers` | array of objects | Undelegated nameservers, each `{"ns": name, "ip": address}` with `ip` optional. Empty for a delegated test. |
 | `ds_info` | array of objects | Undelegated DS data, each `{"keytag", "algorithm", "digtype", "digest"}`. |
 | `stored_level` | string | The lowest level of the entries the node reports. |
@@ -307,13 +308,26 @@ change of a server setting applies to tests submitted after the change.
 
 The server resolves the profile before it builds the payload: a stored
 profile, profile overrides, excluded testcases and the resolver settings of
-the server are all in `profile`. A payload has no profile id and no separate
-list of excluded testcases.
+the server are all in the resolved profile. A payload has no profile id and no
+separate list of excluded testcases.
 
-The server MUST set every property of the profile in `profile`. A node sets
-a property that the payload lacks to the default of its own engine, and that
-default can differ from the server's when the two are at different output
-revisions.
+The server MAY omit `profile` from the payload it sends to a node only when
+both of these are true:
+
+- The resolved profile is equal to the default profile of the server's engine.
+  The properties in run rule 4 are not compared.
+- The `engine_version` in the node's poll request is equal to that of the
+  server.
+
+In every other case the server MUST send `profile`, with every property of the
+resolved profile set.
+
+A node that receives a payload without `profile`, or with `profile` set to
+`null`, runs with the default profile of its own engine.
+
+A node sets a property that a sent `profile` lacks to the default of its own
+engine. That default can differ from the server's when the two are at
+different output revisions.
 
 The server sets `timeout_seconds` to the time that remains of the timeout of
 the test when it answers the poll.
@@ -336,10 +350,10 @@ A node runs a payload with the engine under these rules:
    drops the result without a report.
 4. The node sets `resolver.source4`, `resolver.source6` and `badkeys.path` in
    the profile from its own options, whatever the payload contains.
-5. The node uses IPv4 only when `net.ipv4` in the payload is true and `ipv4`
+5. The node uses IPv4 only when `net.ipv4` in the profile is true and `ipv4`
    is one of its features. The same applies to IPv6 with `net.ipv6` and
    `ipv6`.
-6. The node keeps `net.allow_non_global_targets` false unless the payload has
+6. The node keeps `net.allow_non_global_targets` false unless the profile has
    it true and the node's own option allows it.
 7. The node reports the entries at `stored_level` and above, and no entry
    below it.
@@ -355,7 +369,7 @@ One request has one report.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `protocol` | integer | The protocol version of the node, 1. |
+| `protocol` | integer | The protocol version of the report, equal to that of the payload. |
 | `assignment` | string | The id from the payload. |
 | `status` | string | `done` or `failed`. |
 | `error` | object | Only with `failed`: `code` and `message`. |
@@ -613,7 +627,7 @@ A node and the central server exchange three versions.
 | Version | Type | Decides |
 |---|---|---|
 | `protocol` | integer | Whether the two can talk. This page specifies 1. |
-| `engine_version` | string | Nothing in the protocol. It names the release in logs and in the result of a test. |
+| `engine_version` | string | Whether the server may omit `profile` from a payload. It also names the release in logs and in the result of a test. |
 | `output_revision` | integer | Whether the results of two engines can be compared. |
 
 ### Protocol version
@@ -635,7 +649,8 @@ change can alter the entries a run produces for some zone: the conditions,
 tags or arguments of a testcase, the query options, the transport, or the
 version of the DNS library. A release that changes only the server, a user
 interface or the documentation leaves it unchanged. Default levels are not
-part of it, because the profile in the payload sets the levels.
+part of it: the profile in the payload sets the levels, and the server omits
+the profile only for a node at its own release.
 
 A node MAY be one output revision behind the central server and MUST NOT be
 ahead of it. A server at revision R assigns work to nodes at R and at R-1. An

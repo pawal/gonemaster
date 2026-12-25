@@ -1,0 +1,11 @@
+{
+  "protocol": 1,
+  "assignment": "p4Vn8TzH3cWe",
+  "domain": "example.com",
+  "tests": [],
+  "nameservers": [],
+  "ds_info": [],
+  "stored_level": "INFO",
+  "timeout_seconds": 280,
+  "want": []
+}

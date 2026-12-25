@@ -16,6 +16,7 @@ const (
 	examplePayload     = "../docs/vantage/example-payload.json"
 	undelegatedPayload = "testdata/undelegated-payload.json"
 	noProfilePayload   = "testdata/no-profile-payload.json"
+	threeTestsPayload  = "testdata/three-tests-payload.json"
 )
 
 func readFile(t *testing.T, path string) []byte {
@@ -25,6 +26,16 @@ func readFile(t *testing.T, path string) []byte {
 		t.Fatal(err)
 	}
 	return text
+}
+
+// parseFile parses the payload in path.
+func parseFile(t *testing.T, path string) Payload {
+	t.Helper()
+	payload, err := ParsePayload(readFile(t, path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return payload
 }
 
 // decodeObject decodes text into a generic object.
@@ -55,7 +66,7 @@ func requireRoundTrip(t *testing.T, text []byte, v any) {
 }
 
 func TestPayloadRoundTrip(t *testing.T) {
-	for _, path := range []string{examplePayload, undelegatedPayload, noProfilePayload} {
+	for _, path := range []string{examplePayload, undelegatedPayload, noProfilePayload, threeTestsPayload} {
 		t.Run(path, func(t *testing.T) {
 			requireRoundTrip(t, readFile(t, path), &Payload{})
 		})
@@ -63,10 +74,7 @@ func TestPayloadRoundTrip(t *testing.T) {
 }
 
 func TestExamplePayloadProfileIsComplete(t *testing.T) {
-	payload, err := ParsePayload(readFile(t, examplePayload))
-	if err != nil {
-		t.Fatal(err)
-	}
+	payload := parseFile(t, examplePayload)
 	effective, err := engine.EffectiveProfile(engine.RunRequest{
 		Domain:         payload.Domain,
 		ProfileData:    string(payload.Profile),
@@ -152,10 +160,7 @@ func TestParsePayload(t *testing.T) {
 }
 
 func TestParsePayloadNoProfile(t *testing.T) {
-	payload, err := ParsePayload(readFile(t, noProfilePayload))
-	if err != nil {
-		t.Fatal(err)
-	}
+	payload := parseFile(t, noProfilePayload)
 	if len(payload.Profile) != 0 {
 		t.Fatalf("profile = %s, want none", payload.Profile)
 	}
@@ -193,10 +198,7 @@ func TestParsePayloadProtocolBeforeFieldTypes(t *testing.T) {
 }
 
 func TestPayloadUndelegated(t *testing.T) {
-	payload, err := ParsePayload(readFile(t, undelegatedPayload))
-	if err != nil {
-		t.Fatal(err)
-	}
+	payload := parseFile(t, undelegatedPayload)
 	nameservers, ds, err := payload.undelegated()
 	if err != nil {
 		t.Fatal(err)

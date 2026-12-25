@@ -662,6 +662,11 @@ The profile in a payload can have a property that the engine of a node at R-1
 does not know. The node MUST ignore that property, log its name and run the
 assignment.
 
+`test_cases` of the profile can have a testcase id that the engine of the node
+does not know. The node ignores that id, and the report has no entry for it.
+An id in `tests` that the engine does not know gives a failed report with the
+code `engine_error`.
+
 A node at R-1 can emit a tag that the profile in the payload has no level
 for. An entry with such a tag has the level `DEBUG`, as it has on the central
 server. It is in the report only when `stored_level` is `DEBUG`.

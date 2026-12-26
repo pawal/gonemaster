@@ -380,7 +380,7 @@ One request has one report.
 | `entries` | array of objects | The log entries of the run at `stored_level` and above. |
 | `query_stats` | object | `queries_ipv4`, `queries_ipv6`, `cache_hits`, `cache_misses`: counters of the run. |
 | `nameserver_timings` | array of objects | One object per queried address, see below. |
-| `sources` | object | The source address the node sent queries from, per family: `ipv4`, `ipv6`. A family the node did not use is absent. |
+| `sources` | object | The source address the node sent queries from, per family: `ipv4`, `ipv6`. A family the node did not use is absent. The address is the one on the host: behind NAT it differs from the address the nameservers receive queries from. |
 | `badkeys_dataset` | string | As in the poll request, for the dataset the run used. |
 | `dnssec_chain` | object | Only when `want` has `dnssec_chain`: the DNSSEC chain summary of the run. |
 
@@ -714,7 +714,8 @@ This version does not specify:
 
 `gonemaster-vantage` is one binary with no state directory and no listening
 port. Every option has a flag and an environment variable, except the token
-itself, which has no flag.
+itself, which has no flag. A flag takes precedence over its environment
+variable. A value that is not valid is a configuration error in both.
 
 | Flag | Environment | Default | Meaning |
 |---|---|---|---|
@@ -747,9 +748,11 @@ payload and the report are the same JSON objects as in the poll response and
 the report request.
 
 When the engine fails, `run` writes a report with the status `failed` and
-exits with status 0. When it cannot use the payload, or when
-`timeout_seconds` passes before the run ends, `run` writes no report and
-exits with status 1.
+exits with status 0. It writes no report and exits with status 1 when:
+
+- it cannot use the payload,
+- neither `ipv4` nor `ipv6` is a feature of the node, or
+- `timeout_seconds` passes before the run ends.
 
 ### Shutdown and exit status
 

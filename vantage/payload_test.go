@@ -109,6 +109,7 @@ func TestParsePayload(t *testing.T) {
 		{name: "stored level above INFO", field: "stored_level", value: "NOTICE", wantErr: "payload: stored_level NOTICE is above INFO"},
 		{name: "zero timeout", field: "timeout_seconds", value: 0, wantErr: "payload: timeout_seconds must be above zero"},
 		{name: "negative timeout", field: "timeout_seconds", value: -1, wantErr: "payload: timeout_seconds must be above zero"},
+		{name: "timeout too long", field: "timeout_seconds", value: int64(9223372037), wantErr: "payload: timeout_seconds 9223372037 is above 9223372036"},
 		{
 			name:    "nameserver without a name",
 			field:   "nameservers",

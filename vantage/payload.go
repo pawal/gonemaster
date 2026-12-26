@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
+	"time"
 
 	"codeberg.org/pawal/gonemaster/engine"
 	"codeberg.org/pawal/gonemaster/engine/logger"
@@ -20,6 +22,9 @@ const WantDNSSECChain = "dnssec_chain"
 
 // maxStoredLevel is the highest level a payload may set in stored_level.
 const maxStoredLevel = "INFO"
+
+// maxTimeoutSeconds is the longest timeout a time.Duration can express.
+const maxTimeoutSeconds = int64(math.MaxInt64 / time.Second)
 
 // Payload describes one assignment.
 type Payload struct {
@@ -92,6 +97,9 @@ func (p Payload) validate() error {
 	}
 	if p.TimeoutSeconds <= 0 {
 		return errors.New("timeout_seconds must be above zero")
+	}
+	if int64(p.TimeoutSeconds) > maxTimeoutSeconds {
+		return fmt.Errorf("timeout_seconds %d is above %d", p.TimeoutSeconds, maxTimeoutSeconds)
 	}
 	_, _, err := p.undelegated()
 	return err

@@ -9,19 +9,20 @@ protocol problems. A test run executes a fixed suite of testcases
 against a zone and emits a structured stream of findings; each
 finding carries a severity, a tag, and machine-readable arguments.
 Findings aggregate into a numeric score and letter grade. The engine
-is exposed through four surfaces: a local CLI (`gonemaster`), a
+is exposed through five surfaces: a local CLI (`gonemaster`), a
 Nagios-compatible probe (`gonemaster-nagios`), an HTTP service with
-embedded web UIs (`gonemaster-server`), and a CLI client for that
-service (`gonemaster-client`).
+embedded web UIs (`gonemaster-server`), a CLI client for that
+service (`gonemaster-client`), and a program that runs one test from a
+JSON payload (`gonemaster-vantage`).
 
 ```
-   [gonemaster]   [gonemaster-nagios]   [gonemaster-client]
-        |                  |                     |
-        |                  |                     | HTTP
-        |                  |                     v
-        |                  |          [gonemaster-server] <--> [Database]
-        |                  |                     |
-        +------------------+---------------------+
+   [gonemaster]   [gonemaster-nagios]   [gonemaster-vantage]   [gonemaster-client]
+        |                  |                     |                      |
+        |                  |                     |                      | HTTP
+        |                  |                     |                      v
+        |                  |                     |           [gonemaster-server] <--> [Database]
+        |                  |                     |                      |
+        +------------------+---------------------+----------------------+
                            |
                            v
                        [engine] --> [DNS]
@@ -32,7 +33,7 @@ shared state across binaries.
 
 ## 2. Component map
 
-gonemaster ships five binaries and three web UIs. The UIs are built
+gonemaster ships six binaries and three web UIs. The UIs are built
 to static assets and embedded into `gonemaster-server` with
 `go:embed`.
 
@@ -45,9 +46,10 @@ to static assets and embedded into `gonemaster-server` with
 | `gonemaster-client` | [cmd/gonemaster-client/](../cmd/gonemaster-client/) | CLI client for the admin API. | `gonemaster-server`. |
 | `gonemaster-nagios` | [cmd/gonemaster-nagios/](../cmd/gonemaster-nagios/) | Nagios-compatible probe. Runs the engine in-process and exits with a Nagios status code. | DNS. |
 | `gonemaster-mcp` | [cmd/gonemaster-mcp/](../cmd/gonemaster-mcp/) | Model Context Protocol (stdio) bridge. Forwards MCP tool calls to the admin API; runs no engine. The same tools are served by `gonemaster-server` at `/api/v1/mcp`. | `gonemaster-server`. |
+| `gonemaster-vantage` | [cmd/gonemaster-vantage/](../cmd/gonemaster-vantage/) | Vantage node program. `run` reads one payload, runs the engine in-process and writes one report. It makes no connection to `gonemaster-server`. | DNS; payload file; badkeys data. |
 
-`gonemaster`, `gonemaster-nagios`, and `gonemaster-server` are
-self-contained: each can run without the others. `gonemaster-client`
+`gonemaster`, `gonemaster-nagios`, `gonemaster-vantage`, and
+`gonemaster-server` are self-contained: each can run without the others. `gonemaster-client`
 and `gonemaster-mcp` require `gonemaster-server`.
 
 ### Embedded UIs
@@ -261,7 +263,8 @@ Further reading: [docs/server/database.md](server/database.md),
 
 `gonemaster-server` runs tests on a fixed worker pool fed from a
 two-tier priority queue. The engine itself is parallel-safe and is
-the same code used by `gonemaster` and `gonemaster-nagios`.
+the same code used by `gonemaster`, `gonemaster-nagios`, and
+`gonemaster-vantage`.
 
 ### Engine isolation
 
@@ -350,7 +353,7 @@ Build is driven by the [Makefile](../Makefile). CI runs on
 
 | Target | Output | Notes |
 |---|---|---|
-| `make build` | All four binaries into `bin/`. | Builds the embedded UIs first. |
+| `make build` | All six binaries into `bin/`. | Builds the embedded UIs first. |
 | `make build-gonemaster-server` | `bin/gonemaster-server` with all three UIs embedded. | Default. Requires Node >= 20 and npm >= 9. |
 | `make build-gonemaster-server-noui` | `bin/gonemaster-server` without UIs. | Uses build tag `nogui`. |
 | `make build-gonemaster[-server]-badkeys-embed` | Variant with the badkeys blocklist baked in. | Uses build tag `badkeys_embed`. Downloads the blocklist via `badkeys-update-embed`. |
@@ -972,10 +975,11 @@ Top-level directories tracked in the repository.
 
 | Path | Contents |
 |---|---|
-| [cmd/](../cmd/) | Binary entry points: `gonemaster`, `gonemaster-server`, `gonemaster-client`, `gonemaster-nagios`, `gonemaster-mcp`. |
+| [cmd/](../cmd/) | Binary entry points: `gonemaster`, `gonemaster-server`, `gonemaster-client`, `gonemaster-nagios`, `gonemaster-mcp`, `gonemaster-vantage`. |
 | [engine/](../engine/) | DNS test engine. Parallel-safe; each `engine.Run` builds isolated per-run state. |
 | [server/](../server/) | HTTP handlers, job queue, batches, snapshots, persistence drivers, the MCP endpoint. |
 | [mcpbridge/](../mcpbridge/) | The MCP tools and their admin API client, shared by `gonemaster-mcp` and the server endpoint. |
+| [vantage/](../vantage/) | Payload, run and report of the vantage node protocol. Imports `engine/` and no package under `server/`. |
 | [internal/](../internal/) | Test fakes and small helpers shared across packages. |
 | [scoring/](../scoring/) | Score and grade computation from run entries. |
 | [share/](../share/) | Embedded assets: default profile, named.root, IANA registries, translations, badkeys data. |

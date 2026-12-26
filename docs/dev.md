@@ -207,6 +207,30 @@ func main() {
   and its message `panic: <value>`. A caller distinguishes it with
   `errors.As`.
 
+## Output revision
+`engine.OutputRevision` is an integer that identifies the output of the engine.
+A central server compares it with the revision of a vantage node, as defined in
+[protocol.md](vantage/protocol.md).
+
+A change MUST raise the revision when it can alter the entries a run produces
+for some zone. Such a change is one to:
+- the conditions, tags or arguments of a testcase
+- the query options or the transport
+- the version of the DNS library
+
+A change to the server, a user interface, the documentation, the message
+translations or the default levels MUST NOT raise it.
+
+The revision MUST NOT rise by more than one between two releases, because a node
+is allowed to be one revision behind the server. The first such change after a
+release raises it and adds an entry for the new revision to
+`engine.ChangedTestcases`, with the ids of the testcases it changed, or `all`
+for a new version of the DNS library. A later change before the next release
+adds its testcases to that entry.
+
+No test detects a missing raise. Before a release, the changes since the
+previous tag MUST be checked against this rule.
+
 ## Caching and tuning knobs
 - Per-run nameserver caches (query cache + error cache) isolate concurrent runs.
 - Hard network errors (host/network unreachable) are remembered per run, on the

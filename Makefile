@@ -15,7 +15,7 @@ UI_ANALYSIS_STAMP := $(UI_ANALYSIS_DIR)/node_modules/.install-stamp
 NODE_RANGE := ^22.17 or 24+
 NPM_MIN ?= 11
 
-CMDS := gonemaster gonemaster-server gonemaster-client gonemaster-nagios gonemaster-mcp
+CMDS := gonemaster gonemaster-server gonemaster-client gonemaster-nagios gonemaster-mcp gonemaster-vantage
 CMD ?= all
 
 .PHONY: help build build-all test install ui-build ui-install ui-dev ui-test \
@@ -23,8 +23,8 @@ CMD ?= all
 	ui-analysis-build ui-analysis-install ui-analysis-dev ui-analysis-test clean \
 	build-gonemaster build-gonemaster-badkeys-embed build-gonemaster-server build-gonemaster-server-noui \
 	build-gonemaster-server-badkeys-embed build-gonemaster-server-noui-badkeys-embed build-gonemaster-client \
-	build-gonemaster-nagios build-gonemaster-mcp install-gonemaster install-gonemaster-badkeys-embed install-gonemaster-server install-gonemaster-client \
-	install-gonemaster-nagios install-gonemaster-mcp ui-check test-go test-integration vet fmt-check race race-ci fuzz tag-coverage \
+	build-gonemaster-nagios build-gonemaster-mcp build-gonemaster-vantage install-gonemaster install-gonemaster-badkeys-embed install-gonemaster-server install-gonemaster-client \
+	install-gonemaster-nagios install-gonemaster-mcp install-gonemaster-vantage ui-check test-go test-integration vet fmt-check race race-ci fuzz tag-coverage \
 	spec-export-implemented spec-export-tags spec-export spec-validate spec-validate-scan spec-check \
 	spec-export-testcase-descriptions spec-check-testcase-descriptions spec-check-possible-tags \
 	spec-generate-tags spec-check-tags spec-export-log-args spec-check-coherency spec-check-log-args spec-check-i18n-placeholders \
@@ -64,6 +64,7 @@ help:
 	@echo "  build-gonemaster-client       Build the HTTP API client"
 	@echo "  build-gonemaster-nagios       Build the Nagios plugin"
 	@echo "  build-gonemaster-mcp          Build the MCP (Model Context Protocol) bridge"
+	@echo "  build-gonemaster-vantage      Build the vantage node program"
 	@echo "  spec-export        Refresh generated specification inventories (JSON)"
 	@echo "  spec-check-possible-tags  Check the possible-tags inventory (JSON + markdown) is up to date"
 	@echo "  spec-export-testcase-descriptions  Refresh the site testcase-description data file (TOML)"
@@ -219,6 +220,9 @@ build-gonemaster-nagios: $(BIN_DIR)
 build-gonemaster-mcp: $(BIN_DIR)
 	$(GO) build -ldflags "-X main.version=$(VERSION)" -o $(BIN_DIR)/gonemaster-mcp ./cmd/gonemaster-mcp
 
+build-gonemaster-vantage: $(BIN_DIR)
+	$(GO) build -o $(BIN_DIR)/gonemaster-vantage ./cmd/gonemaster-vantage
+
 test-go:
 	$(GO) test ./...
 
@@ -285,6 +289,9 @@ install-gonemaster-nagios:
 
 install-gonemaster-mcp:
 	$(GO) install -ldflags "-X main.version=$(VERSION)" ./cmd/gonemaster-mcp
+
+install-gonemaster-vantage:
+	$(GO) install ./cmd/gonemaster-vantage
 
 vet:
 	$(GO) vet ./...

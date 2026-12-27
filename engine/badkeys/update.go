@@ -147,6 +147,22 @@ func (u Updater) Update(outputDir string, w io.Writer) error {
 	return nil
 }
 
+// DatasetID returns blocklist_sha256 from badkeysdata.json in dir, empty when either file is absent or unreadable.
+func DatasetID(dir string) string {
+	if _, err := os.Stat(filepath.Join(dir, "blocklist.dat")); err != nil {
+		return ""
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "badkeysdata.json"))
+	if err != nil {
+		return ""
+	}
+	var data Metadata
+	if json.Unmarshal(raw, &data) != nil {
+		return ""
+	}
+	return data.BlocklistSHA256
+}
+
 // DefaultDataDir returns the default user data directory for badkeys files.
 // On Linux/macOS: ~/.local/share/gonemaster/badkeys
 // On other platforms: ~/.gonemaster/badkeys

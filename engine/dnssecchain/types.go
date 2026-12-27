@@ -78,6 +78,21 @@ type Summary struct {
 	NSNames []NSName `json:"ns_names,omitempty"`
 }
 
+// Evidence ranks a summary for keeping one of several: parent evidence 2, child evidence 1, nil -1.
+func (s *Summary) Evidence() int {
+	if s == nil {
+		return -1
+	}
+	score := 0
+	if len(s.Parent.ServersQueried) > 0 || s.Parent.DSSource == DSSourceInput {
+		score += 2
+	}
+	if len(s.Child.ServersQueried) > 0 {
+		score++
+	}
+	return score
+}
+
 // Parent holds the DS evidence gathered from the parent zone's servers.
 type Parent struct {
 	DSSource           string   `json:"ds_source"`

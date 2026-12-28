@@ -453,6 +453,12 @@ A failed report MAY contain the entries the run produced before it failed.
 }
 ```
 
+[example-report.json](example-report.json) is a report that `gonemaster-vantage`
+wrote for a payload with the domain `nlnetlabs.nl` and the profile of
+[example-payload.json](example-payload.json). Most entries and all but three
+timing objects are removed, and the addresses in `sources` are replaced with
+documentation addresses. The counters are those of the complete run.
+
 ### Size and encoding
 
 A node MAY send a report with `Content-Encoding: gzip`. The server limits the

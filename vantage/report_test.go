@@ -34,6 +34,10 @@ func TestReportRoundTrip(t *testing.T) {
 	requireRoundTrip(t, pageExample(t, "Report"), &Report{})
 }
 
+func TestExampleReportRoundTrip(t *testing.T) {
+	requireRoundTrip(t, readFile(t, "../docs/vantage/example-report.json"), &Report{})
+}
+
 func TestReportOptionalFields(t *testing.T) {
 	required := []string{
 		"assignment", "badkeys_dataset", "duration_ms", "engine_version", "entries", "nameserver_timings",

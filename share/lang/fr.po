@@ -4590,6 +4590,10 @@ msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."
 msgstr "Exécution du module {module} terminée."
 
+msgctxt "SYSTEM:MALFORMED_RESPONSE"
+msgid "Malformed response from {ns} at {address} to the {query_type} query for {query_name} over {protocol}: {reason}."
+msgstr "Réponse mal formée de {ns} à {address} à la requête {query_type} pour {query_name} via {protocol} : {reason}."
+
 msgctxt "SYSTEM:NON_GLOBAL_QUERY_BLOCKED"
 msgid "Query to {ns} skipped: {address} is a private or non-globally-reachable address."
 msgstr "Requête vers {ns} ignorée : {address} est une adresse privée ou non joignable globalement."

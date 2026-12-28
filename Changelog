@@ -9,18 +9,21 @@ All notable changes to all gonemaster components will be documented in this file
 - docs: the vantage node protocol for multi-vantage testing
 - vantage: payload and report types of the vantage node protocol
 - cli: `gonemaster-vantage run` runs one payload of the vantage node protocol and writes its report
+- engine: `MALFORMED_RESPONSE` (NOTICE) for a response that breaks the DNS message format
 - tools: `make registry-check` compares the IANA DNSSEC algorithm and digest registries with the engine's snapshots
 
 ### Changed
 
 - dnssec01, dnssec05: algorithm 19 (MTL-ML-DSA-44) is OK, was UNASSIGNED
+- cli: cache file version 4; versions 2 and 3 are still read
 - engine: the dnssecutil policy follows RFC 9905 and RFC 9906 for RSASHA1 signing and GOST validation
 
 ### Fixed
 
 - dnssec01: the DS owner name is compared case-insensitively
 - docs: option names on the documentation site have two hyphens, not a dash
-- engine: a query is not repeated when the server's reply cannot be parsed
+- engine: no retry after a response that cannot be parsed
+- engine: a response with another OPCODE than the query is a failed query
 
 ### Security
 

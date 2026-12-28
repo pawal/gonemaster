@@ -31,3 +31,11 @@ Header: Group of checks did not complete
 Description:
 
 An internal error in this service stopped a group of checks before it finished, so the results lack what those checks would have found. The other checks ran, and the grade comes from them. The error is not a fault found in your domain. Run the test again; if it repeats, report it together with the domain name.
+
+## Tag MALFORMED_RESPONSE
+
+Header: Malformed response from a nameserver
+
+Description:
+
+A nameserver answered a query with a message that breaks the DNS format, so this service could not use the answer and treated the query as failed. Examples are a second OPT record, extra bytes after the message, a message that ends too early, and an operation code that differs from the one in the query. Resolvers may reject the same answers. This finding does not change the score.

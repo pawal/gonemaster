@@ -282,8 +282,7 @@ clock from it.
 
 The `profile` object in the example is shortened. A payload with a profile
 contains the complete profile: [example-payload.json](example-payload.json) is
-such a payload. Its profile is the default profile of release 1.7.36 with every
-property set.
+such a payload. Its profile is the default profile with every property set.
 
 ## Payload
 

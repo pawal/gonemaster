@@ -209,9 +209,90 @@ func TestExchangeUnparseableTCPFallbackReply(t *testing.T) {
 }
 
 func TestMalformedResponseIsNotATimeout(t *testing.T) {
-	for _, reason := range []string{ReasonMultipleOPT, ReasonTrailingOctets, ReasonTruncated, ReasonUnparseable} {
+	for _, reason := range MalformedReasons {
 		if err := (&MalformedResponse{Reason: reason, err: &dns.UnpackError{Err: "overflow name"}}); isTimeoutErr(err) {
 			t.Errorf("%v is a timeout", err)
 		}
+	}
+}
+
+// setOpcode returns wire with the opcode field set.
+func setOpcode(wire []byte, opcode uint8) []byte {
+	wire[2] = wire[2]&^0x78 | opcode<<3
+	return wire
+}
+
+func TestExchangeOpcodeMismatchIsNotRetried(t *testing.T) {
+	noQuestion := func(w []byte) []byte { return append(slices.Clone(w[:4]), make([]byte, 8)...) }
+	tests := []struct {
+		name  string
+		alter func([]byte) []byte
+		text  string
+	}{
+		{name: "NOTIFY", alter: func(w []byte) []byte { return setOpcode(w, dns.OpcodeNotify) }, text: "NOTIFY"},
+		{name: "UPDATE", alter: func(w []byte) []byte { return setOpcode(w, dns.OpcodeUpdate) }, text: "UPDATE"},
+		{name: "STATUS", alter: func(w []byte) []byte { return setOpcode(w, 2) }, text: "STATUS"},
+		{name: "unassigned", alter: func(w []byte) []byte { return setOpcode(w, 15) }, text: "OPCODE15"},
+		{name: "no question section", alter: func(w []byte) []byte { return noQuestion(setOpcode(w, dns.OpcodeNotify)) }, text: "NOTIFY"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var hits atomic.Int32
+			sent := make(chan []byte, 3)
+			addr, shutdown := startUDPDNSServer(t, func(_ context.Context, w dns.ResponseWriter, req *dns.Msg) {
+				hits.Add(1)
+				wire := tt.alter(replyWire(t, req))
+				sent <- wire
+				_, _ = packet.FromWire(wire).WriteTo(w)
+			})
+			defer shutdown()
+
+			pkt, err := retryingClient().Exchange(t.Context(), addr, BuildQuery("opcode.example", dns.TypeA))
+			malformed := requireMalformed(t, err, "opcode_mismatch", "udp")
+			if want := <-sent; pkt.Msg != nil || !slices.Equal(malformed.Data, want) {
+				t.Fatalf("packet = %v, data = %x, want no message and %x", pkt.Msg, malformed.Data, want)
+			}
+			if got := hits.Load(); got != 1 {
+				t.Fatalf("queries = %d, want 1", got)
+			}
+			if !strings.Contains(err.Error(), tt.text) {
+				t.Fatalf("error = %q, want the opcode %q in it", err, tt.text)
+			}
+		})
+	}
+}
+
+func TestExchangeOpcodeMismatchOverTCPFallback(t *testing.T) {
+	addr, _, shutdownTCP := startTCPDNSServer(t, func(_ context.Context, w dns.ResponseWriter, req *dns.Msg) {
+		_, _ = packet.FromWire(setOpcode(replyWire(t, req), dns.OpcodeNotify)).WriteTo(w)
+	}, nil)
+	defer shutdownTCP()
+	defer startUDPServerOnAddr(t, addr, func(_ context.Context, w dns.ResponseWriter, req *dns.Msg) {
+		resp := &dns.Msg{MsgHeader: req.MsgHeader, Question: req.Question}
+		dnsutil.SetReply(resp)
+		resp.Truncated = true
+		_, _ = resp.WriteTo(w)
+	})()
+
+	_, err := retryingClient().Exchange(t.Context(), addr, BuildQuery("opcode.example", dns.TypeA))
+	requireMalformed(t, err, "opcode_mismatch", "tcp")
+}
+
+func TestExchangeQuestionMismatchIsRetried(t *testing.T) {
+	var hits atomic.Int32
+	addr, shutdown := startUDPDNSServer(t, func(_ context.Context, w dns.ResponseWriter, req *dns.Msg) {
+		hits.Add(1)
+		other := BuildQuery("other.example", dns.TypeA)
+		other.MsgHeader = req.MsgHeader
+		_, _ = packet.FromWire(setOpcode(replyWire(t, other), dns.OpcodeNotify)).WriteTo(w)
+	})
+	defer shutdown()
+
+	_, err := retryingClient().Exchange(t.Context(), addr, BuildQuery("opcode.example", dns.TypeA))
+	if !errors.Is(err, ErrQuestionMismatch) || isMalformed(err) {
+		t.Fatalf("error = %v, want ErrQuestionMismatch", err)
+	}
+	if got := hits.Load(); got != 3 {
+		t.Fatalf("queries = %d, want 3", got)
 	}
 }

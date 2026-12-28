@@ -392,20 +392,29 @@ const (
 	ReasonTrailingOctets = "trailing_octets"
 	ReasonTruncated      = "truncated"
 	ReasonUnparseable    = "unparseable"
+	ReasonOpcodeMismatch = "opcode_mismatch"
 )
 
-// MalformedResponse reports a reply to the query that could not be parsed.
+// MalformedReasons lists every reason of a MalformedResponse.
+var MalformedReasons = []string{
+	ReasonMultipleOPT, ReasonTrailingOctets, ReasonTruncated, ReasonUnparseable, ReasonOpcodeMismatch,
+}
+
+// MalformedResponse reports a reply to the query that could not be parsed or has another opcode.
 type MalformedResponse struct {
 	// Reason is one of the Reason constants.
 	Reason string
 	// Protocol is "udp" or "tcp".
 	Protocol string
-	// Data is a copy of the received octets.
+	// Data is a copy of the received octets, nil when the error comes from a cache.
 	Data []byte
 	err  error
 }
 
 func (e *MalformedResponse) Error() string {
+	if e.err == nil {
+		return fmt.Sprintf("malformed response (%s)", e.Reason)
+	}
 	return fmt.Sprintf("malformed response (%s): %v", e.Reason, e.err)
 }
 
@@ -433,26 +442,36 @@ func classifyUnpackError(err error) string {
 	}
 }
 
-// checkReply types a parse failure and refuses a reply that answers another question (RFC 5452 section 9.1).
+// checkReply types a parse failure and refuses a reply with another question (RFC 5452 section 9.1) or opcode (RFC 1035 section 4.1.1).
 func checkReply(query, resp *dns.Msg, rtt time.Duration, err error, useTCP bool) (*dns.Msg, time.Duration, error) {
 	// The library parses before it checks QR and the ID, so both are checked here.
 	if reason := classifyUnpackError(err); reason != "" && resp != nil && resp.Response && resp.ID == query.ID {
-		return nil, rtt, &MalformedResponse{
-			Reason:   reason,
-			Protocol: protocolName(useTCP),
-			Data:     bytes.Clone(packet.Wire(resp)),
-			err:      err,
-		}
+		return nil, rtt, newMalformed(reason, resp, useTCP, err)
 	}
-	if err != nil || resp == nil || len(resp.Question) == 0 || len(query.Question) == 0 {
+	if err != nil || resp == nil {
 		return resp, rtt, err
 	}
-	q, r := query.Question[0], resp.Question[0]
-	if dns.RRToType(q) != dns.RRToType(r) || q.Header().Class != r.Header().Class ||
-		!dns.EqualName(q.Header().Name, r.Header().Name) {
-		return nil, rtt, ErrQuestionMismatch
+	if len(resp.Question) > 0 && len(query.Question) > 0 {
+		q, r := query.Question[0], resp.Question[0]
+		if dns.RRToType(q) != dns.RRToType(r) || q.Header().Class != r.Header().Class ||
+			!dns.EqualName(q.Header().Name, r.Header().Name) {
+			return nil, rtt, ErrQuestionMismatch
+		}
+	}
+	if resp.Opcode != query.Opcode {
+		return nil, rtt, newMalformed(ReasonOpcodeMismatch, resp, useTCP, fmt.Errorf("opcode %s in the reply to a %s query",
+			dnsutil.OpcodeToString(resp.Opcode), dnsutil.OpcodeToString(query.Opcode)))
 	}
 	return resp, rtt, nil
+}
+
+func newMalformed(reason string, resp *dns.Msg, useTCP bool, err error) *MalformedResponse {
+	return &MalformedResponse{
+		Reason:   reason,
+		Protocol: protocolName(useTCP),
+		Data:     bytes.Clone(packet.Wire(resp)),
+		err:      err,
+	}
 }
 
 func prepareWireMessage(msg *dns.Msg, useTCP bool) (*dns.Msg, error) {

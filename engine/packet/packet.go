@@ -29,6 +29,8 @@ type Packet struct {
 	// empty when the transport is unknown: synthesized packets, and entries
 	// restored from cache files written before the field existed.
 	Protocol string
+	// Malformed is the reason a reply could not be used. Msg is then nil.
+	Malformed string
 	// Log is the logger associated with the query context.
 	Log *logger.Logger
 }

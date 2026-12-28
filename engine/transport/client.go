@@ -1,6 +1,7 @@
 package transport
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -204,6 +205,9 @@ func (c *Client) Exchange(ctx context.Context, server string, msg *dns.Msg) (pac
 					break
 				}
 			}
+			if isMalformed(err) {
+				return packet.Packet{}, err
+			}
 			lastErr = err
 			continue
 		}
@@ -218,6 +222,9 @@ func (c *Client) Exchange(ctx context.Context, server string, msg *dns.Msg) (pac
 						lastErr = cerr
 						break
 					}
+				}
+				if isMalformed(err) {
+					return packet.Packet{}, err
 				}
 				lastErr = err
 				continue
@@ -354,7 +361,7 @@ func (c *Client) exchangeWithConnCancelable(ctx context.Context, client *dns.Cli
 
 	if ctx == nil || ctx.Done() == nil {
 		resp, rtt, err := client.ExchangeWithConn(ctx, wireMsg, conn)
-		return checkQuestion(wireMsg, resp, rtt, err)
+		return checkReply(wireMsg, resp, rtt, err, useTCP)
 	}
 
 	done := make(chan struct{})
@@ -373,14 +380,70 @@ func (c *Client) exchangeWithConnCancelable(ctx context.Context, client *dns.Cli
 	if cerr := ctx.Err(); cerr != nil {
 		return nil, 0, cerr
 	}
-	return checkQuestion(wireMsg, resp, rtt, err)
+	return checkReply(wireMsg, resp, rtt, err, useTCP)
 }
 
 // ErrQuestionMismatch reports a reply whose question differs from the query.
 var ErrQuestionMismatch = errors.New("reply question does not match the query")
 
-// checkQuestion refuses a reply that answers another question (RFC 5452 section 9.1).
-func checkQuestion(query, resp *dns.Msg, rtt time.Duration, err error) (*dns.Msg, time.Duration, error) {
+// Reasons of a MalformedResponse.
+const (
+	ReasonMultipleOPT    = "multiple_opt"
+	ReasonTrailingOctets = "trailing_octets"
+	ReasonTruncated      = "truncated"
+	ReasonUnparseable    = "unparseable"
+)
+
+// MalformedResponse reports a reply to the query that could not be parsed.
+type MalformedResponse struct {
+	// Reason is one of the Reason constants.
+	Reason string
+	// Protocol is "udp" or "tcp".
+	Protocol string
+	// Data is a copy of the received octets.
+	Data []byte
+	err  error
+}
+
+func (e *MalformedResponse) Error() string {
+	return fmt.Sprintf("malformed response (%s): %v", e.Reason, e.err)
+}
+
+func (e *MalformedResponse) Unwrap() error { return e.err }
+
+func isMalformed(err error) bool {
+	_, ok := errors.AsType[*MalformedResponse](err)
+	return ok
+}
+
+// classifyUnpackError returns the reason for a library unpack error, empty for any other error.
+func classifyUnpackError(err error) string {
+	unpackErr, ok := errors.AsType[*dns.UnpackError](err)
+	switch {
+	case !ok:
+		return ""
+	case unpackErr.Err == "multiple OPT RRs":
+		return ReasonMultipleOPT
+	case strings.HasSuffix(unpackErr.Err, " more octets"):
+		return ReasonTrailingOctets
+	case strings.HasPrefix(unpackErr.Err, "overflow"):
+		return ReasonTruncated
+	default:
+		return ReasonUnparseable
+	}
+}
+
+// checkReply types a parse failure and refuses a reply that answers another question (RFC 5452 section 9.1).
+func checkReply(query, resp *dns.Msg, rtt time.Duration, err error, useTCP bool) (*dns.Msg, time.Duration, error) {
+	// The library parses before it checks QR and the ID, so both are checked here.
+	if reason := classifyUnpackError(err); reason != "" && resp != nil && resp.Response && resp.ID == query.ID {
+		return nil, rtt, &MalformedResponse{
+			Reason:   reason,
+			Protocol: protocolName(useTCP),
+			Data:     bytes.Clone(packet.Wire(resp)),
+			err:      err,
+		}
+	}
 	if err != nil || resp == nil || len(resp.Question) == 0 || len(query.Question) == 0 {
 		return resp, rtt, err
 	}

@@ -20,6 +20,7 @@ All notable changes to all gonemaster components will be documented in this file
 
 - dnssec01: the DS owner name is compared case-insensitively
 - docs: option names on the documentation site have two hyphens, not a dash
+- engine: a query is not repeated when the server's reply cannot be parsed
 
 ### Security
 

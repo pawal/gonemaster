@@ -30,6 +30,7 @@ _Do not edit by hand - regenerate with the command above._
 | `CASE_QUERY_SAME_RC` | `DEBUG` | [nameserver09](../tests/nameserver/nameserver09.md) | yes |
 | `DIFFERENT_SOURCE_IP` | `WARNING` | [nameserver04](../tests/nameserver/nameserver04.md) | yes |
 | `EDNS0_SUPPORT` | `INFO` | [nameserver02](../tests/nameserver/nameserver02.md) | yes |
+| `EDNS_MULTIPLE_OPT` | `ERROR` | [nameserver02](../tests/nameserver/nameserver02.md) | yes |
 | `EDNS_RESPONSE_WITHOUT_EDNS` | `ERROR` | [nameserver02](../tests/nameserver/nameserver02.md) | yes |
 | `EDNS_VERSION_ERROR` | `ERROR` | [nameserver02](../tests/nameserver/nameserver02.md) | yes |
 | `IPV4_DISABLED` | `DEBUG2` | [nameserver01](../tests/nameserver/nameserver01.md), [nameserver02](../tests/nameserver/nameserver02.md), [nameserver03](../tests/nameserver/nameserver03.md), [nameserver04](../tests/nameserver/nameserver04.md), [nameserver05](../tests/nameserver/nameserver05.md), [nameserver07](../tests/nameserver/nameserver07.md), [nameserver08](../tests/nameserver/nameserver08.md), [nameserver09](../tests/nameserver/nameserver09.md), [nameserver10](../tests/nameserver/nameserver10.md), [nameserver11](../tests/nameserver/nameserver11.md), [nameserver12](../tests/nameserver/nameserver12.md), [nameserver13](../tests/nameserver/nameserver13.md), [nameserver15](../tests/nameserver/nameserver15.md), [nameserver16](../tests/nameserver/nameserver16.md), [nameserver17](../tests/nameserver/nameserver17.md), [nameserver18](../tests/nameserver/nameserver18.md) | yes |

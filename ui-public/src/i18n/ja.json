@@ -508,6 +508,8 @@
   "pub.tag.nameserver.IS_A_RECURSOR.desc": "お客様のドメインに登録されているネームサーバーが、ご自身のゾーンとは無関係の再帰的クエリに応答しました。これは、そのサーバーがオープンリゾルバーとして動作していることを意味します。オープンリカーサーはサービス拒否(DoS)の増幅攻撃に悪用される可能性があり、そのサーバーの運用者は、サーバーを経由して生成されたトラフィックについて責任を問われる場合があります。",
   "pub.tag.nameserver.BREAKS_ON_EDNS.header": "ネームサーバーがEDNSクエリで正しく動作しない",
   "pub.tag.nameserver.BREAKS_ON_EDNS.desc": "チェックが標準的なクエリにEDNS(0)拡張を追加したところ、あるネームサーバーが応答を停止したか、意味をなさないデータを返しました。EDNSはDNSSECを含むすべての最新のリゾルバーで必須となっているため、これを扱えないサーバーは応答を破棄されるか、お客様に到達しようとするリゾルバーから繰り返し再試行を引き起こすことになります。",
+  "pub.tag.nameserver.EDNS_MULTIPLE_OPT.header": "EDNS応答に複数のOPTレコード",
+  "pub.tag.nameserver.EDNS_MULTIPLE_OPT.desc": "ネームサーバーがEDNSクエリに対して複数のOPTレコードを含む応答を返しました。DNSメッセージに含められるOPTレコードは1つだけで、リゾルバーはこの規則に違反する応答を拒否する可能性があります。その場合、そのリゾルバーの利用者はお客様のドメインを名前解決できません。ネームサーバーソフトウェアを更新し、その手前にあるファイアウォールやロードバランサーがDNS応答を変更していないか確認してください。",
   "pub.tag.nameserver.EDNS_RESPONSE_WITHOUT_EDNS.header": "EDNSヘッダーのないEDNS応答",
   "pub.tag.nameserver.EDNS_RESPONSE_WITHOUT_EDNS.desc": "あるネームサーバーがEDNSクエリに応答しましたが、その応答に必須のEDNS/OPTレコードを含めていませんでした。リゾルバーは、サーバーがEDNS拡張を理解したことを確認するためにOPTレコードを使用します。これがないと、リゾルバーは応答を信頼できないものとして扱い、プレーンなDNSにフォールバックする可能性があり、その過程でDNSSECや大きな応答サイズが無効化されてしまいます。",
   "pub.tag.nameserver.EDNS_VERSION_ERROR.header": "EDNSバージョンの扱いが不正",

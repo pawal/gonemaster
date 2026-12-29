@@ -392,7 +392,8 @@ Default pipeline (every push and pull request):
 6. `build_server_with_ui` - confirm `gonemaster-server` builds with
    UI embedding.
 7. `deploy_pages` (main branch only) - build the Hugo docs site and
-   force-push to `codeberg.org/pawal/gonemaster:pages`.
+   force-push to `codeberg.org/pawal/gonemaster:pages`. A `git-pages`
+   webhook in the repository settings publishes that branch.
 
 Every Go step points `GOCACHE` and `GOMODCACHE` at the shared
 workspace volume, so steps that start later reuse the compiled

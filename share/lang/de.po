@@ -4155,6 +4155,10 @@ msgctxt "NAMESERVER:EDNS0_SUPPORT"
 msgid "The following nameservers support EDNS0 : {servers}."
 msgstr "Die folgenden Nameserver unterstützen EDNS0: {servers}."
 
+msgctxt "NAMESERVER:EDNS_MULTIPLE_OPT"
+msgid "More than one OPT record in the response from {ns}/{address} to a query with EDNS for {domain}."
+msgstr "Mehr als ein OPT-Record in der Antwort von {ns}/{address} auf eine Abfrage mit EDNS nach {domain}."
+
 msgctxt "NAMESERVER:EDNS_RESPONSE_WITHOUT_EDNS"
 msgid ""
 "Response without EDNS from {ns}/{address} on query with EDNS0 asking for {domain}."

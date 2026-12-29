@@ -118,6 +118,14 @@ Description:
 
 A nameserver stopped answering or returned nonsense when the check added the EDNS(0) extension to a standard query. EDNS is required by every modern resolver, DNSSEC included, so a server that cannot handle it will have its responses discarded or will trigger repeated retries from the resolvers trying to reach you.
 
+## Tag EDNS_MULTIPLE_OPT
+
+Header: More than one OPT record in an EDNS reply
+
+Description:
+
+A nameserver answered an EDNS query with more than one OPT record. A DNS message can have only one, and resolvers may reject a reply that breaks this rule. Their users then cannot look up your domain. Update the nameserver software, and check any firewall or load balancer in front of it that changes DNS replies.
+
 ## Tag EDNS_RESPONSE_WITHOUT_EDNS
 
 Header: EDNS reply without EDNS header

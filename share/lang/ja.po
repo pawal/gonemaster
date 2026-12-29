@@ -1107,6 +1107,10 @@ msgid "No response from {ns}/{address} when EDNS is used in query asking for {do
 msgstr ""
 "{domain} へのクエリで EDNS を使用した際、{ns}/{address} から応答がありません。"
 
+msgctxt "NAMESERVER:EDNS_MULTIPLE_OPT"
+msgid "More than one OPT record in the response from {ns}/{address} to a query with EDNS for {domain}."
+msgstr "{domain} に対する EDNS 付きクエリへの {ns}/{address} からの応答に複数の OPTレコードがあります。"
+
 msgctxt "NAMESERVER:EDNS_RESPONSE_WITHOUT_EDNS"
 msgid ""
 "Response without EDNS from {ns}/{address} on query with EDNS0 asking for {domain}."
@@ -1593,6 +1597,10 @@ msgstr "テスト {testcase} は完了しませんでした: {exception}"
 msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."
 msgstr "モジュール {module} の実行が完了しました。"
+
+msgctxt "SYSTEM:MALFORMED_RESPONSE"
+msgid "Malformed response from {ns} at {address} to the {query_type} query for {query_name} over {protocol}: {reason}."
+msgstr "{ns} ({address}) から {query_name} の {query_type} クエリ ({protocol}) に対して不正な形式の応答がありました: {reason}。"
 
 msgctxt "SYSTEM:NON_GLOBAL_QUERY_BLOCKED"
 msgid "Query to {ns} skipped: {address} is a private or non-globally-reachable address."

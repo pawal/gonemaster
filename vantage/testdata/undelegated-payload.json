@@ -1,0 +1,22 @@
+{
+  "protocol": 1,
+  "assignment": "u7Kd2LmQ9sYb",
+  "domain": "example.com",
+  "tests": [],
+  "profile": {"net": {"ipv4": true, "ipv6": true}},
+  "nameservers": [
+    {"ns": "ns1.example.net", "ip": "192.0.2.53"},
+    {"ns": "ns2.example.net"}
+  ],
+  "ds_info": [
+    {
+      "keytag": 12345,
+      "algorithm": 13,
+      "digtype": 2,
+      "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    }
+  ],
+  "stored_level": "INFO",
+  "timeout_seconds": 280,
+  "want": ["dnssec_chain"]
+}

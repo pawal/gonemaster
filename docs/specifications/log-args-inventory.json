@@ -8,13 +8,13 @@
     "logSystem(tag, args), logSystemWithLogger(..., tag, args)"
   ],
   "summary": {
-    "file_count": 152,
-    "log_call_count": 780,
-    "unique_tag_count": 564,
-    "unique_key_count": 94,
+    "file_count": 153,
+    "log_call_count": 782,
+    "unique_tag_count": 566,
+    "unique_key_count": 96,
     "ns_string_call_count": 0,
     "packed_list_only_key_count": 0,
-    "unresolved_log_call_count": 130
+    "unresolved_log_call_count": 131
   },
   "keys": {
     "aa": {
@@ -33,13 +33,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 539,
+          "line": 559,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 541,
+          "line": 561,
           "shape": "unknown"
         }
       ]
@@ -60,13 +60,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 539,
+          "line": 559,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 541,
+          "line": 561,
           "shape": "unknown"
         }
       ]
@@ -87,13 +87,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 539,
+          "line": 559,
           "shape": "int"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 541,
+          "line": 561,
           "shape": "int"
         }
       ]
@@ -140,49 +140,49 @@
         {
           "tag": "CACHE_CREATED",
           "file": "engine/nameserver/nameserver.go",
-          "line": 109,
+          "line": 110,
           "shape": "unknown"
         },
         {
           "tag": "CACHE_FETCHED",
           "file": "engine/nameserver/nameserver.go",
-          "line": 111,
+          "line": 112,
           "shape": "unknown"
         },
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 539,
+          "line": 559,
           "shape": "string"
         },
         {
           "tag": "EXTERNAL_QUERY",
           "file": "engine/nameserver/nameserver.go",
-          "line": 507,
+          "line": 527,
           "shape": "string"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 541,
+          "line": 561,
           "shape": "string"
         },
         {
           "tag": "NON_GLOBAL_QUERY_BLOCKED",
           "file": "engine/nameserver/nameserver.go",
-          "line": 563,
+          "line": 583,
           "shape": "string"
         },
         {
           "tag": "NS_CREATED",
           "file": "engine/nameserver/nameserver.go",
-          "line": 134,
+          "line": 135,
           "shape": "unknown"
         },
         {
           "tag": "QUERY",
           "file": "engine/nameserver/nameserver.go",
-          "line": 187,
+          "line": 188,
           "shape": "string"
         }
       ]
@@ -332,13 +332,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 539,
+          "line": 559,
           "shape": "int"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 541,
+          "line": 561,
           "shape": "int"
         }
       ]
@@ -440,13 +440,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 539,
+          "line": 559,
           "shape": "int"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 541,
+          "line": 561,
           "shape": "int"
         }
       ]
@@ -672,13 +672,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 539,
+          "line": 559,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 541,
+          "line": 561,
           "shape": "unknown"
         }
       ]
@@ -807,7 +807,7 @@
         {
           "tag": "PACKET_BIG",
           "file": "engine/nameserver/nameserver.go",
-          "line": 339,
+          "line": 359,
           "shape": "string"
         }
       ]
@@ -1345,13 +1345,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 539,
+          "line": 559,
           "shape": "string"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 541,
+          "line": 561,
           "shape": "string"
         },
         {
@@ -1530,25 +1530,25 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 539,
+          "line": 559,
           "shape": "string"
         },
         {
           "tag": "EXTERNAL_QUERY",
           "file": "engine/nameserver/nameserver.go",
-          "line": 507,
+          "line": 527,
           "shape": "string"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 541,
+          "line": 561,
           "shape": "string"
         },
         {
           "tag": "QUERY",
           "file": "engine/nameserver/nameserver.go",
-          "line": 187,
+          "line": 188,
           "shape": "unknown"
         }
       ]
@@ -2380,7 +2380,7 @@
         {
           "tag": "NS_CREATED",
           "file": "engine/nameserver/nameserver.go",
-          "line": 134,
+          "line": 135,
           "shape": "unknown"
         },
         {
@@ -2435,13 +2435,13 @@
         {
           "tag": "CACHED_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 586,
+          "line": 606,
           "shape": "string"
         },
         {
           "tag": "CACHED_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 586,
+          "line": 606,
           "shape": "unknown"
         },
         {
@@ -2580,6 +2580,26 @@
         }
       ]
     },
+    "protocol": {
+      "tags": [
+        "MALFORMED_RESPONSE"
+      ],
+      "shapes": [
+        "unknown"
+      ],
+      "producer_files": [
+        "engine/nameserver/nameserver.go"
+      ],
+      "occurrences": 1,
+      "samples": [
+        {
+          "tag": "MALFORMED_RESPONSE",
+          "file": "engine/nameserver/nameserver.go",
+          "line": 314,
+          "shape": "unknown"
+        }
+      ]
+    },
     "ptr_names": {
       "tags": [
         "NAMESERVER_IP_PTR_MISMATCH"
@@ -2609,6 +2629,7 @@
         "FAKE_DELEGATION_RETURNED",
         "FAKE_DS_RETURNED",
         "IS_REDIRECT",
+        "MALFORMED_RESPONSE",
         "NO_SUCH_NAME",
         "NO_SUCH_RECORD",
         "QUERY"
@@ -2622,30 +2643,30 @@
         "engine/nameserver/query_helpers.go",
         "engine/packet/packet.go"
       ],
-      "occurrences": 10,
+      "occurrences": 11,
       "samples": [
         {
           "tag": "BLACKLISTING",
           "file": "engine/nameserver/nameserver.go",
-          "line": 307,
+          "line": 327,
           "shape": "unknown"
         },
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 539,
+          "line": 559,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_QUERY",
           "file": "engine/nameserver/nameserver.go",
-          "line": 507,
+          "line": 527,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 541,
+          "line": 561,
           "shape": "unknown"
         },
         {
@@ -2661,15 +2682,15 @@
           "shape": "unknown"
         },
         {
-          "tag": "NO_SUCH_RECORD",
-          "file": "engine/packet/packet.go",
-          "line": 312,
-          "shape": "string"
+          "tag": "MALFORMED_RESPONSE",
+          "file": "engine/nameserver/nameserver.go",
+          "line": 314,
+          "shape": "unknown"
         },
         {
           "tag": "QUERY",
           "file": "engine/nameserver/nameserver.go",
-          "line": 187,
+          "line": 188,
           "shape": "unknown"
         }
       ]
@@ -2689,6 +2710,7 @@
         "FAKE_DELEGATION_RETURNED",
         "FAKE_DS_RETURNED",
         "IS_REDIRECT",
+        "MALFORMED_RESPONSE",
         "NO_SUCH_NAME",
         "NO_SUCH_RECORD",
         "QUERY"
@@ -2703,30 +2725,30 @@
         "engine/packet/packet.go",
         "engine/test/dnssec/dnssec.go"
       ],
-      "occurrences": 16,
+      "occurrences": 17,
       "samples": [
         {
           "tag": "BLACKLISTING",
           "file": "engine/nameserver/nameserver.go",
-          "line": 307,
+          "line": 327,
           "shape": "unknown"
         },
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 539,
+          "line": 559,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_QUERY",
           "file": "engine/nameserver/nameserver.go",
-          "line": 507,
+          "line": 527,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 541,
+          "line": 561,
           "shape": "unknown"
         },
         {
@@ -2742,15 +2764,15 @@
           "shape": "string"
         },
         {
-          "tag": "NO_SUCH_RECORD",
-          "file": "engine/packet/packet.go",
-          "line": 312,
+          "tag": "MALFORMED_RESPONSE",
+          "file": "engine/nameserver/nameserver.go",
+          "line": 314,
           "shape": "unknown"
         },
         {
           "tag": "QUERY",
           "file": "engine/nameserver/nameserver.go",
-          "line": 187,
+          "line": 188,
           "shape": "unknown"
         }
       ]
@@ -2768,6 +2790,7 @@
         "FAKE_DELEGATION_RETURNED",
         "FAKE_DS_RETURNED",
         "IS_REDIRECT",
+        "MALFORMED_RESPONSE",
         "NO_SUCH_NAME",
         "NO_SUCH_RECORD",
         "QUERY",
@@ -2785,30 +2808,30 @@
         "engine/test/dnssec/dnssec.go",
         "engine/test/nameserver/nameserver.go"
       ],
-      "occurrences": 15,
+      "occurrences": 16,
       "samples": [
         {
           "tag": "BLACKLISTING",
           "file": "engine/nameserver/nameserver.go",
-          "line": 307,
+          "line": 327,
           "shape": "unknown"
         },
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 539,
+          "line": 559,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_QUERY",
           "file": "engine/nameserver/nameserver.go",
-          "line": 507,
+          "line": 527,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 541,
+          "line": 561,
           "shape": "unknown"
         },
         {
@@ -2824,15 +2847,15 @@
           "shape": "unknown"
         },
         {
-          "tag": "NO_SUCH_RECORD",
-          "file": "engine/packet/packet.go",
-          "line": 312,
+          "tag": "MALFORMED_RESPONSE",
+          "file": "engine/nameserver/nameserver.go",
+          "line": 314,
           "shape": "unknown"
         },
         {
           "tag": "QUERY",
           "file": "engine/nameserver/nameserver.go",
-          "line": 187,
+          "line": 188,
           "shape": "unknown"
         }
       ]
@@ -2853,13 +2876,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 539,
+          "line": 559,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 541,
+          "line": 561,
           "shape": "unknown"
         }
       ]
@@ -2885,37 +2908,37 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 539,
+          "line": 559,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 541,
+          "line": 561,
           "shape": "unknown"
         },
         {
           "tag": "N16_HAS_NSID",
           "file": "engine/test/nameserver/nameserver.go",
-          "line": 2127,
+          "line": 2136,
           "shape": "unknown"
         },
         {
           "tag": "N16_NO_NSID_REVEALED",
           "file": "engine/test/nameserver/nameserver.go",
-          "line": 2136,
+          "line": 2145,
           "shape": "unknown"
         },
         {
           "tag": "N16_NO_RESPONSE",
           "file": "engine/test/nameserver/nameserver.go",
-          "line": 2144,
+          "line": 2153,
           "shape": "unknown"
         },
         {
           "tag": "N16_UNEXPECTED_RCODE",
           "file": "engine/test/nameserver/nameserver.go",
-          "line": 2157,
+          "line": 2166,
           "shape": "unknown"
         }
       ]
@@ -2936,13 +2959,33 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 539,
+          "line": 559,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 541,
+          "line": 561,
+          "shape": "unknown"
+        }
+      ]
+    },
+    "reason": {
+      "tags": [
+        "MALFORMED_RESPONSE"
+      ],
+      "shapes": [
+        "unknown"
+      ],
+      "producer_files": [
+        "engine/nameserver/nameserver.go"
+      ],
+      "occurrences": 1,
+      "samples": [
+        {
+          "tag": "MALFORMED_RESPONSE",
+          "file": "engine/nameserver/nameserver.go",
+          "line": 314,
           "shape": "unknown"
         }
       ]
@@ -3358,7 +3401,7 @@
         {
           "tag": "PACKET_BIG",
           "file": "engine/nameserver/nameserver.go",
-          "line": 339,
+          "line": 359,
           "shape": "unknown"
         },
         {
@@ -3470,13 +3513,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 539,
+          "line": 559,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 541,
+          "line": 561,
           "shape": "unknown"
         }
       ]
@@ -3590,7 +3633,7 @@
         {
           "tag": "IS_REDIRECT",
           "file": "engine/packet/packet.go",
-          "line": 345,
+          "line": 347,
           "shape": "unknown"
         }
       ]
@@ -3783,19 +3826,19 @@
     {
       "tag": "AAAA_BAD_RDATA",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 912,
+      "line": 921,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"length\": 0,\n})"
     },
     {
       "tag": "AAAA_QUERY_DROPPED",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 890,
+      "line": 899,
       "args_expr": "withNameserverArgs(server, nil)"
     },
     {
       "tag": "AAAA_UNEXPECTED_RCODE",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 898,
+      "line": 907,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"rcode\": resp.Rcode(),\n})"
     },
     {
@@ -3807,19 +3850,19 @@
     {
       "tag": "AXFR_AVAILABLE",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 734,
+      "line": 743,
       "args_expr": "args"
     },
     {
       "tag": "AXFR_FAILURE",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 728,
+      "line": 737,
       "args_expr": "args"
     },
     {
       "tag": "A_UNEXPECTED_RCODE",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 879,
+      "line": 888,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"rcode\": resp.Rcode(),\n})"
     },
     {
@@ -3879,37 +3922,37 @@
     {
       "tag": "BREAKS_ON_EDNS",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 603,
+      "line": 612,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"domain\": z.Name.String(),\n})"
     },
     {
       "tag": "CASE_QUERY_DIFFERENT_ANSWER",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 1276,
+      "line": 1285,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"query_type\":\trecordType,\n\t\"query1\":\trandom1,\n\t\"query2\":\trandom2,\n})"
     },
     {
       "tag": "CASE_QUERY_DIFFERENT_RC",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 1296,
+      "line": 1305,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"query_type\":\trecordType,\n\t\"query1\":\trandom1,\n\t\"query2\":\trandom2,\n\t\"rcode1\":\tp1.Rcode(),\n\t\"rcode2\":\tp2.Rcode(),\n})"
     },
     {
       "tag": "CASE_QUERY_NO_ANSWER",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 1308,
+      "line": 1317,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"query_type\":\trecordType,\n\t\"domain\":\tfirstNonEmpty(random1, p1, random2),\n})"
     },
     {
       "tag": "CASE_QUERY_SAME_ANSWER",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 1267,
+      "line": 1276,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"query_type\":\trecordType,\n\t\"query1\":\trandom1,\n\t\"query2\":\trandom2,\n})"
     },
     {
       "tag": "CASE_QUERY_SAME_RC",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 1286,
+      "line": 1295,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"query_type\":\trecordType,\n\t\"query1\":\trandom1,\n\t\"query2\":\trandom2,\n\t\"rcode\":\tp1.Rcode(),\n})"
     },
     {
@@ -3921,19 +3964,25 @@
     {
       "tag": "DIFFERENT_SOURCE_IP",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 784,
+      "line": 793,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"source\": resp.AnswerFrom,\n})"
+    },
+    {
+      "tag": "EDNS_MULTIPLE_OPT",
+      "file": "engine/test/nameserver/nameserver.go",
+      "line": 603,
+      "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"domain\": z.Name.String(),\n})"
     },
     {
       "tag": "EDNS_RESPONSE_WITHOUT_EDNS",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 581,
+      "line": 583,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"domain\": z.Name.String(),\n})"
     },
     {
       "tag": "EDNS_VERSION_ERROR",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 588,
+      "line": 590,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"domain\": z.Name.String(),\n})"
     },
     {
@@ -3945,7 +3994,7 @@
     {
       "tag": "IPV4_BLOCKED",
       "file": "engine/nameserver/nameserver.go",
-      "line": 172,
+      "line": 173,
       "args_expr": "logargs.NS(ns.NameString(), ns.AddressString())"
     },
     {
@@ -3993,7 +4042,7 @@
     {
       "tag": "IPV4_DISABLED",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 2858,
+      "line": 2867,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"query_type\": rrtype,\n})"
     },
     {
@@ -4035,7 +4084,7 @@
     {
       "tag": "IPV6_BLOCKED",
       "file": "engine/nameserver/nameserver.go",
-      "line": 176,
+      "line": 177,
       "args_expr": "logargs.NS(ns.NameString(), ns.AddressString())"
     },
     {
@@ -4083,7 +4132,7 @@
     {
       "tag": "IPV6_DISABLED",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 2848,
+      "line": 2857,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"query_type\": rrtype,\n})"
     },
     {
@@ -4125,7 +4174,7 @@
     {
       "tag": "IS_A_RECURSOR",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 516,
+      "line": 518,
       "args_expr": "args"
     },
     {
@@ -4143,7 +4192,7 @@
     {
       "tag": "MISSING_OPT_IN_TRUNCATED",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 1790,
+      "line": 1799,
       "args_expr": "withNameserverArgs(server, nil)"
     },
     {
@@ -4167,25 +4216,25 @@
     {
       "tag": "NO_EDNS_SUPPORT",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 573,
+      "line": 575,
       "args_expr": "withNameserverArgs(server, nil)"
     },
     {
       "tag": "NO_EDNS_SUPPORT",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 1712,
+      "line": 1721,
       "args_expr": "withNameserverArgs(server, nil)"
     },
     {
       "tag": "NO_EDNS_SUPPORT",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 1786,
+      "line": 1795,
       "args_expr": "withNameserverArgs(server, nil)"
     },
     {
       "tag": "NO_RECURSOR",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 522,
+      "line": 524,
       "args_expr": "args"
     },
     {
@@ -4239,31 +4288,31 @@
     {
       "tag": "NO_RESPONSE",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 454,
+      "line": 456,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"domain\": name,\n})"
     },
     {
       "tag": "NO_RESPONSE",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 610,
+      "line": 619,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"domain\": z.Name.String(),\n})"
     },
     {
       "tag": "NO_RESPONSE",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 870,
+      "line": 879,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"domain\": z.Name.String(),\n})"
     },
     {
       "tag": "NO_RESPONSE",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 1728,
+      "line": 1737,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"domain\": z.Name.String(),\n})"
     },
     {
       "tag": "NO_RESPONSE",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 1802,
+      "line": 1811,
       "args_expr": "withNameserverArgs(server, map[string]any{\n\t\"domain\": z.Name.String(),\n})"
     },
     {
@@ -4353,37 +4402,37 @@
     {
       "tag": "NO_UPWARD_REFERRAL",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 1105,
+      "line": 1114,
       "args_expr": "args"
     },
     {
       "tag": "NS_ERROR",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 595,
+      "line": 597,
       "args_expr": "withNameserverArgs(server, nil)"
     },
     {
       "tag": "NS_ERROR",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 1723,
+      "line": 1732,
       "args_expr": "withNameserverArgs(server, nil)"
     },
     {
       "tag": "NS_ERROR",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 1797,
+      "line": 1806,
       "args_expr": "withNameserverArgs(server, nil)"
     },
     {
       "tag": "QNAME_CASE_INSENSITIVE",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 1202,
+      "line": 1211,
       "args_expr": "args"
     },
     {
       "tag": "QNAME_CASE_SENSITIVE",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 1195,
+      "line": 1204,
       "args_expr": "args"
     },
     {
@@ -4407,7 +4456,7 @@
     {
       "tag": "UPWARD_REFERRAL",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 1099,
+      "line": 1108,
       "args_expr": "args"
     },
     {
@@ -4473,7 +4522,7 @@
     {
       "tag": "Z_FLAGS_NOTCLEAR",
       "file": "engine/test/nameserver/nameserver.go",
-      "line": 1716,
+      "line": 1725,
       "args_expr": "withNameserverArgs(server, nil)"
     },
     {
@@ -4485,13 +4534,13 @@
     {
       "tag": "d.tag",
       "file": "engine/nameserver/nameserver.go",
-      "line": 232,
+      "line": 237,
       "args_expr": "d.args"
     },
     {
       "tag": "d.tag",
       "file": "engine/nameserver/nameserver.go",
-      "line": 234,
+      "line": 239,
       "args_expr": "d.args"
     },
     {

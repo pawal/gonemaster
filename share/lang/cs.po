@@ -2300,6 +2300,10 @@ msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."
 msgstr "Modul {module} dokončil běh."
 
+msgctxt "SYSTEM:MALFORMED_RESPONSE"
+msgid "Malformed response from {ns} at {address} to the {query_type} query for {query_name} over {protocol}: {reason}."
+msgstr "Chybně utvořená odpověď od {ns} na {address} na dotaz {query_type} na {query_name} přes {protocol}: {reason}."
+
 msgctxt "SYSTEM:NON_GLOBAL_QUERY_BLOCKED"
 msgid "Query to {ns} skipped: {address} is a private or non-globally-reachable address."
 msgstr "Dotaz na {ns} vynechán: {address} je privátní nebo globálně nedostupná adresa."
@@ -2867,6 +2871,10 @@ msgstr "Jmenný server {ns}/{address} odpovídá na dotaz SOA s odlišnou zdrojo
 msgctxt "NAMESERVER:EDNS0_SUPPORT"
 msgid "The following nameservers support EDNS0 : {servers}."
 msgstr "Následující jmenné servery podporují EDNS0: {servers}."
+
+msgctxt "NAMESERVER:EDNS_MULTIPLE_OPT"
+msgid "More than one OPT record in the response from {ns}/{address} to a query with EDNS for {domain}."
+msgstr "Více než jeden záznam OPT v odpovědi od {ns}/{address} na dotaz s EDNS na {domain}."
 
 msgctxt "NAMESERVER:EDNS_RESPONSE_WITHOUT_EDNS"
 msgid "Response without EDNS from {ns}/{address} on query with EDNS0 asking for {domain}."

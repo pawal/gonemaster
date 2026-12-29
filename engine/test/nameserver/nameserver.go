@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"net"
@@ -236,6 +237,7 @@ func Metadata() map[string][]string {
 		},
 		"nameserver02": {
 			"BREAKS_ON_EDNS",
+			"EDNS_MULTIPLE_OPT",
 			"EDNS_RESPONSE_WITHOUT_EDNS",
 			"EDNS_VERSION_ERROR",
 			"EDNS0_SUPPORT",
@@ -597,6 +599,13 @@ func Nameserver02(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 						}
 						outcome.hasError = true
 					}
+				} else if malformed, ok := errors.AsType[*transport.MalformedResponse](err); ok && malformed.Reason == transport.ReasonMultipleOPT {
+					if _, err := buf.Add("EDNS_MULTIPLE_OPT", withNameserverArgs(server, map[string]any{
+						"domain": z.Name.String(),
+					})); err != nil {
+						return err
+					}
+					outcome.hasError = true
 				} else {
 					resp2, err := server.QueryWithOptions(ctx, z.Name.String(), "SOA", nil)
 					if err == nil && resp2.Msg != nil {

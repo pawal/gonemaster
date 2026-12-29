@@ -66,7 +66,7 @@ A single JSON object:
 ```json
 {
   "format": "gonemaster.packet-cache",
-  "version": 3,
+  "version": 4,
   "checksum": "<lowercase sha-256 hex>",
   "entries": [ ... ]
 }
@@ -75,7 +75,7 @@ A single JSON object:
 | Field      | Type   | Required | Description                                                         |
 |------------|--------|----------|---------------------------------------------------------------------|
 | `format`   | string | yes      | Always `"gonemaster.packet-cache"`. Foreign formats are rejected.   |
-| `version`  | number | yes      | Schema version. Writers emit `3`; readers accept `2` and `3`.       |
+| `version`  | number | yes      | Schema version. Writers emit `4`; readers accept `2` to `4`.        |
 | `checksum` | string | no (\*)  | Lowercase SHA-256 hex of the file with `checksum` blanked.          |
 | `entries`  | array  | yes      | Ordered list of cache records, discriminated by `kind`.             |
 
@@ -85,16 +85,19 @@ omission is a warning in lenient mode and an error in strict mode.
 
 ### Version compatibility
 
-`gonemaster --save` writes version `3`. `--restore` and `--cache-stats` read
-version `2` as well, so recordings made before the `protocol` field keep
-working; their entries restore with the transport unknown.
+`gonemaster --save` writes version `4`. `--restore` and `--cache-stats` read
+versions `2` and `3` as well:
 
-Version `3` files cannot be read by a gonemaster older than the release that
-introduced them. The failure is an `unsupported packet cache version 3`
-error, in both strict and lenient mode. This is why the field arrived with a
-version bump rather than as a plain addition: the checksum is recomputed from
-the fields a reader knows, so any field an older reader lacks would make an
-otherwise valid file fail with a checksum mismatch instead.
+| Version | Added field | An entry without the field |
+|---------|-------------|----------------------------|
+| `3`     | `protocol`  | The transport is unknown.  |
+| `4`     | `malformed` | A `no_message` entry is a query without a response. |
+
+A gonemaster older than the release that introduced a version cannot read its
+files. The failure is an `unsupported packet cache version` error, in both
+strict and lenient mode. A new field needs a new version because the checksum
+is computed from the fields a reader knows: without one, an older reader
+reports a checksum mismatch for a valid file.
 
 ## Checksum contract
 
@@ -152,6 +155,21 @@ A cached empty (nil) response is encoded with `"no_message": true` and no
 }
 ```
 
+A response the engine could not use is encoded the same way, with the reason in
+`malformed` and the transport in `protocol`. A restored run treats the query as
+failed for that reason. The response itself is not stored:
+
+```json
+{
+  "kind": "nameserver",
+  "address": "192.0.2.53",
+  "key": "example.com./A/IN",
+  "protocol": "udp",
+  "malformed": "multiple_opt",
+  "no_message": true
+}
+```
+
 | Field         | Type    | Required                         | Description                                            |
 |---------------|---------|----------------------------------|--------------------------------------------------------|
 | `address`     | string  | yes                              | Nameserver IP (IPv4 or IPv6). Parsed with `netip`.     |
@@ -160,6 +178,7 @@ A cached empty (nil) response is encoded with `"no_message": true` and no
 | `answer_from` | string  | no                               | Observed source address of the response.               |
 | `protocol`    | string  | no                               | Transport that carried the reply: `"udp"` or `"tcp"`.  |
 | `no_message`  | boolean | no                               | `true` for a cached empty/nil response.                |
+| `malformed`   | string  | no                               | With `no_message`: `"multiple_opt"`, `"trailing_octets"`, `"truncated"`, `"unparseable"` or `"opcode_mismatch"`, as defined for `reason` in the [key glossary](../specifications/log-args-key-glossary.md#dnssec-signature-keys). |
 
 The `message` field contains the response octet for octet as the nameserver
 sent it, so `--restore` reads the same message the run read. A response the
@@ -270,7 +289,7 @@ available entry typically holds just the leading SOA.
 `axfr` arrived as an additive kind under version `2`: older binaries skip
 unknown-kind entries in lenient mode. A new *field* has no such path, since
 the checksum covers only the fields a reader knows, which is why `protocol`
-came with version `3`.
+came with version `3` and `malformed` with version `4`.
 
 ## Strict vs. lenient parsing
 
@@ -291,6 +310,8 @@ processing:
 - Entry with an empty or unknown `kind` (the entry is skipped).
 - Nameserver entry with a `protocol` other than `"udp"` or `"tcp"` (the entry
   is kept, with the transport treated as unknown).
+- Nameserver entry with an unknown `malformed` value (the entry is kept as a
+  query without a response).
 
 In **strict** mode the same conditions are hard errors.
 
@@ -303,7 +324,7 @@ is an `axfr` entry that carries both `rrs` and `no_transfer`, or neither.
 ```json
 {
   "format": "gonemaster.packet-cache",
-  "version": 3,
+  "version": 4,
   "checksum": "0000000000000000000000000000000000000000000000000000000000000000",
   "entries": [
     {

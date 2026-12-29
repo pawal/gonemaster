@@ -40,6 +40,7 @@ name; the query trace applies that full set to nameserver and query names.
 | `query_name` | `string` | DNS owner name queried. | |
 | `query_type` | `string` | DNS RR type queried. | Uppercase form (for example `SOA`). |
 | `query_class` | `string` | DNS class queried. | Usually `IN`. |
+| `protocol` | `string` | Transport of the query or of the response. | `udp` or `tcp`. On `MALFORMED_RESPONSE`, the transport the response arrived over. |
 
 ## Message Size Keys
 
@@ -72,7 +73,7 @@ name; the query trace applies that full set to nameserver and query names.
 
 | Key | Type | Meaning | Notes |
 | --- | --- | --- | --- |
-| `reason` | `string` | Why a check fails: on the tags of a signature that does not verify, why the RRSIG does not verify; on `B01_SERVER_ZONE_ERROR`, the first requirement the response fails. | Signature tags: `labels`, the Labels field exceeds the owner's label count (RFC 4035 section 5.3.1), or the owner rebuilt from it (RFC 4035 section 5.3.2) is not at or below the Signer's Name, or is the Signer's Name and differs from the owner; `signature`, any other failure. `B01_SERVER_ZONE_ERROR`: `no_response`, `rcode`, `referral`, `not_authoritative`, `soa_records`, `ns_records`, defined in [basic01](tests/basic/basic01.md). `CNAME_TARGET_UNRESOLVED`: `loop`, `loop-outer`, `broken-chain`, `qtype-mismatch`, defined in [basic01](tests/basic/basic01.md). On a `servers` item of `CAN_NOT_BE_RESOLVED` and `NO_RESOLUTION`: `cname`, `nxdomain`, `nodata`, `loop`, `limit`, `rcode`, `no-response`, defined in [Address Outcomes](nameserver-resolution.md#address-outcomes). On another tag, such as `IPV6_AUTO_DISABLED`, free text. |
+| `reason` | `string` | Why a check fails: on the tags of a signature that does not verify, why the RRSIG does not verify; on `B01_SERVER_ZONE_ERROR`, the first requirement the response fails. | Signature tags: `labels`, the Labels field exceeds the owner's label count (RFC 4035 section 5.3.1), or the owner rebuilt from it (RFC 4035 section 5.3.2) is not at or below the Signer's Name, or is the Signer's Name and differs from the owner; `signature`, any other failure. `B01_SERVER_ZONE_ERROR`: `no_response`, `rcode`, `referral`, `not_authoritative`, `soa_records`, `ns_records`, defined in [basic01](tests/basic/basic01.md). `CNAME_TARGET_UNRESOLVED`: `loop`, `loop-outer`, `broken-chain`, `qtype-mismatch`, defined in [basic01](tests/basic/basic01.md). On a `servers` item of `CAN_NOT_BE_RESOLVED` and `NO_RESOLUTION`: `cname`, `nxdomain`, `nodata`, `loop`, `limit`, `rcode`, `no-response`, defined in [Address Outcomes](nameserver-resolution.md#address-outcomes). `MALFORMED_RESPONSE`: `multiple_opt`, more than one OPT RR (RFC 6891 section 6.1.1); `trailing_octets`, octets after the last record; `truncated`, a message that ends before its last record does; `unparseable`, any other format error; `opcode_mismatch`, an OPCODE that differs from the query's (RFC 1035 section 4.1.1). On another tag, such as `IPV6_AUTO_DISABLED`, free text. |
 
 ## Address Outcome Keys
 

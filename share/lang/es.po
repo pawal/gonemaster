@@ -2938,6 +2938,10 @@ msgstr ""
 "El servidor de nombres {ns}/{address} responde a una consulta SOA con una dirección de "
 "origen (\"source\") distinta ({source})."
 
+msgctxt "NAMESERVER:EDNS_MULTIPLE_OPT"
+msgid "More than one OPT record in the response from {ns}/{address} to a query with EDNS for {domain}."
+msgstr "Más de un registro OPT en la respuesta de {ns}/{address} a una consulta con EDNS de {domain}."
+
 msgctxt "NAMESERVER:EDNS_RESPONSE_WITHOUT_EDNS"
 msgid ""
 "Response without EDNS from {ns}/{address} on query with EDNS0 asking for {domain}."
@@ -4104,6 +4108,10 @@ msgstr "La prueba {testcase} no se completó: {exception}"
 msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."
 msgstr "El módulo {module} finalizó su ejecución."
+
+msgctxt "SYSTEM:MALFORMED_RESPONSE"
+msgid "Malformed response from {ns} at {address} to the {query_type} query for {query_name} over {protocol}: {reason}."
+msgstr "Respuesta mal formada de {ns} en {address} a la consulta {query_type} de {query_name} por {protocol}: {reason}."
 
 msgctxt "SYSTEM:NON_GLOBAL_QUERY_BLOCKED"
 msgid "Query to {ns} skipped: {address} is a private or non-globally-reachable address."

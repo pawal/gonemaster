@@ -2845,6 +2845,10 @@ msgid ""
 msgstr ""
 "Namnservern {ns}/{address} besvarade en SOA-fråga från en annan källadress ({source})."
 
+msgctxt "NAMESERVER:EDNS_MULTIPLE_OPT"
+msgid "More than one OPT record in the response from {ns}/{address} to a query with EDNS for {domain}."
+msgstr "Fler än en OPT-post i svaret från {ns}/{address} på en fråga med EDNS för {domain}."
+
 msgctxt "NAMESERVER:EDNS_RESPONSE_WITHOUT_EDNS"
 msgid ""
 "Response without EDNS from {ns}/{address} on query with EDNS0 asking for {domain}."
@@ -3933,6 +3937,10 @@ msgstr "Testet {testcase} slutfördes inte: {exception}"
 msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."
 msgstr "Modulen '{module}' avslutades."
+
+msgctxt "SYSTEM:MALFORMED_RESPONSE"
+msgid "Malformed response from {ns} at {address} to the {query_type} query for {query_name} over {protocol}: {reason}."
+msgstr "Felaktigt utformat svar från {ns} på {address} på {query_type}-frågan för {query_name} över {protocol}: {reason}."
 
 msgctxt "SYSTEM:NON_GLOBAL_QUERY_BLOCKED"
 msgid "Query to {ns} skipped: {address} is a private or non-globally-reachable address."

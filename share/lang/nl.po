@@ -2302,6 +2302,10 @@ msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."
 msgstr "Module {module} is klaar met uitvoeren."
 
+msgctxt "SYSTEM:MALFORMED_RESPONSE"
+msgid "Malformed response from {ns} at {address} to the {query_type} query for {query_name} over {protocol}: {reason}."
+msgstr "Misvormd antwoord van {ns} op {address} op de {query_type}-query voor {query_name} via {protocol}: {reason}."
+
 msgctxt "SYSTEM:NON_GLOBAL_QUERY_BLOCKED"
 msgid "Query to {ns} skipped: {address} is a private or non-globally-reachable address."
 msgstr "Query naar {ns} overgeslagen: {address} is een privé- of niet-globaal-bereikbaar adres."
@@ -2869,6 +2873,10 @@ msgstr "Naamserver {ns}/{address} antwoordt op een SOA-query met een ander brona
 msgctxt "NAMESERVER:EDNS0_SUPPORT"
 msgid "The following nameservers support EDNS0 : {servers}."
 msgstr "De volgende naamservers ondersteunen EDNS0: {servers}."
+
+msgctxt "NAMESERVER:EDNS_MULTIPLE_OPT"
+msgid "More than one OPT record in the response from {ns}/{address} to a query with EDNS for {domain}."
+msgstr "Meer dan één OPT-record in het antwoord van {ns}/{address} op een query met EDNS voor {domain}."
 
 msgctxt "NAMESERVER:EDNS_RESPONSE_WITHOUT_EDNS"
 msgid "Response without EDNS from {ns}/{address} on query with EDNS0 asking for {domain}."

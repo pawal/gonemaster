@@ -651,6 +651,7 @@
             "LIMIT_REACHED": "NOTICE",
             "LOGGER_CALLBACK_ERROR": "DEBUG",
             "LOOP_PROTECTION": "DEBUG2",
+            "MALFORMED_RESPONSE": "NOTICE",
             "MODULE_ERROR": "ERROR",
             "MODULE_END": "DEBUG",
             "NON_GLOBAL_QUERY_BLOCKED": "NOTICE",

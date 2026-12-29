@@ -1594,6 +1594,10 @@ msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."
 msgstr "モジュール {module} の実行が完了しました。"
 
+msgctxt "SYSTEM:MALFORMED_RESPONSE"
+msgid "Malformed response from {ns} at {address} to the {query_type} query for {query_name} over {protocol}: {reason}."
+msgstr "{ns} ({address}) から {query_name} の {query_type} クエリ ({protocol}) に対して不正な形式の応答がありました: {reason}。"
+
 msgctxt "SYSTEM:NON_GLOBAL_QUERY_BLOCKED"
 msgid "Query to {ns} skipped: {address} is a private or non-globally-reachable address."
 msgstr "{ns} へのクエリをスキップしました: {address} はプライベートまたはグローバルに到達できないアドレスです。"

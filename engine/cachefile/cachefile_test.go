@@ -7,6 +7,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -1202,6 +1203,7 @@ func TestCachefileVersionRange(t *testing.T) {
 		{minReadVersion - 1, true},
 		{2, false},
 		{3, false},
+		{4, false},
 		{Version + 1, true},
 	} {
 		file := File{Format: Format, Version: tc.version, Entries: []Entry{}}
@@ -1229,8 +1231,8 @@ func TestCachefileExportStampsCurrentVersion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("export: %v", err)
 	}
-	if file.Version != 3 {
-		t.Errorf("exported version %d, want 3", file.Version)
+	if file.Version != 4 {
+		t.Errorf("exported version %d, want 4", file.Version)
 	}
 	if err := Import(file, nameserver.NewCacheStore(), nil, nil, WithStrict()); err != nil {
 		t.Errorf("exported file failed its own strict import: %v", err)
@@ -1300,5 +1302,75 @@ func TestCachefileNoMessageEntryHasNoProtocol(t *testing.T) {
 	}
 	if file.Entries[0].Protocol != "" {
 		t.Errorf("no_message entry carried protocol %q", file.Entries[0].Protocol)
+	}
+}
+
+// malformedFile returns a file with one no_message entry whose malformed field is reason.
+func malformedFile(t *testing.T, version int, reason string) File {
+	t.Helper()
+	file := File{Format: Format, Version: version, Entries: []Entry{{
+		Kind: KindNameserver, Address: "192.0.2.53", Key: "k", NoMessage: true, Malformed: reason,
+	}}}
+	if reason != "" {
+		file.Entries[0].Protocol = "tcp"
+	}
+	sum, err := checksumFor(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	file.Checksum = sum
+	return file
+}
+
+func TestNameserverMalformedRoundTrip(t *testing.T) {
+	tests := []struct {
+		name    string
+		version int
+		reason  string
+	}{
+		{name: "version 4 with a reason", version: 4, reason: "multiple_opt"},
+		{name: "version 3 without a reason", version: 3},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			file := malformedFile(t, tt.version, tt.reason)
+			ns := nameserver.NewCacheStore()
+			if err := Import(file, ns, nil, nil, WithStrict()); err != nil {
+				t.Fatal(err)
+			}
+			got, err := Export(ns, nil, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got.Entries, file.Entries) {
+				t.Fatalf("entries = %+v, want %+v", got.Entries, file.Entries)
+			}
+		})
+	}
+}
+
+func TestUnknownMalformedValue(t *testing.T) {
+	file := malformedFile(t, Version, "future")
+	err := Import(file, nameserver.NewCacheStore(), nil, nil, WithStrict())
+	if err == nil || err.Error() != `entry 0: unknown malformed reason "future"` {
+		t.Fatalf("strict error = %v, want one that names the entry and the value", err)
+	}
+
+	var warnings []string
+	ns := nameserver.NewCacheStore()
+	if err := Import(file, ns, nil, nil, WithWarnf(func(f string, a ...any) {
+		warnings = append(warnings, fmt.Sprintf(f, a...))
+	})); err != nil {
+		t.Fatal(err)
+	}
+	if len(warnings) != 1 || !strings.Contains(warnings[0], `"future"`) {
+		t.Fatalf("warnings = %q, want one with the value", warnings)
+	}
+	entries, err := ns.ExportEntries()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || !entries[0].NoMessage || entries[0].Malformed != "" || entries[0].Protocol != "" {
+		t.Fatalf("entries = %+v, want one plain marker", entries)
 	}
 }

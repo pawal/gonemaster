@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/netip"
 	"sync/atomic"
 	"testing"
@@ -14,6 +15,7 @@ import (
 	"codeberg.org/pawal/gonemaster/engine"
 	"codeberg.org/pawal/gonemaster/engine/nameserver"
 	"codeberg.org/pawal/gonemaster/engine/packet"
+	"codeberg.org/pawal/gonemaster/engine/transport"
 )
 
 func TestNameserverHotCacheLeaseMergesWarmData(t *testing.T) {
@@ -270,5 +272,32 @@ func TestNameserverHotCacheLeasesCoalesceInflightQueries(t *testing.T) {
 	totalCalls := callsA.Load() + callsB.Load()
 	if totalCalls != 1 {
 		t.Fatalf("expected one deduplicated network call, got %d (A=%d B=%d)", totalCalls, callsA.Load(), callsB.Load())
+	}
+}
+
+func TestHotCacheReplaysMalformedMarker(t *testing.T) {
+	cache := newNameserverHotCache(8, time.Minute)
+	query := func(hook func(context.Context, string, string, string, *nameserver.QueryOptions) (packet.Packet, error)) error {
+		store, release := cache.Lease("alpha")
+		defer release()
+		ns, err := nameserver.NewWithCache(store, "ns.example", "192.0.2.88", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ns.SetQueryHook(hook)
+		_, err = ns.QueryWithOptions(t.Context(), "malformed.example", "A", nil)
+		return err
+	}
+
+	_ = query(func(context.Context, string, string, string, *nameserver.QueryOptions) (packet.Packet, error) {
+		return packet.Packet{}, &transport.MalformedResponse{Reason: transport.ReasonMultipleOPT, Protocol: "udp"}
+	})
+	err := query(func(context.Context, string, string, string, *nameserver.QueryOptions) (packet.Packet, error) {
+		t.Error("the second job sent a query")
+		return packet.Packet{}, nil
+	})
+	malformed, ok := errors.AsType[*transport.MalformedResponse](err)
+	if !ok || malformed.Reason != "multiple_opt" || malformed.Protocol != "udp" {
+		t.Fatalf("error of the second job = %v, want multiple_opt over udp", err)
 	}
 }

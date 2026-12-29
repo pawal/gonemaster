@@ -3875,6 +3875,10 @@ msgctxt "SYSTEM:MODULE_END"
 msgid "Module {module} finished running."
 msgstr "Modul {module} je končal."
 
+msgctxt "SYSTEM:MALFORMED_RESPONSE"
+msgid "Malformed response from {ns} at {address} to the {query_type} query for {query_name} over {protocol}: {reason}."
+msgstr "Napačno oblikovan odgovor strežnika {ns} na {address} na poizvedbo {query_type} za {query_name} prek {protocol}: {reason}."
+
 msgctxt "SYSTEM:NON_GLOBAL_QUERY_BLOCKED"
 msgid "Query to {ns} skipped: {address} is a private or non-globally-reachable address."
 msgstr "Poizvedba do {ns} preskočena: {address} je zaseben ali globalno nedosegljiv naslov."

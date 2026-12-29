@@ -25,6 +25,8 @@ type Entry struct {
 	Protocol string
 	// NoMessage marks a cached nil response entry.
 	NoMessage bool
+	// Malformed is the reason a NoMessage entry's reply could not be used.
+	Malformed string
 }
 
 // ExportEntries returns a deterministic snapshot of the cache contents.
@@ -60,6 +62,9 @@ func (c *CacheStore) ExportEntries() ([]Entry, error) {
 			value := cache.data[key]
 			if value == nil || value.Msg == nil {
 				entry.NoMessage = true
+				if value != nil && value.Malformed != "" {
+					entry.Protocol, entry.Malformed = value.Protocol, value.Malformed
+				}
 				entries = append(entries, entry)
 				continue
 			}
@@ -100,7 +105,11 @@ func (c *CacheStore) ImportEntries(entries []Entry) error {
 		}
 
 		if entry.NoMessage {
-			cache.set(key, nil)
+			var marker *packet.Packet
+			if entry.Malformed != "" {
+				marker = &packet.Packet{Protocol: entry.Protocol, Malformed: entry.Malformed}
+			}
+			cache.set(key, marker)
 			continue
 		}
 		if len(entry.Message) == 0 {

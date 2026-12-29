@@ -2,6 +2,7 @@ package nameserver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/netip"
 	"strings"
@@ -211,6 +212,10 @@ func (ns Nameserver) QueryWithOptions(ctx context.Context, qname string, qtype s
 				logCachedReturnWithLogger(runLog, packet.Packet{})
 				return packet.Packet{}, nil
 			}
+			if cached.Malformed != "" {
+				logCachedReturnWithLogger(runLog, packet.Packet{})
+				return packet.Packet{}, &transport.MalformedResponse{Reason: cached.Malformed, Protocol: cached.Protocol}
+			}
 			copyCached := *cached
 			copyCached.Log = runLog
 			logCachedReturnWithLogger(runLog, copyCached)
@@ -293,6 +298,21 @@ func (ns Nameserver) QueryWithOptions(ctx context.Context, qname string, qtype s
 		}
 	}
 
+	// failed is the cache entry of a failed query.
+	var failed *packet.Packet
+	if malformed, ok := errors.AsType[*transport.MalformedResponse](err); ok {
+		failed = &packet.Packet{Protocol: malformed.Protocol, Malformed: malformed.Reason}
+		malformedArgs := map[string]any{
+			"query_name":  qname,
+			"query_type":  qtype,
+			"query_class": qclass,
+			"protocol":    malformed.Protocol,
+			"reason":      malformed.Reason,
+		}
+		logargs.SetNS(malformedArgs, ns.NameString(), ns.AddressString())
+		logSystemWithLogger(runLog, "MALFORMED_RESPONSE", malformedArgs)
+	}
+
 	blacklistingDisabled := opts != nil && opts.BlacklistingDisabled
 	if err != nil && (ctx == nil || ctx.Err() == nil) && qtype == "SOA" && ednsSize == 0 && !blacklistingDisabled {
 		if ns.state != nil {
@@ -356,7 +376,7 @@ func (ns Nameserver) QueryWithOptions(ctx context.Context, qname string, qtype s
 			// a "no response" marker so subsequent identical queries (and
 			// --save/--restore replays) do not re-issue a live query that
 			// already failed.
-			ns.state.cache.set(cacheKey, nil)
+			ns.state.cache.set(cacheKey, failed)
 		}
 		if inflight != nil {
 			ns.state.cache.finish(cacheKey, infResp, err)

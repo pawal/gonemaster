@@ -13,18 +13,20 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 
 	"codeberg.org/pawal/gonemaster/engine/asnlookup"
 	"codeberg.org/pawal/gonemaster/engine/nameserver"
 	"codeberg.org/pawal/gonemaster/engine/recursor"
+	"codeberg.org/pawal/gonemaster/engine/transport"
 )
 
 const (
 	// Format identifies the on-disk cache file format.
 	Format = "gonemaster.packet-cache"
 	// Version is the schema version written by Export.
-	Version = 3
+	Version = 4
 	// minReadVersion is the oldest schema version still readable.
 	minReadVersion = 2
 
@@ -55,8 +57,10 @@ type Entry struct {
 	Key        string `json:"key,omitempty"`
 	AnswerFrom string `json:"answer_from,omitempty"`
 	// Protocol is the transport that carried the reply, "udp" or "tcp".
-	// Absent in version 2 files and on no_message entries.
+	// Absent in version 2 files and on no_message entries without a malformed reason.
 	Protocol string `json:"protocol,omitempty"`
+	// Malformed is the reason a no_message entry's reply could not be used.
+	Malformed string `json:"malformed,omitempty"`
 
 	// Recursor-kind fields.
 	Name        string          `json:"name,omitempty"`
@@ -90,6 +94,14 @@ func validProtocol(value string) (string, error) {
 	default:
 		return "", fmt.Errorf("unknown protocol %q", value)
 	}
+}
+
+// validMalformed accepts a known reason or an empty value, and reports an unknown reason with the empty value.
+func validMalformed(value string) (string, error) {
+	if value == "" || slices.Contains(transport.MalformedReasons, value) {
+		return value, nil
+	}
+	return "", fmt.Errorf("unknown malformed reason %q", value)
 }
 
 // NameserverRef identifies a nameserver for recursor-kind entries.
@@ -152,6 +164,7 @@ func Export(ns *nameserver.CacheStore, rec *recursor.Recursor, asn *asnlookup.Ca
 				AnswerFrom: e.AnswerFrom,
 				Protocol:   e.Protocol,
 				NoMessage:  e.NoMessage,
+				Malformed:  e.Malformed,
 			}
 			if !e.NoMessage {
 				entry.Message = base64.StdEncoding.EncodeToString(e.Message)
@@ -244,12 +257,20 @@ func Import(file File, ns *nameserver.CacheStore, rec *recursor.Recursor, asn *a
 				}
 				cfg.warn("entry %d: %v, treating the transport as unknown", idx, perr)
 			}
+			malformed, merr := validMalformed(entry.Malformed)
+			if merr != nil {
+				if cfg.strict {
+					return fmt.Errorf("entry %d: %w", idx, merr)
+				}
+				cfg.warn("entry %d: %v, treating the reply as missing", idx, merr)
+			}
 			nsEntry := nameserver.Entry{
 				Address:    entry.Address,
 				Key:        entry.Key,
 				AnswerFrom: entry.AnswerFrom,
 				Protocol:   protocol,
 				NoMessage:  entry.NoMessage,
+				Malformed:  malformed,
 			}
 			if !entry.NoMessage {
 				wire, err := base64.StdEncoding.DecodeString(entry.Message)
@@ -575,6 +596,7 @@ var knownEntryFields = map[string]bool{
 	"key":         true,
 	"answer_from": true,
 	"protocol":    true,
+	"malformed":   true,
 	"name":        true,
 	"qtype":       true,
 	"qclass":      true,

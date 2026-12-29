@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -389,7 +390,7 @@ func TestRunReport(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := `{"protocol":1,"assignment":"p4Vn8TzH3cWe","status":"done","engine_version":"` + engine.Version +
-			`","output_revision":1,"started_at":"` + started.UTC().Format(time.RFC3339Nano) +
+			`","output_revision":` + strconv.Itoa(engine.OutputRevision) + `,"started_at":"` + started.UTC().Format(time.RFC3339Nano) +
 			`","duration_ms":1500,"entries":[],` +
 			`"query_stats":{"queries_ipv4":2,"queries_ipv6":1,"cache_hits":0,"cache_misses":0},` +
 			`"nameserver_timings":[{"address":"192.0.2.53","count":1,"min_ms":10,"max_ms":10,"median_ms":10,"avg_ms":10,` +

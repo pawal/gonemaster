@@ -3,6 +3,7 @@ package nameserver
 import (
 	"context"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"maps"
 	"math/rand"
@@ -25,6 +26,7 @@ import (
 	"codeberg.org/pawal/gonemaster/engine/profile"
 	"codeberg.org/pawal/gonemaster/engine/recursor/recursortest"
 	"codeberg.org/pawal/gonemaster/engine/test/internal/tctest"
+	"codeberg.org/pawal/gonemaster/engine/transport"
 	"codeberg.org/pawal/gonemaster/engine/util"
 	"codeberg.org/pawal/gonemaster/engine/zone"
 )
@@ -366,6 +368,90 @@ func TestNameserver02EDNS0SupportSkipsSilentServer(t *testing.T) {
 			}
 		})
 	}
+}
+
+// ednsFailure answers a plain query with fallback, fails an EDNS query with err and counts both.
+func ednsFailure(err error, fallback packet.Packet, probes, fallbacks *int) tctest.RawHandler {
+	return func(_ context.Context, _, _, _ string, opts *ens.QueryOptions) (packet.Packet, error) {
+		if opts != nil && opts.EDNSDetails != nil {
+			*probes++
+			return packet.Packet{}, err
+		}
+		*fallbacks++
+		return fallback, nil
+	}
+}
+
+func TestNameserver02FailedEDNSQuery(t *testing.T) {
+	answer := packet.Packet{Msg: soaMsg("example")}
+	malformed := func(reason string) error {
+		return &transport.MalformedResponse{Reason: reason, Protocol: "udp"}
+	}
+	tests := []struct {
+		name      string
+		err       error
+		fallback  packet.Packet
+		want      string
+		fallbacks int
+	}{
+		{"no reply, plain query answered", errors.New("i/o timeout"), answer, "BREAKS_ON_EDNS", 1},
+		{"two OPT RRs", malformed("multiple_opt"), answer, "EDNS_MULTIPLE_OPT", 0},
+		{"trailing octets, plain query answered", malformed("trailing_octets"), answer, "BREAKS_ON_EDNS", 1},
+		{"trailing octets, plain query silent", malformed("trailing_octets"), packet.Packet{}, "NO_RESPONSE", 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := tctest.Context(t)
+			var probes, fallbacks int
+			broken := tctest.NSRaw(t, ctx, tctest.Recursor(t, nil), "ns1.example", "192.0.2.3",
+				ednsFailure(tt.err, tt.fallback, &probes, &fallbacks))
+			tctest.Stub(t, &authoritativeNS, func(_ context.Context, _ *zone.Zone) ([]ens.Nameserver, error) {
+				return []ens.Nameserver{broken}, nil
+			})
+
+			z := zone.Zone{Name: dnsname.New("example")}
+			// The second run reads the cache.
+			for range 2 {
+				entries, err := Nameserver02(ctx, &z)
+				if err != nil {
+					t.Fatalf("nameserver02: %v", err)
+				}
+				entry := tctest.RequireTag(t, entries, tt.want)
+				tctest.RequireArg(t, entry, "ns", "ns1.example")
+				tctest.RequireArg(t, entry, "address", "192.0.2.3")
+				tctest.RequireArg(t, entry, "domain", "example")
+				for _, tag := range []string{"BREAKS_ON_EDNS", "EDNS_MULTIPLE_OPT", "NO_RESPONSE", "EDNS0_SUPPORT"} {
+					if tag != tt.want {
+						tctest.RequireNoTag(t, entries, tag)
+					}
+				}
+			}
+			if probes != 1 || fallbacks != tt.fallbacks {
+				t.Fatalf("EDNS queries, plain queries = %d, %d, want 1, %d", probes, fallbacks, tt.fallbacks)
+			}
+		})
+	}
+}
+
+func TestNameserver02EDNSMultipleOPTSuppressesSummary(t *testing.T) {
+	ctx := tctest.Context(t)
+	var probes, fallbacks int
+	broken := tctest.NSRaw(t, ctx, tctest.Recursor(t, nil), "ns1.example", "192.0.2.3",
+		ednsFailure(&transport.MalformedResponse{Reason: "multiple_opt", Protocol: "udp"}, packet.Packet{}, &probes, &fallbacks))
+	healthy := tctest.NS(t, ctx, "ns2.example", "192.0.2.4", func(tctest.Query) packet.Packet {
+		return soaPacketWithEdns("example", 0, 0, nil)
+	})
+	tctest.Stub(t, &authoritativeNS, func(_ context.Context, _ *zone.Zone) ([]ens.Nameserver, error) {
+		return []ens.Nameserver{broken, healthy}, nil
+	})
+
+	z := zone.Zone{Name: dnsname.New("example")}
+	entries, err := Nameserver02(ctx, &z)
+	if err != nil {
+		t.Fatalf("nameserver02: %v", err)
+	}
+	tctest.RequireCount(t, entries, "EDNS_MULTIPLE_OPT", 1)
+	tctest.RequireNoTag(t, entries, "EDNS0_SUPPORT")
 }
 
 func TestNameserver03AXFRAvailable(t *testing.T) {

@@ -2938,6 +2938,10 @@ msgstr ""
 "El servidor de nombres {ns}/{address} responde a una consulta SOA con una dirección de "
 "origen (\"source\") distinta ({source})."
 
+msgctxt "NAMESERVER:EDNS_MULTIPLE_OPT"
+msgid "More than one OPT record in the response from {ns}/{address} to a query with EDNS for {domain}."
+msgstr "Más de un registro OPT en la respuesta de {ns}/{address} a una consulta con EDNS de {domain}."
+
 msgctxt "NAMESERVER:EDNS_RESPONSE_WITHOUT_EDNS"
 msgid ""
 "Response without EDNS from {ns}/{address} on query with EDNS0 asking for {domain}."

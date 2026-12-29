@@ -2792,6 +2792,10 @@ msgstr ""
 "Domenski strežnik {ns}/{address} odgovori z napačnim izvornim naslovom ({source}) pri "
 "SOA poizvedbi."
 
+msgctxt "NAMESERVER:EDNS_MULTIPLE_OPT"
+msgid "More than one OPT record in the response from {ns}/{address} to a query with EDNS for {domain}."
+msgstr "Več kot en zapis OPT v odgovoru strežnika {ns}/{address} na poizvedbo z EDNS za {domain}."
+
 msgctxt "NAMESERVER:EDNS_RESPONSE_WITHOUT_EDNS"
 msgid ""
 "Response without EDNS from {ns}/{address} on query with EDNS0 asking for {domain}."

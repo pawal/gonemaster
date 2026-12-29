@@ -2845,6 +2845,10 @@ msgid ""
 msgstr ""
 "Namnservern {ns}/{address} besvarade en SOA-fråga från en annan källadress ({source})."
 
+msgctxt "NAMESERVER:EDNS_MULTIPLE_OPT"
+msgid "More than one OPT record in the response from {ns}/{address} to a query with EDNS for {domain}."
+msgstr "Fler än en OPT-post i svaret från {ns}/{address} på en fråga med EDNS för {domain}."
+
 msgctxt "NAMESERVER:EDNS_RESPONSE_WITHOUT_EDNS"
 msgid ""
 "Response without EDNS from {ns}/{address} on query with EDNS0 asking for {domain}."

@@ -2890,6 +2890,10 @@ msgid ""
 "({source})."
 msgstr "Nimipalvelin {ns}/{address} vastaa SOA-kyselyyn eri lähdeosoitteella ({source})."
 
+msgctxt "NAMESERVER:EDNS_MULTIPLE_OPT"
+msgid "More than one OPT record in the response from {ns}/{address} to a query with EDNS for {domain}."
+msgstr "Useampi kuin yksi OPT-tietue palvelimen {ns}/{address} vastauksessa EDNS-kyselyyn nimestä {domain}."
+
 msgctxt "NAMESERVER:EDNS_RESPONSE_WITHOUT_EDNS"
 msgid ""
 "Response without EDNS from {ns}/{address} on query with EDNS0 asking for {domain}."

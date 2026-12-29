@@ -1107,6 +1107,10 @@ msgid "No response from {ns}/{address} when EDNS is used in query asking for {do
 msgstr ""
 "{domain} へのクエリで EDNS を使用した際、{ns}/{address} から応答がありません。"
 
+msgctxt "NAMESERVER:EDNS_MULTIPLE_OPT"
+msgid "More than one OPT record in the response from {ns}/{address} to a query with EDNS for {domain}."
+msgstr "{domain} に対する EDNS 付きクエリへの {ns}/{address} からの応答に複数の OPTレコードがあります。"
+
 msgctxt "NAMESERVER:EDNS_RESPONSE_WITHOUT_EDNS"
 msgid ""
 "Response without EDNS from {ns}/{address} on query with EDNS0 asking for {domain}."

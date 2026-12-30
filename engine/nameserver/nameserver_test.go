@@ -1946,3 +1946,38 @@ func TestWireFormFallsBackOnPackFailure(t *testing.T) {
 		t.Error("expected the original message back when the round trip fails")
 	}
 }
+
+// Referral returns the deepest cut strictly above the name, from the listed addresses only.
+func TestCacheStoreReferral(t *testing.T) {
+	store := NewCacheStore()
+	ctx, _ := testContext(t)
+	prime := func(addr string, cut string, qname string) {
+		ns := hookedNS(t, store, "ns.test", addr, func(_ context.Context, _ string, _ string, _ string, _ *QueryOptions) (packet.Packet, error) {
+			return dnstest.Referral(cut, "ns1."+cut+"."), nil
+		})
+		if _, err := ns.QueryWithOptions(ctx, qname, "A", nil); err != nil {
+			t.Fatalf("prime %s: %v", qname, err)
+		}
+	}
+	prime("192.0.2.1", "arpa", "x.arpa")
+	prime("192.0.2.1", "in-addr.arpa", "1.2.in-addr.arpa")
+	prime("192.0.2.2", "example", "a.example")
+	prime("192.0.2.3", "other", "a.other")
+
+	listed := []string{"192.0.2.1", "192.0.2.2"}
+	for name, want := range map[string]string{
+		"3.2.in-addr.arpa": "in-addr.arpa.",
+		"in-addr.arpa":     "arpa.",
+		"b.example":        "example.",
+		"example":          "",
+		"b.other":          "",
+	} {
+		got := ""
+		if resp, ok := store.Referral(listed, dnsname.New(name)); ok {
+			got = resp.Msg.Ns[0].Header().Name
+		}
+		if got != want {
+			t.Errorf("Referral(%s) cut = %q, want %q", name, got, want)
+		}
+	}
+}

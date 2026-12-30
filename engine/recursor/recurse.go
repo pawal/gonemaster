@@ -211,7 +211,8 @@ func (r *Recursor) recurseOrdered(ctx context.Context, name string, qtype string
 	parentLogger := logger.FromContext(ctx)
 	for len(state.ns) > 0 {
 		batchSize := 1
-		if parallelism > 1 {
+		// With the network off a batch would ask servers the live run never reached.
+		if parallelism > 1 && !profile.FromContext(ctx).NoNetwork {
 			batchSize = min(parallelism, len(state.ns))
 		}
 
@@ -438,6 +439,10 @@ func (r *Recursor) recurseUnordered(ctx context.Context, name string, qtype stri
 	for len(state.ns) > 0 {
 		nss := state.ns
 		state.ns = nil
+		// With the network off a miss returns at once, so a batch would ask servers the live run cancelled.
+		if profile.FromContext(ctx).NoNetwork {
+			nss, state.ns = nss[:1], nss[1:]
+		}
 		set := state.currentSet()
 
 		if len(nss) == 0 {

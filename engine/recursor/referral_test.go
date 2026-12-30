@@ -29,7 +29,9 @@ type rootFixture struct {
 	answers    map[string]func(name string, qtype string) packet.Packet
 	rootAnswer func(name string) (packet.Packet, bool)
 	rootGate   chan struct{}
-	calls      map[string]*atomic.Int32
+	// rootBlock names the queries the root leaves unanswered until they are cancelled.
+	rootBlock func(name string) bool
+	calls     map[string]*atomic.Int32
 }
 
 func newRootFixture(t *testing.T, ctx context.Context, ttl uint32) *rootFixture {
@@ -51,8 +53,12 @@ func newRootFixture(t *testing.T, ctx context.Context, ttl uint32) *rootFixture 
 		answers: map[string]func(string, string) packet.Packet{},
 		calls:   map[string]*atomic.Int32{".": {}},
 	}
-	hookedNS(t, ctx, f.r, "a.root.test", "192.0.2.1", func(_ context.Context, name string, _ string, _ string, _ *nameserver.QueryOptions) (packet.Packet, error) {
+	hookedNS(t, ctx, f.r, "a.root.test", "192.0.2.1", func(hookCtx context.Context, name string, _ string, _ string, _ *nameserver.QueryOptions) (packet.Packet, error) {
 		f.calls["."].Add(1)
+		if f.rootBlock != nil && f.rootBlock(name) {
+			<-hookCtx.Done()
+			return packet.Packet{}, hookCtx.Err()
+		}
 		if f.rootGate != nil {
 			<-f.rootGate
 		}
@@ -444,4 +450,81 @@ func TestReferralWaitIsBoundedAndOneShot(t *testing.T) {
 			wg.Wait()
 		})
 	})
+}
+
+// With the network off, a lookup starts at the root referral the cache has under another name.
+func TestNoNetworkUsesRootReferralCachedForAnotherName(t *testing.T) {
+	ctx, prof, _ := testhelpers.Context(t)
+	f := newRootFixture(t, ctx, 3600)
+	f.mustRecurse(t, ctx, "a.example")
+	f.mustRecurse(t, ctx, "b.example")
+	f.mustRecurse(t, ctx, "1.2.in-addr.arpa")
+	f.mustRecurse(t, ctx, "3.2.in-addr.arpa")
+	f.r.ClearCache()
+	prof.NoNetwork = true
+
+	f.mustRecurse(t, ctx, "b.example")
+	f.mustRecurse(t, ctx, "3.2.in-addr.arpa")
+	for _, cut := range []string{"example", "in-addr.arpa"} {
+		if _, ok := cachedReferral(f.r, cut); !ok {
+			t.Errorf("no referral stored for %s", cut)
+		}
+	}
+	if got := nameserver.CacheFromContext(ctx).Misses(); len(got) != 0 {
+		t.Fatalf("Misses() = %q, want none", got)
+	}
+}
+
+// With the network off, a walk does not ask a server whose lookup the live run cancelled.
+func TestNoNetworkWalkAsksOneServerAtATime(t *testing.T) {
+	ctx, prof, _ := testhelpers.Context(t)
+	f := newRootFixture(t, ctx, 3600)
+	f.rootAnswer = func(name string) (packet.Packet, bool) {
+		if !strings.HasSuffix(name, ".lazy") {
+			return packet.Packet{}, false
+		}
+		return dnstest.From(dnstest.Referral("lazy", "ns1.example.", "ns9.unknown."), withNSTTL(3600)), true
+	}
+	f.rootBlock = func(name string) bool { return name == "ns9.unknown" }
+	hookedNS(t, ctx, f.r, "ns1.example", "198.51.100.1", func(_ context.Context, name string, _ string, _ string, _ *nameserver.QueryOptions) (packet.Packet, error) {
+		return packetWithA(name, netip.MustParseAddr("198.51.100.2")), nil
+	})
+	f.mustRecurse(t, ctx, "a.lazy")
+	f.r.ClearCache()
+	prof.NoNetwork = true
+
+	resp := f.mustRecurse(t, ctx, "a.lazy")
+	if len(resp.GetRecordsForName("A", dnsname.New("a.lazy"), "answer")) != 1 {
+		t.Fatalf("expected the cached A record, got %v", resp.Msg)
+	}
+	if got := nameserver.CacheFromContext(ctx).Misses(); len(got) != 0 {
+		t.Fatalf("Misses() = %q, want none", got)
+	}
+}
+
+// With the network off, an ordered walk asks one server at a time as well.
+func TestNoNetworkOrderedWalkAsksOneServerAtATime(t *testing.T) {
+	ctx, prof, _ := testhelpers.Context(t)
+	prof.Resolver.Defaults.Unordered = false
+	prof.Resolver.Defaults.Parallel = 1
+	f := newRootFixture(t, ctx, 3600)
+	f.rootAnswer = func(name string) (packet.Packet, bool) {
+		if !strings.HasSuffix(name, ".lazy") {
+			return packet.Packet{}, false
+		}
+		// An ordered walk takes the last server first.
+		return dnstest.From(dnstest.Referral("lazy", "ns0.unknown.", "ns1.example."), withNSTTL(3600)), true
+	}
+	hookedNS(t, ctx, f.r, "ns1.example", "198.51.100.1", func(_ context.Context, name string, _ string, _ string, _ *nameserver.QueryOptions) (packet.Packet, error) {
+		return packetWithA(name, netip.MustParseAddr("198.51.100.2")), nil
+	})
+	f.mustRecurse(t, ctx, "a.lazy")
+	f.r.ClearCache()
+	prof.NoNetwork = true
+	prof.Resolver.Defaults.Parallel = 8
+
+	f.mustRecurse(t, ctx, "a.lazy")
+	if got := nameserver.CacheFromContext(ctx).Misses(); len(got) != 0 {
+		t.Fatalf("Misses() = %q, want none", got)
+	}
 }

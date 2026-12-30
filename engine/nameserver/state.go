@@ -10,6 +10,7 @@ import (
 
 	dns "codeberg.org/miekg/dns"
 
+	"codeberg.org/pawal/gonemaster/engine/dnsname"
 	"codeberg.org/pawal/gonemaster/engine/packet"
 )
 
@@ -534,6 +535,34 @@ func (c *CacheStore) Misses() []string {
 	}
 	slices.Sort(out)
 	return slices.Compact(out)
+}
+
+// Referral returns a referral cached at one of addresses to the deepest cut strictly above name.
+func (c *CacheStore) Referral(addresses []string, name dnsname.Name) (packet.Packet, bool) {
+	var best packet.Packet
+	depth := 0
+	for _, address := range addresses {
+		c.mu.Lock()
+		cache := c.cacheByAddress[address]
+		c.mu.Unlock()
+		if cache == nil {
+			continue
+		}
+		cache.mu.Lock()
+		for _, key := range slices.Sorted(maps.Keys(cache.data)) {
+			p := cache.data[key]
+			if p == nil || p.Type() != "referral" {
+				continue
+			}
+			cut := dnsname.New(p.GetRecords("NS", "authority")[0].Header().Name)
+			n := len(cut.Labels())
+			if n > depth && n < len(name.Labels()) && cut.Common(name) == n {
+				best, depth = *p, n
+			}
+		}
+		cache.mu.Unlock()
+	}
+	return best, depth > 0
 }
 
 // QueryRefused returns a copy of the per-nameserver REFUSED response counts.

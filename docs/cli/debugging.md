@@ -93,10 +93,15 @@ gonemaster --raw --min-level DEBUG example.com | grep EXTERNAL_QUERY
 
 ## Replaying Without the Network
 
-`--save` writes the DNS packet cache after a run and `--restore` primes it
-before one. A restored run answers from the cache and queries the network
-only on a miss. Human output includes the line `packet cache: N hits,
+`--save` writes the DNS packet cache after a run and `--restore` reads it
+before one. A restored run answers from the cache and sends no query. A query
+without an answer in the file reads as no response, and the run lists those
+queries on standard error. Human output includes the line `packet cache: N hits,
 M misses`.
+
+A run keeps at most 256 responses per nameserver address. When a run dropped
+responses, `--save` reports their number on standard error; the file does not
+have them, and a restored run lists their queries as without an answer.
 
 ```sh
 gonemaster --save /tmp/example.json.gz example.com

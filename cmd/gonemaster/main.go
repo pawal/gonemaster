@@ -155,7 +155,7 @@ func run(args []string, out io.Writer, errOut io.Writer) int {
 			{flag: "--save PATH", detail: "Write DNS packet cache to file after the run"},
 			{flag: "--save-compress", detail: "Gzip-compress the saved cache file (also implied by a .gz path)"},
 			{flag: "--save-max-entries N", detail: "Refuse to save if the cache file would contain more than N entries"},
-			{flag: "--restore PATH", detail: "Prime DNS packet cache from file before the run (gzip auto-detected)"},
+			{flag: "--restore PATH", detail: "Run from a saved DNS packet cache with the network off (gzip auto-detected)"},
 			{flag: "--cache-stats PATH", detail: "Print statistics for a saved cache file and exit"},
 			{flag: "--cache-strict", detail: "Fail on unknown fields/kinds or a missing checksum when restoring or inspecting"},
 			{flag: "--seed N", detail: "Fix the random query names and Client Cookies of the run (0 = random)"},
@@ -231,7 +231,7 @@ func run(args []string, out io.Writer, errOut io.Writer) int {
 	fs.IntVar(&positiveCacheTTL, "positive-cache-ttl", 0, "Seconds to cache positive DNS responses (optional)")
 	fs.IntVar(&negativeCacheTTL, "negative-cache-ttl", 0, "Seconds to cache negative DNS responses (optional)")
 	fs.StringVar(&savePacketCachePath, "save", "", "Write DNS packet cache to file after the run (optional)")
-	fs.StringVar(&restorePacketCachePath, "restore", "", "Prime DNS packet cache from file before the run (optional)")
+	fs.StringVar(&restorePacketCachePath, "restore", "", "Run from a saved DNS packet cache with the network off (optional)")
 	fs.BoolVar(&savePacketCacheCompress, "save-compress", false, "Gzip-compress the saved cache file (optional; implied by .gz path)")
 	fs.IntVar(&savePacketCacheMaxEntries, "save-max-entries", 0, "Refuse to save if the cache file would contain more than N entries (0 = unlimited)")
 	fs.StringVar(&cacheStatsPath, "cache-stats", "", "Print statistics for a saved cache file and exit (optional)")
@@ -748,6 +748,7 @@ func run(args []string, out io.Writer, errOut io.Writer) int {
 				fmt.Fprintln(errOut, restoreErr.Error())
 				return 2
 			}
+			req.NoNetwork = true
 		}
 		req.NameserverCache = packetCacheStore
 		if packetCacheRecursor != nil {
@@ -851,6 +852,7 @@ func run(args []string, out io.Writer, errOut io.Writer) int {
 	if progress != nil {
 		progress.Finish()
 	}
+	printCacheMisses(errOut, packetCacheStore.Misses())
 	var pe *engine.PanicError
 	if errors.As(err, &pe) {
 		fmt.Fprintf(errOut, "%s\n%s", cliterm.Sanitize(pe.Error()), pe.Stack)
@@ -880,6 +882,9 @@ func run(args []string, out io.Writer, errOut io.Writer) int {
 		if saveErr := cachefile.Save(savePacketCachePath, packetCacheStore, packetCacheRecursor, asnCache, saveOpts...); saveErr != nil {
 			fmt.Fprintln(errOut, saveErr.Error())
 			return 2
+		}
+		if dropped := packetCacheStore.QueryMetrics().Evictions; dropped > 0 {
+			fmt.Fprintf(errOut, "%d cached responses were dropped during the run and are not in the saved file\n", dropped)
 		}
 	}
 	if !jsonOutput && humanStreaming && err == nil && len(entries) == 0 && humanReport != nil {

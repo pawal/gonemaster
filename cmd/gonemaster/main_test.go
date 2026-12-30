@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -640,6 +641,40 @@ func TestRunRestorePrintsCacheSummary(t *testing.T) {
 	res.RequireOutContains(t, "packet cache: 0 hits, 0 misses")
 }
 
+func TestRunRestoreTurnsTheNetworkOff(t *testing.T) {
+	path := writeSavedCache(t, t.TempDir(), "cache.json", false)
+	tests := []struct {
+		name string
+		args []string
+		want bool
+	}{
+		{"restore", []string{"--restore", path}, true},
+		{"no restore", nil, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var captured engine.RunRequest
+			enginetest.Capture(t, &runEngine, &captured)
+
+			clitest.Run(t, run, append(tc.args, "example.com")...).RequireCode(t, 0)
+			if captured.NoNetwork != tc.want {
+				t.Fatalf("NoNetwork = %t, want %t", captured.NoNetwork, tc.want)
+			}
+		})
+	}
+}
+
+// The engine runs for real: the cache file has no answer, and the network is off.
+func TestRunRestoreListsQueriesWithoutAnswer(t *testing.T) {
+	path := writeSavedCache(t, t.TempDir(), "cache.json", false)
+
+	res := clitest.Run(t, run, "--restore", path, "--json", "--testcase", "basic02", "example.com")
+	res.RequireCode(t, 0)
+	res.RequireOutContains(t, "B02_NO_DELEGATION")
+	res.RequireErrContains(t, "26 queries have no answer in the cache file and read as no response:",
+		"  a.root-servers.net/198.41.0.4 NAME=example.com|TYPE=SOA|", "  and 16 more")
+}
+
 func TestRunWritesOutputFile(t *testing.T) {
 	dir := t.TempDir()
 	target := filepath.Join(dir, "out.json")
@@ -1057,5 +1092,26 @@ func TestRunSavePacketCacheUnaffectedByCaptureLevel(t *testing.T) {
 	}
 	if len(payload.Entries) != 1 || payload.Entries[0].Key != "fixture.key" {
 		t.Fatalf("unexpected saved cache contents: %+v", payload.Entries)
+	}
+}
+
+// A run that drops responses past the per-address cap says so when it saves.
+func TestRunSaveWarnsAboutDroppedResponses(t *testing.T) {
+	enginetest.Stub(t, &runEngine, func(req engine.RunRequest) ([]engine.LogEntry, error) {
+		entries := make([]nameserver.Entry, nameserver.QueryCacheMaxEntries+2)
+		for i := range entries {
+			entries[i] = nameserver.Entry{Address: "192.0.2.1", Key: fmt.Sprintf("key-%d", i), NoMessage: true}
+		}
+		if err := req.NameserverCache.ImportEntries(entries); err != nil {
+			t.Fatalf("fill the run cache: %v", err)
+		}
+		return nil, nil
+	})
+
+	res := clitest.Run(t, run, "--domain", "example.com", "--json", "--save", filepath.Join(t.TempDir(), "cache.json"))
+	res.RequireCode(t, 0)
+	want := "2 cached responses were dropped during the run and are not in the saved file\n"
+	if string(res.Err) != want {
+		t.Fatalf("stderr = %q, want %q", res.Err, want)
 	}
 }

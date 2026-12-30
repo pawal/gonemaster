@@ -125,7 +125,7 @@ Results are printed with severity levels and can be output in several formats.
 ### Cache
 
 **--save** *PATH*
-: Write DNS packet cache to file after the run. If *PATH* ends in `.gz` the file is gzip-compressed automatically.
+: Write DNS packet cache to file after the run. If *PATH* ends in `.gz` the file is gzip-compressed automatically. A run keeps at most 256 responses per nameserver address; when it dropped responses, their number is reported on standard error and the file does not have them.
 
 **--save-compress**
 : Gzip-compress the saved cache file. Implied when *PATH* ends in `.gz`. Has no effect without **--save**.
@@ -134,7 +134,7 @@ Results are printed with severity levels and can be output in several formats.
 : Refuse to write the saved cache file if it would contain more than *N* entries across all kinds (nameserver + recursor + ASN). The file is not created when the limit is exceeded. `0` (the default) disables the guardrail. Requires **--save**.
 
 **--restore** *PATH*
-: Prime DNS packet cache from file before the run. A gzip-compressed file is decompressed transparently (detected by magic bytes, regardless of file name). When **--restore** is used, a `packet cache: H hits, M misses` summary is printed after a human-readable run.
+: Run from a saved DNS packet cache, with the network off. A query without an answer in the file reads as no response, and the run lists those queries on standard error. A gzip-compressed file is decompressed transparently (detected by magic bytes, regardless of file name). When **--restore** is used, a `packet cache: H hits, M misses` summary is printed after a human-readable run.
 
 **--cache-stats** *PATH*
 : Print statistics for a saved cache file (size, per-kind entry counts, per-address nameserver counts) and exit. Does not run a test. Cannot be combined with **--save** or **--restore**.
@@ -239,7 +239,7 @@ Trace every query attempt and the skip decisions:
 
     gonemaster --debug-queries example.com
 
-Save and restore the DNS cache for faster re-runs:
+Save the DNS cache and run a testcase from it:
 
     gonemaster --save cache.bin example.com
     gonemaster --restore cache.bin --testcase dnssec20 example.com

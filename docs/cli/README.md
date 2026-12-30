@@ -76,7 +76,7 @@ Additional output controls:
 - `--debug-queries` appends a per-nameserver query trace: attempts, timeouts, errors, canceled attempts and skip decisions.
 - `--output PATH` writes selected output to a file.
 - `--save PATH` writes the DNS packet cache after the run.
-- `--restore PATH` primes the DNS packet cache before the run.
+- `--restore PATH` runs from a saved DNS packet cache, with the network off.
 - `--cache-stats PATH` prints statistics for a saved cache file and exits.
 - `--cache-strict` treats cache-file warnings (unknown fields/kinds, missing checksum) as errors when restoring or inspecting.
 
@@ -142,7 +142,7 @@ The flag groups below follow `gonemaster --help`.
 | `--save PATH` | string | Save DNS packet cache after the run. |
 | `--save-compress` | bool | Gzip-compress the saved cache file (also implied by a `.gz` path). |
 | `--save-max-entries N` | int | Refuse to save if the cache file would contain more than N entries (0 = unlimited). |
-| `--restore PATH` | string | Restore DNS packet cache before the run. |
+| `--restore PATH` | string | Run from a saved DNS packet cache, with the network off. |
 | `--cache-stats PATH` | string | Print statistics for a saved cache file and exit. |
 | `--cache-strict` | bool | Treat cache-file warnings (unknown fields/kinds, missing checksum) as errors. |
 | `--seed N` | uint | Fix the random query names and Client Cookies of the run (0 = random). |

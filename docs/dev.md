@@ -231,6 +231,50 @@ adds its testcases to that entry.
 No test detects a missing raise. Before a release, the changes since the
 previous tag MUST be checked against this rule.
 
+## Golden corpus
+`TestGolden` replays the captured zones in `engine/testdata/golden/` with the
+network off and compares every finding with a checked-in file. It runs with
+`go test ./...`.
+
+- `<zone>.cache.json.gz` is the capture, a `--save` file.
+- `<zone>.golden` lists the findings at DEBUG and above, one per line, sorted:
+  module, testcase, tag, level, arguments. An `UNANSWERED` line is a question
+  without an answer in the capture.
+- `corpus.json` has one line per zone: domain, capture time, seed and the reason
+  the zone is in the corpus.
+
+When the findings of a zone change, the test fails and prints the removed and
+added lines. If the change is intended, rewrite the expected files and commit
+them with it:
+
+```
+go test ./engine -run TestGolden -update
+```
+
+A new or changed query has no answer in the capture. The engine treats it as a
+query without a response, and the test prints an `UNANSWERED` line. Do not
+accept such a line with `-update`. Capture the zone again:
+
+```
+make golden-capture ZONE=example.com
+```
+
+| Change | Action |
+|---|---|
+| A fix or a new testcase that reads only responses the run already has | `-update` |
+| A new testcase that sends new queries | capture every zone again |
+| A fix that changes a query or its options | capture the zones with new `UNANSWERED` lines again |
+| A new version of the DNS library | `-update` if the findings change |
+
+The host needs IPv4, IPv6 and an unfiltered port 53. The zone can have changed
+since the last capture, so state in the commit message which lines of the diff
+come from the zone. Replace a zone that no longer has the finding it was chosen
+for.
+
+To add a zone, add its line to `corpus.json` and run `make golden-capture`. Add
+one for a new testcase or a fixed false finding when no zone in the corpus shows
+it.
+
 ## Caching and tuning knobs
 - Per-run nameserver caches (query cache + error cache) isolate concurrent runs.
 - Hard network errors (host/network unreachable) are remembered per run, on the

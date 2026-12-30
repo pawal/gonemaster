@@ -11,6 +11,7 @@ All notable changes to all gonemaster components will be documented in this file
 - engine: `RunRequest.Seed` fixes the random choices of a run
 - engine: `CacheStore.Misses` lists the questions a `no_network` run missed
 - cli: `--seed` fixes the random choices of a run, `--now` its time
+- engine: `TestGolden` checks the findings of 83 captured zones
 
 ### Changed
 

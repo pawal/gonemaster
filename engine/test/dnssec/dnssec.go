@@ -1376,7 +1376,7 @@ func DNSSEC02(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 						continue
 					}
 
-					foundMatch := false
+					foundMatch, unverifiable, invalid := false, false, false
 					for _, sig := range sigs {
 						if sig.KeyTag != keytag || sig.Algorithm != dnskey.Algorithm {
 							continue
@@ -1391,10 +1391,12 @@ func DNSSEC02(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 								outcome.algoNotSupportedByZM[keytag] = map[uint8]bool{}
 							}
 							outcome.algoNotSupportedByZM[keytag][sig.Algorithm] = true
+							unverifiable = true
 						} else if errors.Is(err, dnssecutil.ErrRSAExponentUnsupported) {
-							// RSA exponent we cannot verify locally: indeterminate, not a failure.
 							outcome.rsaExponentUnsupported[keytag] = true
+							unverifiable = true
 						} else {
+							invalid = true
 							outcome.rrsigNotValidByDNSKEY[keytagReason{keytag, sigFailReason(err)}] = true
 						}
 					}
@@ -1403,9 +1405,8 @@ func DNSSEC02(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 					case foundMatch:
 						outcome.hasRRSIGMatchDS = true
 						outcome.rrsigMatchDS[keytag] = true
-					case outcome.rsaExponentUnsupported[keytag] && !hasKeytag(outcome.rrsigNotValidByDNSKEY, keytag) && outcome.algoNotSupportedByZM[keytag] == nil:
-						// Sole reason this DS-linked key did not verify is the unsupported
-						// exponent; leave it indeterminate rather than raising a failure.
+					case unverifiable && !invalid:
+						// No local path verifies this algorithm or exponent: indeterminate, not a failure.
 						outcome.hasRRSIGUnsupportedDS = true
 					default:
 						outcome.noMatchingDNSKEYRRSIG[keytag] = true
@@ -1584,8 +1585,7 @@ func DNSSEC02(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 		if !hasDNSKEYMatchDS[nsIP] {
 			nsDNSKEY = append(nsDNSKEY, nsIP)
 		}
-		// A DS-linked key that only failed the unsupported-exponent check is
-		// indeterminate: do not claim the DNSKEY RRset is unsigned by any DS.
+		// An indeterminate DS-linked key does not make the DNSKEY RRset unsigned by any DS.
 		if !hasRRSIGMatchDS[nsIP] && !(hasRRSIGUnsupportedDS[nsIP] && !hasRRSIGHardFailDS[nsIP]) {
 			nsRRSIG = append(nsRRSIG, nsIP)
 		}
@@ -8118,11 +8118,6 @@ func sigFailReason(errs ...error) string {
 type keytagReason struct {
 	keytag uint16
 	reason string
-}
-
-// hasKeytag reports whether m holds keytag under any reason.
-func hasKeytag(m map[keytagReason]bool, keytag uint16) bool {
-	return m[keytagReason{keytag, reasonLabels}] || m[keytagReason{keytag, reasonSignature}]
 }
 
 // sortedKeytagReasons returns the keys of m by key tag, then reason.

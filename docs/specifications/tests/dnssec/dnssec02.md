@@ -41,13 +41,13 @@ Status: Final
    - For each DS-matching DNSKEY:
      - Find DNSKEY-covering RRSIG by keytag and algorithm and verify against DNSKEY.
      - Missing/invalid match contributes `DS02_NO_MATCHING_DNSKEY_RRSIG`.
-     - Unsupported verification algorithm contributes `DS02_ALGO_NOT_SUPPORTED_BY_ZM`.
+     - Unsupported verification algorithm contributes `DS02_ALGO_NOT_SUPPORTED_BY_ZM`. The key is then indeterminate and does not contribute `DS02_NO_MATCHING_DNSKEY_RRSIG`, unless another RRSIG by it is invalid.
      - Signature verification failure contributes `DS02_RRSIG_NOT_VALID_BY_DNSKEY`.
      - Successful verification marks nameserver as having an RRSIG match for DS.
 6. Emit accumulated per-keytag findings (`DS02_*`) with merged `addresses`.
 7. Emit per-nameserver summary:
    - `DS02_NO_VALID_DNSKEY_FOR_ANY_DS` for responding nameservers with no DS-matching DNSKEY.
-   - Else `DS02_DNSKEY_NOT_SIGNED_BY_ANY_DS` for responding nameservers with DS-matching DNSKEY but no validating RRSIG from those keys.
+   - Else `DS02_DNSKEY_NOT_SIGNED_BY_ANY_DS` for responding nameservers with DS-matching DNSKEY but no validating RRSIG from those keys, except where every key without one is indeterminate.
 8. For each DS-linked DNSKEY keytag whose RRSIG validated, emit `DS02_MATCH_DS_DNSKEY` with that keytag and the IPs where it validated. A keytag that failed on every nameserver is never reported as a match.
 9. Emit `TEST_CASE_END`.
 
@@ -116,9 +116,10 @@ For each unique child NS IP (parallel; fan-out = resolver.defaults.parallel):
        err == ErrAlg  -> algoNotSupportedByZM[keytag][algo]
        other error    -> rrsigNotValidByDNSKEY[keytag, reason]
        success        -> foundMatch
-     no matchingRRSIG OR no success
-                       -> noMatchingDNSKEYRRSIG[keytag]
-     otherwise         -> rrsigMatchDS[keytag] for this NS
+     success           -> rrsigMatchDS[keytag] for this NS
+     only ErrAlg or an unsupported RSA exponent
+                       -> indeterminate, no failure for this key
+     otherwise         -> noMatchingDNSKEYRRSIG[keytag]
 
 Aggregation:
   per keytag per category, emit a tag with merged child NS IP list:
@@ -134,7 +135,8 @@ Aggregation:
                                   algo_num, algo_mnemo, addresses)
 
   nsDNSKEY  = responding child NS without DS-matching DNSKEY
-  nsRRSIG   = responding child NS without RRSIG match for any DS-matching DNSKEY
+  nsRRSIG   = responding child NS without RRSIG match for any DS-matching DNSKEY,
+              not counting NS where every such DNSKEY is indeterminate
   nsDNSKEY non-empty -> DS02_NO_VALID_DNSKEY_FOR_ANY_DS (addresses)
   else nsRRSIG non-empty -> DS02_DNSKEY_NOT_SIGNED_BY_ANY_DS (addresses)
 
@@ -242,6 +244,7 @@ emit TEST_CASE_END
 - A zone whose DS RRset names one key that signs the DNSKEY RRset and one that does not gets `DS02_NO_MATCHING_DNSKEY_RRSIG` for the second keytag and `DS02_MATCH_DS_DNSKEY` for the first. The two findings name different keytags and both hold.
 - DS algorithm field mismatch: a DS whose algorithm field differs from the keytag-matching DNSKEY algorithm never counts as a match. A zone whose only DS has a mismatched algorithm therefore gets both `DS02_DS_ALGO_DNSKEY_MISMATCH` and the summary `DS02_NO_VALID_DNSKEY_FOR_ANY_DS`; a zone with an additional correct DS keeps `DS02_MATCH_DS_DNSKEY` alongside the mismatch tag. The keytag-fallback selection of the candidate for the ZONE/SEP flag checks is unaffected.
 - Large RSA public exponent handling: an RSA DNSKEY the DNS library refuses (an exponent of more than 4 bytes or greater than 2^31-1, as with the `.lv` KSK and its exponent of 2^32+1, which RFC 3110 section 2 permits up to 4096 bits, or a leading zero byte in the exponent or modulus, which RFC 3110 section 2 prohibits) is verified by gonemaster's own RSA path instead, so its RRSIGs pass or fail like any other. Only when the exponent exceeds 64 bits, a ceiling most validators share, is the finding reclassified from the `ERROR` `DS02_RRSIG_NOT_VALID_BY_DNSKEY` to the `NOTICE` `DS02_RSA_EXPONENT_UNSUPPORTED`. Such a key is treated as indeterminate rather than failed: it does not raise `DS02_NO_MATCHING_DNSKEY_RRSIG`, and when it is the sole reason a nameserver has no validating DS-linked key, `DS02_DNSKEY_NOT_SIGNED_BY_ANY_DS` is suppressed.
+- An algorithm the engine cannot verify (`DS02_ALGO_NOT_SUPPORTED_BY_ZM`) leaves the key indeterminate in the same way: the signature was not checked, so neither `DS02_NO_MATCHING_DNSKEY_RRSIG` nor `DS02_DNSKEY_NOT_SIGNED_BY_ANY_DS` is raised for it. An RRSIG outside its validity period is still `DS02_RRSIG_NOT_VALID_BY_DNSKEY`. DNSSEC05 reports the algorithm itself.
 - The key tag of an algorithm 1 (RSA/MD5) DNSKEY is taken from the modulus (RFC 4034 Appendix B.1).
 - An RRSIG past the first 8 over its RRset is not considered, and a DNSKEY past the first 4 with the key tag and algorithm of an RRSIG is not tried. A zone whose only valid signature or only verifying key lies past a cut is reported from what was considered: a DS-matched DNSKEY without a verifying RRSIG yields `DS02_NO_MATCHING_DNSKEY_RRSIG`, and an RRSIG that fails `DS02_RRSIG_NOT_VALID_BY_DNSKEY`.
 

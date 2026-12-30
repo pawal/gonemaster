@@ -2,6 +2,7 @@ package nameserver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/netip"
@@ -1979,5 +1980,49 @@ func TestCacheStoreReferral(t *testing.T) {
 		if got != want {
 			t.Errorf("Referral(%s) cut = %q, want %q", name, got, want)
 		}
+	}
+}
+
+// A cancelled question is exported unless an address has it cached, and a replay does not list it as a miss.
+func TestCancelledQuestions(t *testing.T) {
+	store := NewCacheStore()
+	ctx, prof := testContext(t)
+	cancelled := func(name string) {
+		cancelCtx, cancel := context.WithCancel(ctx)
+		ns := hookedNS(t, store, "ns.example", "192.0.2.25", func(hookCtx context.Context, _ string, _ string, _ string, _ *QueryOptions) (packet.Packet, error) {
+			cancel()
+			return packet.Packet{}, hookCtx.Err()
+		})
+		if _, err := ns.QueryWithOptions(cancelCtx, name, "A", nil); !errors.Is(err, context.Canceled) {
+			t.Fatalf("query %s: err = %v, want context.Canceled", name, err)
+		}
+	}
+	cancelled("gone.example")
+	cancelled("late.example")
+	answering := hookedNS(t, store, "ns2.example", "192.0.2.26", func(context.Context, string, string, string, *QueryOptions) (packet.Packet, error) {
+		return packet.Packet{Msg: new(dns.Msg)}, nil
+	})
+	if _, err := answering.QueryWithOptions(ctx, "late.example", "A", nil); err != nil {
+		t.Fatalf("query late.example: %v", err)
+	}
+
+	gone := "NAME=gone.example|TYPE=A|CLASS=IN|DNSSEC=false|USEVC=false|RECURSE=false|EDNS_SIZE=0"
+	keys := store.CancelledKeys()
+	if !slices.Equal(keys, []string{gone}) {
+		t.Fatalf("CancelledKeys() = %q, want %q", keys, gone)
+	}
+
+	restored := NewCacheStore()
+	restored.ImportCancelledKeys(keys)
+	prof.NoNetwork = true
+	replay := newCacheNS(t, restored, "ns3.example", "192.0.2.27")
+	for _, name := range []string{"gone.example", "other.example"} {
+		if _, err := replay.QueryWithOptions(ctx, name, "A", nil); err == nil {
+			t.Fatalf("query %s: expected an error for a miss", name)
+		}
+	}
+	want := []string{"ns3.example/192.0.2.27 NAME=other.example|TYPE=A|CLASS=IN|DNSSEC=false|USEVC=false|RECURSE=false|EDNS_SIZE=0"}
+	if got := restored.Misses(); !slices.Equal(got, want) {
+		t.Fatalf("Misses() = %q, want %q", got, want)
 	}
 }

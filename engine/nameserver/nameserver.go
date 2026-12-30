@@ -283,6 +283,7 @@ func (ns Nameserver) QueryWithOptions(ctx context.Context, qname string, qtype s
 
 	if ns.state != nil && ns.state.concurrencyCap != nil && nameserverConcurrencyLimit > 0 {
 		if err := ns.state.concurrencyCap.acquire(ctx, nameserverConcurrencyLimit); err != nil {
+			ns.cache.recordCancelled(cacheKey)
 			if inflight != nil {
 				ns.state.cache.finish(cacheKey, nil, err)
 			}
@@ -373,6 +374,8 @@ func (ns Nameserver) QueryWithOptions(ctx context.Context, qname string, qtype s
 			// --save/--restore replays) do not re-issue a live query that
 			// already failed.
 			ns.state.cache.set(cacheKey, failed)
+		} else {
+			ns.cache.recordCancelled(cacheKey)
 		}
 		if inflight != nil {
 			ns.state.cache.finish(cacheKey, infResp, err)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/netip"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -499,6 +500,41 @@ func TestNoNetworkWalkAsksOneServerAtATime(t *testing.T) {
 	}
 	if got := nameserver.CacheFromContext(ctx).Misses(); len(got) != 0 {
 		t.Fatalf("Misses() = %q, want none", got)
+	}
+}
+
+// An address lookup cancelled in its A walk leaves both questions as cancelled, and a replay lists no miss for them.
+func TestCancelledAddressLookupIsNoMissOnReplay(t *testing.T) {
+	ctx, prof, _ := testhelpers.Context(t)
+	f := newRootFixture(t, ctx, 3600)
+	cancelCtx, cancel := context.WithCancel(ctx)
+	f.rootBlock = func(string) bool {
+		cancel()
+		return true
+	}
+	// The walks swallow the cancellation; only the recorded questions show it.
+	_, _ = f.r.GetAddressesFor(cancelCtx, "ns9.unknown")
+	want := []string{
+		"NAME=ns9.unknown|TYPE=AAAA|CLASS=IN|DNSSEC=false|USEVC=false|RECURSE=false|EDNS_SIZE=0",
+		"NAME=ns9.unknown|TYPE=A|CLASS=IN|DNSSEC=false|USEVC=false|RECURSE=false|EDNS_SIZE=0",
+	}
+	store := nameserver.CacheFromContext(ctx)
+	if got := store.CancelledKeys(); !slices.Equal(got, want) {
+		t.Fatalf("CancelledKeys() = %q, want %q", got, want)
+	}
+
+	f.r.ClearCache()
+	prof.NoNetwork = true
+	if _, err := f.r.GetAddressesFor(ctx, "ns9.unknown"); err != nil {
+		t.Fatalf("replayed lookup: %v", err)
+	}
+	if got := store.Misses(); len(got) != 0 {
+		t.Fatalf("Misses() = %q, want none", got)
+	}
+	// A cancelled lookup of the replay itself is not recorded.
+	_, _ = f.r.GetAddressesFor(cancelCtx, "ns8.unknown")
+	if got := store.CancelledKeys(); !slices.Equal(got, want) {
+		t.Fatalf("CancelledKeys() after the replay = %q, want %q", got, want)
 	}
 }
 

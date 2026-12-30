@@ -126,6 +126,7 @@ fields:
 - `"recursor"`   - one cached response for the internal recursor.
 - `"asn"`        - one cached ASN lookup result for a queried IP.
 - `"axfr"`       - one cached zone-transfer result for a nameserver IP.
+- `"cancelled"`  - one question the saved run cancelled before an answer.
 
 Unknown `kind` values are warnings in lenient mode (the entry is skipped)
 and errors in strict mode.
@@ -290,6 +291,32 @@ available entry typically holds just the leading SOA.
 unknown-kind entries in lenient mode. A new *field* has no such path, since
 the checksum covers only the fields a reader knows, which is why `protocol`
 came with version `3` and `malformed` with version `4`.
+
+### `kind: "cancelled"`
+
+A run asks several nameservers the same question at once and cancels the
+other queries when one answers. A cancelled query has no `nameserver` entry.
+The same applies to a lookup the run cancelled before it sent a query. When
+no address has an entry for the question, the file has one `cancelled` entry
+with that question:
+
+```json
+{
+  "kind": "cancelled",
+  "key": "NAME=ns2.example.net|TYPE=A|CLASS=IN|DNSSEC=false|USEVC=false|RECURSE=false|EDNS_SIZE=0"
+}
+```
+
+| Field | Type   | Required | Description                                   |
+|-------|--------|----------|-----------------------------------------------|
+| `key` | string | yes      | Cache key of the question, as in `nameserver`. |
+
+A restored run reads such a question as no response, and does not list it
+among the queries without an answer in the cache file.
+
+`cancelled` is an additive kind under version `4`. A gonemaster older than the
+release that introduced it skips the entries in lenient mode and rejects the
+file in strict mode.
 
 ## Strict vs. lenient parsing
 

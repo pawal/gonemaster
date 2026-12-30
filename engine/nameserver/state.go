@@ -429,7 +429,8 @@ type CacheStore struct {
 	axfrMu            sync.Mutex
 	axfrCache         map[string]*axfrRecord
 	limits            *runLimits
-	misses            []cacheMiss // queries no_network stopped
+	misses            []cacheMiss     // queries no_network stopped
+	cancelled         map[string]bool // questions of queries cancelled before an answer
 }
 
 // NewCacheStore creates an empty nameserver cache store.
@@ -539,7 +540,48 @@ func (c *CacheStore) recordMiss(ctx context.Context, server, key string) {
 	c.mu.Unlock()
 }
 
-// Misses returns the queries no_network stopped whose question no address has cached, sorted, without duplicates.
+// recordCancelled keeps the question of a query cancelled before an answer.
+func (c *CacheStore) recordCancelled(key string) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	if c.cancelled == nil {
+		c.cancelled = map[string]bool{}
+	}
+	c.cancelled[key] = true
+	c.mu.Unlock()
+}
+
+// RecordCancelled keeps a question with default query options that a cancelled lookup left unanswered.
+func (c *CacheStore) RecordCancelled(name string, qtype string, qclass string) {
+	if key, _, _, err := buildCacheKey(name, qtype, qclass, nil); err == nil {
+		c.recordCancelled(key)
+	}
+}
+
+// CancelledKeys returns the cancelled questions no address has cached, sorted.
+func (c *CacheStore) CancelledKeys() []string {
+	if c == nil {
+		return nil
+	}
+	c.mu.Lock()
+	keys := slices.Sorted(maps.Keys(c.cancelled))
+	caches := slices.Collect(maps.Values(c.cacheByAddress))
+	c.mu.Unlock()
+	return slices.DeleteFunc(keys, func(key string) bool {
+		return slices.ContainsFunc(caches, func(q *queryCache) bool { return q.has(key) })
+	})
+}
+
+// ImportCancelledKeys adds the questions a saved run cancelled.
+func (c *CacheStore) ImportCancelledKeys(keys []string) {
+	for _, key := range keys {
+		c.recordCancelled(key)
+	}
+}
+
+// Misses returns the queries no_network stopped whose question no address has cached and the saved run did not cancel, sorted, without duplicates.
 func (c *CacheStore) Misses() []string {
 	if c == nil {
 		return nil
@@ -547,10 +589,11 @@ func (c *CacheStore) Misses() []string {
 	c.mu.Lock()
 	misses := slices.Clone(c.misses)
 	caches := slices.Collect(maps.Values(c.cacheByAddress))
+	cancelled := maps.Clone(c.cancelled)
 	c.mu.Unlock()
 	var out []string
 	for _, m := range misses {
-		if !slices.ContainsFunc(caches, func(q *queryCache) bool { return q.has(m.key) }) {
+		if !cancelled[m.key] && !slices.ContainsFunc(caches, func(q *queryCache) bool { return q.has(m.key) }) {
 			out = append(out, m.server+" "+m.key)
 		}
 	}

@@ -38,6 +38,8 @@ const (
 	KindASN = "asn"
 	// KindAXFR tags zone-transfer cache entries.
 	KindAXFR = "axfr"
+	// KindCancelled tags the questions of queries cancelled before an answer.
+	KindCancelled = "cancelled"
 )
 
 // File is the portable representation of the unified packet cache.
@@ -189,6 +191,10 @@ func Export(ns *nameserver.CacheStore, rec *recursor.Recursor, asn *asnlookup.Ca
 			}
 			out.Entries = append(out.Entries, entry)
 		}
+
+		for _, key := range ns.CancelledKeys() {
+			out.Entries = append(out.Entries, Entry{Kind: KindCancelled, Key: key})
+		}
 	}
 
 	if rec != nil {
@@ -246,6 +252,7 @@ func Import(file File, ns *nameserver.CacheStore, rec *recursor.Recursor, asn *a
 	var recEntries []recursor.CacheEntry
 	var asnEntries []asnlookup.CacheEntry
 	var axfrEntries []nameserver.AXFREntry
+	var cancelled []string
 
 	for idx, entry := range file.Entries {
 		switch entry.Kind {
@@ -319,6 +326,11 @@ func Import(file File, ns *nameserver.CacheStore, rec *recursor.Recursor, asn *a
 				axfrEntry.RRs = append(axfrEntry.RRs, wire)
 			}
 			axfrEntries = append(axfrEntries, axfrEntry)
+		case KindCancelled:
+			if strings.TrimSpace(entry.Key) == "" {
+				return fmt.Errorf("entry %d: key is required", idx)
+			}
+			cancelled = append(cancelled, entry.Key)
 		case "":
 			if cfg.strict {
 				return fmt.Errorf("entry %d: kind is required", idx)
@@ -365,6 +377,12 @@ func Import(file File, ns *nameserver.CacheStore, rec *recursor.Recursor, asn *a
 		if err := ns.ImportAXFREntries(axfrEntries); err != nil {
 			return err
 		}
+	}
+	if len(cancelled) > 0 {
+		if ns == nil {
+			return fmt.Errorf("cancelled entries present but nameserver cache is nil")
+		}
+		ns.ImportCancelledKeys(cancelled)
 	}
 
 	return nil

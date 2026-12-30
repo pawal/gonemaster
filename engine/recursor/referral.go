@@ -192,6 +192,7 @@ func (r *Recursor) startAtRoot(ctx context.Context, state *recurseState) error {
 
 // recurseFromRoot walks from the root, or from a cached root referral with a root retry when that yields nothing.
 func (r *Recursor) recurseFromRoot(ctx context.Context, name string, qtype string, qclass string, newState func() *recurseState) (packet.Packet, *recurseState, error) {
+	defer recordCancelled(ctx, name, qclass, qtype)
 	state := newState()
 	if !state.skipReferrals && !state.isInProgress(name, qtype) {
 		nameObj := dnsname.New(name)
@@ -224,4 +225,14 @@ func (r *Recursor) recurseFromRoot(ctx context.Context, name string, qtype strin
 		return packet.Packet{}, state, err
 	}
 	return r.recurse(ctx, name, qtype, qclass, state)
+}
+
+// recordCancelled keeps the questions of a live lookup whose context was cancelled, for the cache file.
+func recordCancelled(ctx context.Context, name string, qclass string, qtypes ...string) {
+	if ctx == nil || ctx.Err() == nil || profile.FromContext(ctx).NoNetwork {
+		return
+	}
+	for _, qtype := range qtypes {
+		nameserver.CacheFromContext(ctx).RecordCancelled(name, qtype, qclass)
+	}
 }

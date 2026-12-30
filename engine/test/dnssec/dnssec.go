@@ -7846,7 +7846,7 @@ func cdnskeyContentMatchesDS(cdnskeyRecs []*dns.CDNSKEY, dsRecs []*dns.DS) bool 
 	for _, cdnskey := range cdnskeyRecs {
 		contributed := false
 		for dt := range digestTypes {
-			computed := cdnskey.DNSKEY.ToDS(dt)
+			computed := dnssecutil.ToDS(&cdnskey.DNSKEY, dt)
 			if computed != nil && dsSet[makeDSContentKey(computed)] {
 				contributed = true
 				break
@@ -7859,7 +7859,7 @@ func cdnskeyContentMatchesDS(cdnskeyRecs []*dns.CDNSKEY, dsRecs []*dns.DS) bool 
 	cdnskeySet := make(map[dsContentKey]bool)
 	for _, cdnskey := range cdnskeyRecs {
 		for dt := range digestTypes {
-			computed := cdnskey.DNSKEY.ToDS(dt)
+			computed := dnssecutil.ToDS(&cdnskey.DNSKEY, dt)
 			if computed != nil {
 				cdnskeySet[makeDSContentKey(computed)] = true
 			}
@@ -7952,7 +7952,7 @@ func dsDigestMatchesDNSKEY(ds *dns.DS, key *dns.DNSKEY) bool {
 	if !dsDigestSupported(ds.DigestType) {
 		return true
 	}
-	computed := key.ToDS(ds.DigestType)
+	computed := dnssecutil.ToDS(key, ds.DigestType)
 	return computed == nil || strings.EqualFold(computed.Digest, ds.Digest)
 }
 

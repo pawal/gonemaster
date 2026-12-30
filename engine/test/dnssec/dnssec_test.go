@@ -3285,6 +3285,17 @@ func TestDNSSEC02LargeExponentBadSignature(t *testing.T) {
 	tctest.RequireNoTag(t, entries, "DS02_RSA_EXPONENT_UNSUPPORTED")
 }
 
+func TestCDNSKEYContentMatchesDSRSAMD5(t *testing.T) {
+	key := tctest.DNSKEYRR("example", dns.RSAMD5, tctest.SEP(), tctest.PublicKey(dnstest.LVKSK42018))
+	ds := dnssecutil.ToDS(key, dns.SHA256)
+	if ds == nil {
+		t.Fatal("expected DS from DNSKEY")
+	}
+	if !cdnskeyContentMatchesDS([]*dns.CDNSKEY{{DNSKEY: *key}}, []*dns.DS{ds}) {
+		t.Error("the CDNSKEY does not match its own DS")
+	}
+}
+
 func TestDNSSEC02NotValidReason(t *testing.T) {
 	now := time.Unix(1700000000, 0).UTC()
 	key, signer := tctest.SignedKey(t, "example", dns.ECDSAP256SHA256, tctest.SEP())

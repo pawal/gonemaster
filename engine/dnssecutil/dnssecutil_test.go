@@ -3,6 +3,7 @@ package dnssecutil_test
 import (
 	"encoding/base64"
 	"net/netip"
+	"strings"
 	"testing"
 	"time"
 
@@ -351,6 +352,48 @@ func TestKeyTagDoesNotMemoizeIntoCallerRecord(t *testing.T) {
 	memoized.Tag = want
 	if got := dnssecutil.KeyTag(&memoized); got != want {
 		t.Errorf("pre-memoized key: KeyTag = %d, want %d", got, want)
+	}
+}
+
+// The key of d1a1n1.rootcanary.net, whose DS and RRSIG have key tag 18698.
+const rsaMD5PublicKey = "AwEAAcVaA4jSBIGRrSzpecoJELvKE9+OMuFnL8mmUBsYlB6epN1CqX7NzwjDpi6VySiEXr0C4uTYkU/L1uMv2mHEAljThFDJ1GuozJ6gA7jf3lnaGppRg2IoVQ9IVmLORmjwC+7Eoi12SqybMTicD3Ezwa9XbG1iPjmjhbMrLh7MSQpX"
+
+func TestKeyTagRSAMD5(t *testing.T) {
+	for _, tc := range []struct {
+		name, publicKey string
+		want            uint16
+	}{
+		{"real key", rsaMD5PublicKey, 18698},
+		{"three octets", "AQID", 0x0102},
+		{"two octets", "AQI=", 0},
+		{"not base64", "!", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			key := dnstest.RSADNSKEY("example", dns.FlagZONE, tc.publicKey)
+			key.Algorithm = dns.RSAMD5
+			if got := dnssecutil.KeyTag(key); got != tc.want {
+				t.Errorf("KeyTag = %d, want %d", got, tc.want)
+			}
+		})
+	}
+}
+
+// The DS record of d1a1n1.rootcanary.net.
+func TestToDSRSAMD5(t *testing.T) {
+	key := dnstest.RSADNSKEY("d1a1n1.rootcanary.net", dns.FlagZONE|dns.FlagSEP, rsaMD5PublicKey)
+	key.Algorithm = dns.RSAMD5
+	ds := dnssecutil.ToDS(key, dns.SHA1)
+	if ds == nil {
+		t.Fatal("no DS")
+	}
+	if want := "0a28bcd34829df2d108f8764729d257078b33d5c"; ds.KeyTag != 18698 || !strings.EqualFold(ds.Digest, want) {
+		t.Errorf("DS = %d %s, want 18698 %s", ds.KeyTag, ds.Digest, want)
+	}
+	if key.Tag != 0 {
+		t.Errorf("the caller's record has Tag = %d, want 0", key.Tag)
+	}
+	if dnssecutil.ToDS(nil, dns.SHA1) != nil {
+		t.Error("nil key: got a DS")
 	}
 }
 

@@ -23,6 +23,7 @@ All notable changes to all gonemaster components will be documented in this file
 ### Fixed
 
 - engine: a `no_network` run no longer contacts a whois source for an ASN lookup
+- engine: the key tag of an RSA/MD5 DNSKEY follows RFC 4034 Appendix B.1
 
 ## [v1.7.37] - 2026-12-29
 

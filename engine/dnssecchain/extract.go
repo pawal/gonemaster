@@ -384,7 +384,7 @@ func dsLinkStatus(ds DS, keys []*dns.DNSKEY) string {
 	sawDigest := false
 	algoMismatch := false
 	for _, key := range keys {
-		tmp := key.ToDS(ds.DigestType)
+		tmp := dnssecutil.ToDS(key, ds.DigestType)
 		if tmp == nil {
 			continue
 		}

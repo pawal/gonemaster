@@ -6,6 +6,7 @@ package dnssecutil
 
 import (
 	"encoding/base64"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"time"
@@ -33,8 +34,26 @@ func KeyTag(key *dns.DNSKEY) uint16 {
 	if key == nil {
 		return 0
 	}
+	if key.Algorithm == dns.RSAMD5 {
+		// The upper two of the last three modulus octets (RFC 4034 Appendix B.1).
+		pub, err := base64.StdEncoding.DecodeString(key.PublicKey)
+		if err != nil || len(pub) < 3 {
+			return 0
+		}
+		return binary.BigEndian.Uint16(pub[len(pub)-3:])
+	}
 	local := *key
 	return local.KeyTag()
+}
+
+// ToDS returns the DS record of key with the key tag of KeyTag, without writing to key.
+func ToDS(key *dns.DNSKEY, digest uint8) *dns.DS {
+	if key == nil {
+		return nil
+	}
+	local := *key
+	local.Tag = KeyTag(key)
+	return local.ToDS(digest)
 }
 
 // DigestSupported reports whether DNSKEY.ToDS can recompute the digest type.
@@ -217,6 +236,7 @@ func verifyCopy(sig *dns.RRSIG, copies []dns.RR, key *dns.DNSKEY) (err error) {
 	if !ok {
 		return errors.New("dnskey copy changed type")
 	}
+	keyCopy.Tag = KeyTag(key) // the library has no RSAMD5 key tag rule
 	if RSAExponentBeyondLocalVerifier(key) || rsaModulusBelowLibrary(key) {
 		// This path rewrites owner names without restoring them.
 		fresh, err := cloneRRset(copies)

@@ -94,6 +94,18 @@ func TestEffectiveProfileUsesRunner(t *testing.T) {
 	}
 }
 
+func TestEffectiveProfileNoNetwork(t *testing.T) {
+	for _, want := range []bool{true, false} {
+		got, err := EffectiveProfile(RunRequest{NoNetwork: want})
+		if err != nil {
+			t.Fatalf("effective profile: %v", err)
+		}
+		if got.NoNetwork != want {
+			t.Fatalf("no_network = %t, want %t", got.NoNetwork, want)
+		}
+	}
+}
+
 func TestEffectiveProfileAppliesSourceAddrOverrides(t *testing.T) {
 	source4 := "192.0.2.77"
 	source6 := "2001:db8::77"

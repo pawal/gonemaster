@@ -100,6 +100,8 @@ type RunRequest struct {
 	Now time.Time
 	// Seed fixes the random choices of a run; zero means random.
 	Seed uint64
+	// NoNetwork sets no_network: the run reads the cache and sends no query.
+	NoNetwork bool
 	// NameserverCache optionally provides the per-run nameserver cache store.
 	NameserverCache *ns.CacheStore
 	// Recursor optionally supplies a prepared recursor. When set, the engine
@@ -505,6 +507,11 @@ func buildProfile(req RunRequest, module string, testcases []string) (*profile.P
 	}
 	if req.AllowNonGlobalTargets != nil {
 		if err := p.Set("net.allow_non_global_targets", *req.AllowNonGlobalTargets); err != nil {
+			return nil, false, err
+		}
+	}
+	if req.NoNetwork {
+		if err := p.Set("no_network", true); err != nil {
 			return nil, false, err
 		}
 	}

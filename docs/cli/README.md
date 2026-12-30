@@ -145,6 +145,8 @@ The flag groups below follow `gonemaster --help`.
 | `--restore PATH` | string | Restore DNS packet cache before the run. |
 | `--cache-stats PATH` | string | Print statistics for a saved cache file and exit. |
 | `--cache-strict` | bool | Treat cache-file warnings (unknown fields/kinds, missing checksum) as errors. |
+| `--seed N` | uint | Fix the random query names and Client Cookies of the run (0 = random). |
+| `--now TIME` | RFC 3339 time | Run as if it were `TIME`: signature validity and `START_TIME` use it. |
 
 ### Resolver/Profile Overrides
 

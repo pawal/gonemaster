@@ -78,6 +78,8 @@ func TestRunHelpShowsGroupedFlags(t *testing.T) {
 		"--save PATH",
 		"--save-compress",
 		"--save-max-entries N",
+		"--seed N",
+		"--now TIME",
 		"--sourceaddr4 IPADDR",
 		"--sourceaddr6 IPADDR",
 		"--exclude NAME",
@@ -151,6 +153,8 @@ func TestRunRejectsMalformedArguments(t *testing.T) {
 		{"malformed undelegated DS", []string{"--domain", "example.com", "--json", "--ds", "12345,13,2,NOT-HEX"}, "undelegated DS"},
 		{"invalid sourceaddr4", []string{"--domain", "example.com", "--json", "--sourceaddr4", "not-an-ip"}, "--sourceaddr4 must be a valid IPv4 address"},
 		{"invalid sourceaddr6", []string{"--domain", "example.com", "--json", "--sourceaddr6", "192.0.2.10"}, "--sourceaddr6 must be a valid IPv6 address"},
+		{"negative seed", []string{"--domain", "example.com", "--json", "--seed", "-1"}, "flag -seed"},
+		{"now without a zone", []string{"--domain", "example.com", "--json", "--now", "2026-12-30T12:00:00"}, "flag -now"},
 	})
 }
 
@@ -176,6 +180,29 @@ func TestRunAcceptsPositionalDomainWithFlags(t *testing.T) {
 	}
 	if captured.MinLevel != "INFO" {
 		t.Fatalf("expected min-level INFO, got %q", captured.MinLevel)
+	}
+}
+
+func TestRunSeedAndNowReachTheRequest(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+		seed uint64
+		now  time.Time
+	}{
+		{"both", []string{"--seed", "18446744073709551615", "--now", "2026-12-30T13:00:00+01:00"}, 18446744073709551615, time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)},
+		{"neither", nil, 0, time.Time{}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var captured engine.RunRequest
+			enginetest.Capture(t, &runEngine, &captured)
+
+			clitest.Run(t, run, append(tc.args, "example.com")...).RequireCode(t, 0)
+			if captured.Seed != tc.seed || !captured.Now.Equal(tc.now) {
+				t.Fatalf("Seed, Now = %d, %s, want %d, %s", captured.Seed, captured.Now, tc.seed, tc.now)
+			}
+		})
 	}
 }
 

@@ -142,6 +142,12 @@ Results are printed with severity levels and can be output in several formats.
 **--cache-strict**
 : Treat cache-file warnings (unknown fields, unknown kinds, missing checksum) as errors. Applies to **--restore** and **--cache-stats**. Malformed entries (bad base64, invalid address, checksum mismatch) are always errors regardless of this flag.
 
+**--seed** *N*
+: Fix the random query names of nameserver08 and nameserver09 and the Client Cookies of nameserver17, so that a **--restore** run sends the queries of the **--save** run. `0` (the default) means random. Client Cookies from a seed are predictable.
+
+**--now** *TIME*
+: Run as if it were *TIME*, in RFC 3339 format (`2026-12-30T12:00:00Z`). Signature validity and `START_TIME` use it. The default is the current time.
+
 **--error-cache-ttl** *SECONDS*
 : Skip query retry after network errors for this duration.
 
@@ -243,6 +249,11 @@ Save a gzip-compressed cache (either form works):
     gonemaster --save cache.json.gz example.com
     gonemaster --save cache.bin --save-compress example.com
     gonemaster --restore cache.json.gz example.com
+
+Replay a run with the same query names, Client Cookies and time:
+
+    gonemaster --seed 1 --now 2026-12-30T12:00:00Z --save cache.bin example.com
+    gonemaster --seed 1 --now 2026-12-30T12:00:00Z --restore cache.bin example.com
 
 Inspect a saved cache file without running a test:
 

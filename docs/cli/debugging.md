@@ -108,6 +108,19 @@ A saved cache reproduces a finding on another machine and isolates a
 testcase change from network variation. The file format is in
 [cache-format.md](cache-format.md).
 
+nameserver08, nameserver09 and nameserver17 send random query names or Client
+Cookies, which a saved cache cannot answer, and DNSSEC testcases compare
+signatures with the current time. Give both runs the same `--seed` and `--now`
+to get the same findings:
+
+```sh
+gonemaster --seed 1 --now 2026-12-30T12:00:00Z --save /tmp/example.json.gz example.com
+gonemaster --seed 1 --now 2026-12-30T12:00:00Z --restore /tmp/example.json.gz example.com
+```
+
+Set `--now` to the time of the first run. Client Cookies from a seed are
+predictable.
+
 ## Stopping Early
 
 `--stop-level LEVEL` ends the run at the first entry at that level or higher:

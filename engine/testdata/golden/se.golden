@@ -1,0 +1,441 @@
+Address Address01 A01_GLOBALLY_REACHABLE_ADDR INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Address Address01 TEST_CASE_END DEBUG {"testcase":"Address01"}
+Address Address01 TEST_CASE_START DEBUG {"testcase":"Address01"}
+Address Address02 NAMESERVERS_IP_WITH_REVERSE INFO {}
+Address Address02 TEST_CASE_END DEBUG {"testcase":"Address02"}
+Address Address02 TEST_CASE_START DEBUG {"testcase":"Address02"}
+Address Address03 NAMESERVER_IP_PTR_MATCH INFO {}
+Address Address03 TEST_CASE_END DEBUG {"testcase":"Address03"}
+Address Address03 TEST_CASE_START DEBUG {"testcase":"Address03"}
+Basic Basic01 B01_CHILD_FOUND INFO {"domain":"se"}
+Basic Basic01 B01_PARENT_FOUND INFO {"addresses":["170.247.170.2","192.112.36.4","192.203.230.10","192.33.4.12","192.36.148.17","192.5.5.241","192.58.128.30","193.0.14.129","198.41.0.4","198.97.190.53","199.7.83.42","199.7.91.13","2001:500:12::d0d","2001:500:1::53","2001:500:2::c","2001:500:2d::d","2001:500:2f::f","2001:500:9f::42","2001:500:a8::e","2001:503:ba3e::2:30","2001:503:c27::2:30","2001:7fd::1","2001:7fe::53","2001:dc3::35","202.12.27.33","2801:1b8:10::b"],"domain":".","servers":[{"address":"198.41.0.4","ns":"a.root-servers.net"},{"address":"2001:503:ba3e::2:30","ns":"a.root-servers.net"},{"address":"170.247.170.2","ns":"b.root-servers.net"},{"address":"2801:1b8:10::b","ns":"b.root-servers.net"},{"address":"192.33.4.12","ns":"c.root-servers.net"},{"address":"2001:500:2::c","ns":"c.root-servers.net"},{"address":"199.7.91.13","ns":"d.root-servers.net"},{"address":"2001:500:2d::d","ns":"d.root-servers.net"},{"address":"192.203.230.10","ns":"e.root-servers.net"},{"address":"2001:500:a8::e","ns":"e.root-servers.net"},{"address":"192.5.5.241","ns":"f.root-servers.net"},{"address":"2001:500:2f::f","ns":"f.root-servers.net"},{"address":"192.112.36.4","ns":"g.root-servers.net"},{"address":"2001:500:12::d0d","ns":"g.root-servers.net"},{"address":"198.97.190.53","ns":"h.root-servers.net"},{"address":"2001:500:1::53","ns":"h.root-servers.net"},{"address":"192.36.148.17","ns":"i.root-servers.net"},{"address":"2001:7fe::53","ns":"i.root-servers.net"},{"address":"192.58.128.30","ns":"j.root-servers.net"},{"address":"2001:503:c27::2:30","ns":"j.root-servers.net"},{"address":"193.0.14.129","ns":"k.root-servers.net"},{"address":"2001:7fd::1","ns":"k.root-servers.net"},{"address":"199.7.83.42","ns":"l.root-servers.net"},{"address":"2001:500:9f::42","ns":"l.root-servers.net"},{"address":"2001:dc3::35","ns":"m.root-servers.net"},{"address":"202.12.27.33","ns":"m.root-servers.net"}]}
+Basic Basic01 TEST_CASE_END DEBUG {"testcase":"Basic01"}
+Basic Basic01 TEST_CASE_START DEBUG {"testcase":"Basic01"}
+Basic Basic02 B02_AUTH_RESPONSE_SOA INFO {"addresses":["185.159.197.150","185.159.198.150","192.36.133.107","192.36.134.97","192.36.135.107","192.36.144.107","194.0.11.112","194.146.106.22","194.68.134.97","2001:678:e:112::53","2001:67c:1010:5::53","2001:67c:124c:e000::4","2001:67c:254c:301::53","2001:67c:2550:301::53","2001:67c:2554:301::53","2001:67c:2558:301::53","213.108.25.4","2620:10a:80aa::150","2620:10a:80ab::150","2a01:3f0:0:301::53"],"domain":"se","servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Basic Basic02 TEST_CASE_END DEBUG {"testcase":"Basic02"}
+Basic Basic02 TEST_CASE_START DEBUG {"testcase":"Basic02"}
+Basic Basic03 HAS_NAMESERVER_NO_WWW_A_TEST INFO {"zname":"se"}
+Connectivity Connectivity01 CN01_OK_UDP INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Connectivity Connectivity01 TEST_CASE_END DEBUG {"testcase":"Connectivity01"}
+Connectivity Connectivity01 TEST_CASE_START DEBUG {"testcase":"Connectivity01"}
+Connectivity Connectivity02 CN02_OK_TCP INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Connectivity Connectivity02 TEST_CASE_END DEBUG {"testcase":"Connectivity02"}
+Connectivity Connectivity02 TEST_CASE_START DEBUG {"testcase":"Connectivity02"}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"185.159.197.150","asns":[55195]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"185.159.198.150","asns":[394354]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"192.36.133.107","asns":[39871]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"192.36.134.97","asns":[8674]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"192.36.135.107","asns":[39840]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"192.36.144.107","asns":[8674]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"194.0.11.112","asns":[31529]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"194.146.106.22","asns":[8674]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"194.68.134.97","asns":[20943]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"2001:678:e:112::53","asns":[31529]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"2001:67c:1010:5::53","asns":[8674]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"2001:67c:124c:e000::4","asns":[197564]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"2001:67c:254c:301::53","asns":[39871]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"2001:67c:2550:301::53","asns":[8674]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"2001:67c:2554:301::53","asns":[39840]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"2001:67c:2558:301::53","asns":[20943]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"213.108.25.4","asns":[197564]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"2620:10a:80aa::150","asns":[55195]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"2620:10a:80ab::150","asns":[394354]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_BY DEBUG {"address":"2a01:3f0:0:301::53","asns":[8674]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"185.159.197.150","prefixes":["185.159.197.0/24"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"185.159.198.150","prefixes":["185.159.198.0/24"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"192.36.133.107","prefixes":["192.36.133.0/24"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"192.36.134.97","prefixes":["192.36.134.0/24"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"192.36.135.107","prefixes":["192.36.135.0/24"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"192.36.144.107","prefixes":["192.36.144.0/24"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"194.0.11.112","prefixes":["194.0.11.0/24"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"194.146.106.22","prefixes":["194.146.106.0/24"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"194.68.134.97","prefixes":["194.68.134.0/24"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2001:678:e:112::53","prefixes":["2001:678:e::/48"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2001:67c:1010:5::53","prefixes":["2001:67c:1010::/48"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2001:67c:124c:e000::4","prefixes":["2001:67c:124c::/48"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2001:67c:254c:301::53","prefixes":["2001:67c:254c::/48"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2001:67c:2550:301::53","prefixes":["2001:67c:2550::/48"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2001:67c:2554:301::53","prefixes":["2001:67c:2554::/48"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2001:67c:2558:301::53","prefixes":["2001:67c:2558::/48"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"213.108.25.4","prefixes":["213.108.25.0/24"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2620:10a:80aa::150","prefixes":["2620:10a:80aa::/48"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2620:10a:80ab::150","prefixes":["2620:10a:80ab::/48"]}
+Connectivity Connectivity03 ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2a01:3f0:0:301::53","prefixes":["2a01:3f0::/32"]}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"185.159.197.150","data":"55195 | 185.159.197.0/24 | CA | ripencc | 2016-07-15"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"185.159.198.150","data":"394354 | 185.159.198.0/24 | CA | ripencc | 2016-07-15"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"192.36.133.107","data":"39871 | 192.36.133.0/24 | SE | ripencc | 2000-03-17"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"192.36.134.97","data":"8674 | 192.36.134.0/24 | SE | ripencc | 2000-03-17"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"192.36.135.107","data":"39840 | 192.36.135.0/24 | SE | ripencc | 2000-03-17"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"192.36.144.107","data":"8674 | 192.36.144.0/24 | SE | ripencc | 2000-03-17"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"194.0.11.112","data":"31529 | 194.0.11.0/24 | DE | ripencc | 2009-07-16"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"194.146.106.22","data":"8674 | 194.146.106.0/24 | SE | ripencc | 2003-09-23"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"194.68.134.97","data":"20943 | 194.68.134.0/24 | SE | ripencc | 1994-04-19"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"2001:678:e:112::53","data":"31529 | 2001:678:e::/48 | DE | ripencc | 2009-07-17"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"2001:67c:1010:5::53","data":"8674 | 2001:67c:1010::/48 | SE | ripencc | 2010-04-08"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"2001:67c:124c:e000::4","data":"197564 | 2001:67c:124c::/48 | SE | ripencc | 2012-08-27"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"2001:67c:254c:301::53","data":"39871 | 2001:67c:254c::/48 | SE | ripencc | 2011-11-03"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"2001:67c:2550:301::53","data":"8674 | 2001:67c:2550::/48 | SE | ripencc | 2011-11-03"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"2001:67c:2554:301::53","data":"39840 | 2001:67c:2554::/48 | SE | ripencc | 2011-11-03"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"2001:67c:2558:301::53","data":"20943 | 2001:67c:2558::/48 | SE | ripencc | 2011-11-03"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"213.108.25.4","data":"197564 | 213.108.25.0/24 | SE | ripencc | 2009-06-04"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"2620:10a:80aa::150","data":"55195 | 2620:10a:80aa::/48 | CA | arin | 2012-01-27"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"2620:10a:80ab::150","data":"394354 | 2620:10a:80ab::/48 | CA | arin | 2012-01-27"}
+Connectivity Connectivity03 ASN_INFOS_RAW DEBUG {"address":"2a01:3f0:0:301::53","data":"8674 | 2a01:3f0::/32 | SE | ripencc | 2007-07-09"}
+Connectivity Connectivity03 IPV4_DIFFERENT_ASN INFO {"asns":[8674,20943,31529,39840,39871,55195,197564,394354]}
+Connectivity Connectivity03 IPV6_DIFFERENT_ASN INFO {"asns":[8674,20943,31529,39840,39871,55195,197564,394354]}
+Connectivity Connectivity03 TEST_CASE_END DEBUG {"testcase":"Connectivity03"}
+Connectivity Connectivity03 TEST_CASE_START DEBUG {"testcase":"Connectivity03"}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"185.159.197.150","prefixes":["185.159.197.0/24"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"185.159.198.150","prefixes":["185.159.198.0/24"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"192.36.133.107","prefixes":["192.36.133.0/24"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"192.36.134.97","prefixes":["192.36.134.0/24"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"192.36.135.107","prefixes":["192.36.135.0/24"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"192.36.144.107","prefixes":["192.36.144.0/24"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"194.0.11.112","prefixes":["194.0.11.0/24"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"194.146.106.22","prefixes":["194.146.106.0/24"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"194.68.134.97","prefixes":["194.68.134.0/24"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2001:678:e:112::53","prefixes":["2001:678:e::/48"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2001:67c:1010:5::53","prefixes":["2001:67c:1010::/48"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2001:67c:124c:e000::4","prefixes":["2001:67c:124c::/48"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2001:67c:254c:301::53","prefixes":["2001:67c:254c::/48"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2001:67c:2550:301::53","prefixes":["2001:67c:2550::/48"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2001:67c:2554:301::53","prefixes":["2001:67c:2554::/48"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2001:67c:2558:301::53","prefixes":["2001:67c:2558::/48"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"213.108.25.4","prefixes":["213.108.25.0/24"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2620:10a:80aa::150","prefixes":["2620:10a:80aa::/48"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2620:10a:80ab::150","prefixes":["2620:10a:80ab::/48"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_ANNOUNCE_IN DEBUG {"address":"2a01:3f0:0:301::53","prefixes":["2a01:3f0::/32"]}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"185.159.197.150","data":"55195 | 185.159.197.0/24 | CA | ripencc | 2016-07-15"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"185.159.198.150","data":"394354 | 185.159.198.0/24 | CA | ripencc | 2016-07-15"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"192.36.133.107","data":"39871 | 192.36.133.0/24 | SE | ripencc | 2000-03-17"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"192.36.134.97","data":"8674 | 192.36.134.0/24 | SE | ripencc | 2000-03-17"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"192.36.135.107","data":"39840 | 192.36.135.0/24 | SE | ripencc | 2000-03-17"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"192.36.144.107","data":"8674 | 192.36.144.0/24 | SE | ripencc | 2000-03-17"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"194.0.11.112","data":"31529 | 194.0.11.0/24 | DE | ripencc | 2009-07-16"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"194.146.106.22","data":"8674 | 194.146.106.0/24 | SE | ripencc | 2003-09-23"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"194.68.134.97","data":"20943 | 194.68.134.0/24 | SE | ripencc | 1994-04-19"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"2001:678:e:112::53","data":"31529 | 2001:678:e::/48 | DE | ripencc | 2009-07-17"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"2001:67c:1010:5::53","data":"8674 | 2001:67c:1010::/48 | SE | ripencc | 2010-04-08"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"2001:67c:124c:e000::4","data":"197564 | 2001:67c:124c::/48 | SE | ripencc | 2012-08-27"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"2001:67c:254c:301::53","data":"39871 | 2001:67c:254c::/48 | SE | ripencc | 2011-11-03"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"2001:67c:2550:301::53","data":"8674 | 2001:67c:2550::/48 | SE | ripencc | 2011-11-03"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"2001:67c:2554:301::53","data":"39840 | 2001:67c:2554::/48 | SE | ripencc | 2011-11-03"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"2001:67c:2558:301::53","data":"20943 | 2001:67c:2558::/48 | SE | ripencc | 2011-11-03"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"213.108.25.4","data":"197564 | 213.108.25.0/24 | SE | ripencc | 2009-06-04"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"2620:10a:80aa::150","data":"55195 | 2620:10a:80aa::/48 | CA | arin | 2012-01-27"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"2620:10a:80ab::150","data":"394354 | 2620:10a:80ab::/48 | CA | arin | 2012-01-27"}
+Connectivity Connectivity04 CN04_ASN_INFOS_RAW DEBUG {"address":"2a01:3f0:0:301::53","data":"8674 | 2a01:3f0::/32 | SE | ripencc | 2007-07-09"}
+Connectivity Connectivity04 CN04_IPV4_DIFFERENT_PREFIX INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"}]}
+Connectivity Connectivity04 CN04_IPV6_DIFFERENT_PREFIX INFO {"servers":[{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Connectivity Connectivity04 TEST_CASE_END DEBUG {"testcase":"Connectivity04"}
+Connectivity Connectivity04 TEST_CASE_START DEBUG {"testcase":"Connectivity04"}
+Connectivity Connectivity05 CN05_ANSWER_FITS_UDP INFO {"payload":1232,"query_type":"DNSKEY","servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}],"size":873}
+Connectivity Connectivity05 TEST_CASE_END DEBUG {"testcase":"Connectivity05"}
+Connectivity Connectivity05 TEST_CASE_START DEBUG {"testcase":"Connectivity05"}
+Consistency Consistency01 ONE_SOA_SERIAL INFO {"serial":"1798634087"}
+Consistency Consistency01 SOA_SERIAL INFO {"serial":"1798634087","servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Consistency Consistency01 TEST_CASE_END DEBUG {"testcase":"Consistency01"}
+Consistency Consistency01 TEST_CASE_START DEBUG {"testcase":"Consistency01"}
+Consistency Consistency02 ONE_SOA_RNAME INFO {"rname":"registry-default.nic.se."}
+Consistency Consistency02 TEST_CASE_END DEBUG {"testcase":"Consistency02"}
+Consistency Consistency02 TEST_CASE_START DEBUG {"testcase":"Consistency02"}
+Consistency Consistency03 ONE_SOA_TIME_PARAMETER_SET INFO {"expire":864000,"minimum":7200,"refresh":7200,"retry":1800}
+Consistency Consistency03 TEST_CASE_END DEBUG {"testcase":"Consistency03"}
+Consistency Consistency03 TEST_CASE_START DEBUG {"testcase":"Consistency03"}
+Consistency Consistency04 ONE_NS_SET INFO {"servers":[{"ns":"a.ns.se"},{"ns":"b.ns.se"},{"ns":"c.ns.se"},{"ns":"f.ns.se"},{"ns":"g.ns.se"},{"ns":"i.ns.se"},{"ns":"m.ns.se"},{"ns":"x.ns.se"},{"ns":"y.ns.se"},{"ns":"z.ns.se"}]}
+Consistency Consistency04 TEST_CASE_END DEBUG {"testcase":"Consistency04"}
+Consistency Consistency04 TEST_CASE_START DEBUG {"testcase":"Consistency04"}
+Consistency Consistency05 ADDRESSES_MATCH INFO {}
+Consistency Consistency05 TEST_CASE_END DEBUG {"testcase":"Consistency05"}
+Consistency Consistency05 TEST_CASE_START DEBUG {"testcase":"Consistency05"}
+Consistency Consistency06 ONE_SOA_MNAME INFO {"mname":"catcher-in-the-rye.nic.se."}
+Consistency Consistency06 TEST_CASE_END DEBUG {"testcase":"Consistency06"}
+Consistency Consistency06 TEST_CASE_START DEBUG {"testcase":"Consistency06"}
+DNSSEC DNSSEC01 DS01_DS_ALGO_OK INFO {"ds_algo_descr":"SHA-256","ds_algo_num":2,"keytag":59407,"servers":[{"address":"198.41.0.4","ns":"a.root-servers.net"},{"address":"2001:503:ba3e::2:30","ns":"a.root-servers.net"},{"address":"170.247.170.2","ns":"b.root-servers.net"},{"address":"2801:1b8:10::b","ns":"b.root-servers.net"},{"address":"192.33.4.12","ns":"c.root-servers.net"},{"address":"2001:500:2::c","ns":"c.root-servers.net"},{"address":"199.7.91.13","ns":"d.root-servers.net"},{"address":"2001:500:2d::d","ns":"d.root-servers.net"},{"address":"192.203.230.10","ns":"e.root-servers.net"},{"address":"2001:500:a8::e","ns":"e.root-servers.net"},{"address":"192.5.5.241","ns":"f.root-servers.net"},{"address":"2001:500:2f::f","ns":"f.root-servers.net"},{"address":"192.112.36.4","ns":"g.root-servers.net"},{"address":"2001:500:12::d0d","ns":"g.root-servers.net"},{"address":"198.97.190.53","ns":"h.root-servers.net"},{"address":"2001:500:1::53","ns":"h.root-servers.net"},{"address":"192.36.148.17","ns":"i.root-servers.net"},{"address":"2001:7fe::53","ns":"i.root-servers.net"},{"address":"192.58.128.30","ns":"j.root-servers.net"},{"address":"2001:503:c27::2:30","ns":"j.root-servers.net"},{"address":"193.0.14.129","ns":"k.root-servers.net"},{"address":"2001:7fd::1","ns":"k.root-servers.net"},{"address":"199.7.83.42","ns":"l.root-servers.net"},{"address":"2001:500:9f::42","ns":"l.root-servers.net"},{"address":"2001:dc3::35","ns":"m.root-servers.net"},{"address":"202.12.27.33","ns":"m.root-servers.net"}]}
+DNSSEC DNSSEC01 DS01_KEY_ALGO_OK INFO {"ds_key_algo_descr":"RSA/SHA-256","ds_key_algo_num":8,"keytag":59407,"servers":[{"address":"198.41.0.4","ns":"a.root-servers.net"},{"address":"2001:503:ba3e::2:30","ns":"a.root-servers.net"},{"address":"170.247.170.2","ns":"b.root-servers.net"},{"address":"2801:1b8:10::b","ns":"b.root-servers.net"},{"address":"192.33.4.12","ns":"c.root-servers.net"},{"address":"2001:500:2::c","ns":"c.root-servers.net"},{"address":"199.7.91.13","ns":"d.root-servers.net"},{"address":"2001:500:2d::d","ns":"d.root-servers.net"},{"address":"192.203.230.10","ns":"e.root-servers.net"},{"address":"2001:500:a8::e","ns":"e.root-servers.net"},{"address":"192.5.5.241","ns":"f.root-servers.net"},{"address":"2001:500:2f::f","ns":"f.root-servers.net"},{"address":"192.112.36.4","ns":"g.root-servers.net"},{"address":"2001:500:12::d0d","ns":"g.root-servers.net"},{"address":"198.97.190.53","ns":"h.root-servers.net"},{"address":"2001:500:1::53","ns":"h.root-servers.net"},{"address":"192.36.148.17","ns":"i.root-servers.net"},{"address":"2001:7fe::53","ns":"i.root-servers.net"},{"address":"192.58.128.30","ns":"j.root-servers.net"},{"address":"2001:503:c27::2:30","ns":"j.root-servers.net"},{"address":"193.0.14.129","ns":"k.root-servers.net"},{"address":"2001:7fd::1","ns":"k.root-servers.net"},{"address":"199.7.83.42","ns":"l.root-servers.net"},{"address":"2001:500:9f::42","ns":"l.root-servers.net"},{"address":"2001:dc3::35","ns":"m.root-servers.net"},{"address":"202.12.27.33","ns":"m.root-servers.net"}]}
+DNSSEC DNSSEC01 TEST_CASE_END DEBUG {"testcase":"DNSSEC01"}
+DNSSEC DNSSEC01 TEST_CASE_START DEBUG {"testcase":"DNSSEC01"}
+DNSSEC DNSSEC02 DS02_MATCH_DS_DNSKEY INFO {"addresses":["185.159.197.150","185.159.198.150","192.36.133.107","192.36.134.97","192.36.135.107","192.36.144.107","194.0.11.112","194.146.106.22","194.68.134.97","2001:678:e:112::53","2001:67c:1010:5::53","2001:67c:124c:e000::4","2001:67c:254c:301::53","2001:67c:2550:301::53","2001:67c:2554:301::53","2001:67c:2558:301::53","213.108.25.4","2620:10a:80aa::150","2620:10a:80ab::150","2a01:3f0:0:301::53"],"keytag":59407}
+DNSSEC DNSSEC02 TEST_CASE_END DEBUG {"testcase":"DNSSEC02"}
+DNSSEC DNSSEC02 TEST_CASE_START DEBUG {"testcase":"DNSSEC02"}
+DNSSEC DNSSEC03 DS03_NO_NSEC3 INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+DNSSEC DNSSEC03 TEST_CASE_END DEBUG {"testcase":"DNSSEC03"}
+DNSSEC DNSSEC03 TEST_CASE_START DEBUG {"testcase":"DNSSEC03"}
+DNSSEC DNSSEC04 DURATION_OK DEBUG {"duration":1215000,"keytag":51954,"types":"SOA"}
+DNSSEC DNSSEC04 DURATION_OK DEBUG {"duration":1215000,"keytag":59407,"types":"DNSKEY"}
+DNSSEC DNSSEC04 RRSIG_EXPIRATION INFO {"date":"2027-01-11T17:38:26Z","keytag":59407,"types":"DNSKEY"}
+DNSSEC DNSSEC04 RRSIG_EXPIRATION INFO {"date":"2027-01-13T12:34:46Z","keytag":51954,"types":"SOA"}
+DNSSEC DNSSEC04 TEST_CASE_END DEBUG {"testcase":"DNSSEC04"}
+DNSSEC DNSSEC04 TEST_CASE_START DEBUG {"testcase":"DNSSEC04"}
+DNSSEC DNSSEC05 DS05_ALGO_OK INFO {"algo_descr":"RSA/SHA-256","algo_mnemo":"RSASHA256","algo_num":8,"keytag":51954,"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+DNSSEC DNSSEC05 DS05_ALGO_OK INFO {"algo_descr":"RSA/SHA-256","algo_mnemo":"RSASHA256","algo_num":8,"keytag":59407,"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+DNSSEC DNSSEC05 TEST_CASE_END DEBUG {"testcase":"DNSSEC05"}
+DNSSEC DNSSEC05 TEST_CASE_START DEBUG {"testcase":"DNSSEC05"}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"185.159.197.150","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"185.159.198.150","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"192.36.133.107","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"192.36.134.97","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"192.36.135.107","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"192.36.144.107","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"194.0.11.112","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"194.146.106.22","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"194.68.134.97","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"2001:678:e:112::53","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"2001:67c:1010:5::53","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"2001:67c:124c:e000::4","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"2001:67c:254c:301::53","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"2001:67c:2550:301::53","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"2001:67c:2554:301::53","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"2001:67c:2558:301::53","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"213.108.25.4","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"2620:10a:80aa::150","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"2620:10a:80ab::150","keys":2,"sigs":1}
+DNSSEC DNSSEC06 EXTRA_PROCESSING_OK INFO {"address":"2a01:3f0:0:301::53","keys":2,"sigs":1}
+DNSSEC DNSSEC06 TEST_CASE_END DEBUG {"testcase":"DNSSEC06"}
+DNSSEC DNSSEC06 TEST_CASE_START DEBUG {"testcase":"DNSSEC06"}
+DNSSEC DNSSEC07 DS07_DS_FOR_SIGNED_ZONE INFO {}
+DNSSEC DNSSEC07 DS07_DS_ON_PARENT_SERVER INFO {"servers":[{"address":"198.41.0.4","ns":"a.root-servers.net"},{"address":"2001:503:ba3e::2:30","ns":"a.root-servers.net"},{"address":"170.247.170.2","ns":"b.root-servers.net"},{"address":"2801:1b8:10::b","ns":"b.root-servers.net"},{"address":"192.33.4.12","ns":"c.root-servers.net"},{"address":"2001:500:2::c","ns":"c.root-servers.net"},{"address":"199.7.91.13","ns":"d.root-servers.net"},{"address":"2001:500:2d::d","ns":"d.root-servers.net"},{"address":"192.203.230.10","ns":"e.root-servers.net"},{"address":"2001:500:a8::e","ns":"e.root-servers.net"},{"address":"192.5.5.241","ns":"f.root-servers.net"},{"address":"2001:500:2f::f","ns":"f.root-servers.net"},{"address":"192.112.36.4","ns":"g.root-servers.net"},{"address":"2001:500:12::d0d","ns":"g.root-servers.net"},{"address":"198.97.190.53","ns":"h.root-servers.net"},{"address":"2001:500:1::53","ns":"h.root-servers.net"},{"address":"192.36.148.17","ns":"i.root-servers.net"},{"address":"2001:7fe::53","ns":"i.root-servers.net"},{"address":"192.58.128.30","ns":"j.root-servers.net"},{"address":"2001:503:c27::2:30","ns":"j.root-servers.net"},{"address":"193.0.14.129","ns":"k.root-servers.net"},{"address":"2001:7fd::1","ns":"k.root-servers.net"},{"address":"199.7.83.42","ns":"l.root-servers.net"},{"address":"2001:500:9f::42","ns":"l.root-servers.net"},{"address":"2001:dc3::35","ns":"m.root-servers.net"},{"address":"202.12.27.33","ns":"m.root-servers.net"}]}
+DNSSEC DNSSEC07 DS07_SIGNED INFO {}
+DNSSEC DNSSEC07 DS07_SIGNED_ON_SERVER INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+DNSSEC DNSSEC07 TEST_CASE_END DEBUG {"testcase":"DNSSEC07"}
+DNSSEC DNSSEC07 TEST_CASE_START DEBUG {"testcase":"DNSSEC07"}
+DNSSEC DNSSEC08 DS08_DNSKEY_RRSIG_VALID INFO {"addresses":["185.159.197.150","185.159.198.150","192.36.133.107","192.36.134.97","192.36.135.107","192.36.144.107","194.0.11.112","194.146.106.22","194.68.134.97","2001:678:e:112::53","2001:67c:1010:5::53","2001:67c:124c:e000::4","2001:67c:254c:301::53","2001:67c:2550:301::53","2001:67c:2554:301::53","2001:67c:2558:301::53","213.108.25.4","2620:10a:80aa::150","2620:10a:80ab::150","2a01:3f0:0:301::53"]}
+DNSSEC DNSSEC08 TEST_CASE_END DEBUG {"testcase":"DNSSEC08"}
+DNSSEC DNSSEC08 TEST_CASE_START DEBUG {"testcase":"DNSSEC08"}
+DNSSEC DNSSEC09 DS09_SOA_RRSIG_VALID INFO {"addresses":["185.159.197.150","185.159.198.150","192.36.133.107","192.36.134.97","192.36.135.107","192.36.144.107","194.0.11.112","194.146.106.22","194.68.134.97","2001:678:e:112::53","2001:67c:1010:5::53","2001:67c:124c:e000::4","2001:67c:254c:301::53","2001:67c:2550:301::53","2001:67c:2554:301::53","2001:67c:2558:301::53","213.108.25.4","2620:10a:80aa::150","2620:10a:80ab::150","2a01:3f0:0:301::53"]}
+DNSSEC DNSSEC09 TEST_CASE_END DEBUG {"testcase":"DNSSEC09"}
+DNSSEC DNSSEC09 TEST_CASE_START DEBUG {"testcase":"DNSSEC09"}
+DNSSEC DNSSEC10 DS10_HAS_NSEC INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+DNSSEC DNSSEC10 TEST_CASE_END DEBUG {"testcase":"DNSSEC10"}
+DNSSEC DNSSEC10 TEST_CASE_START DEBUG {"testcase":"DNSSEC10"}
+DNSSEC DNSSEC11 DS11_CONSISTENT_SIGNED INFO {}
+DNSSEC DNSSEC11 TEST_CASE_END DEBUG {"testcase":"DNSSEC11"}
+DNSSEC DNSSEC11 TEST_CASE_START DEBUG {"testcase":"DNSSEC11"}
+DNSSEC DNSSEC13 DS13_ALL_ALGOS_SIGNED INFO {}
+DNSSEC DNSSEC13 TEST_CASE_END DEBUG {"testcase":"DNSSEC13"}
+DNSSEC DNSSEC13 TEST_CASE_START DEBUG {"testcase":"DNSSEC13"}
+DNSSEC DNSSEC14 KEY_SIZE_OK INFO {}
+DNSSEC DNSSEC14 TEST_CASE_END DEBUG {"testcase":"DNSSEC14"}
+DNSSEC DNSSEC14 TEST_CASE_START DEBUG {"testcase":"DNSSEC14"}
+DNSSEC DNSSEC15 DS15_HAS_CDS_AND_CDNSKEY INFO {"addresses":["185.159.197.150","185.159.198.150","192.36.133.107","192.36.134.97","192.36.135.107","192.36.144.107","194.0.11.112","194.146.106.22","194.68.134.97","2001:678:e:112::53","2001:67c:1010:5::53","2001:67c:124c:e000::4","2001:67c:254c:301::53","2001:67c:2550:301::53","2001:67c:2554:301::53","2001:67c:2558:301::53","213.108.25.4","2620:10a:80aa::150","2620:10a:80ab::150","2a01:3f0:0:301::53"]}
+DNSSEC DNSSEC15 TEST_CASE_END DEBUG {"testcase":"DNSSEC15"}
+DNSSEC DNSSEC15 TEST_CASE_START DEBUG {"testcase":"DNSSEC15"}
+DNSSEC DNSSEC16 TEST_CASE_END DEBUG {"testcase":"DNSSEC16"}
+DNSSEC DNSSEC16 TEST_CASE_START DEBUG {"testcase":"DNSSEC16"}
+DNSSEC DNSSEC17 TEST_CASE_END DEBUG {"testcase":"DNSSEC17"}
+DNSSEC DNSSEC17 TEST_CASE_START DEBUG {"testcase":"DNSSEC17"}
+DNSSEC DNSSEC18 DS18_CDNSKEY_MATCHES_DS INFO {"cdnskey_keytags":[59407],"ds_keytags":[59407]}
+DNSSEC DNSSEC18 DS18_CDS_MATCHES_DS INFO {"cds_keytags":[59407],"ds_keytags":[59407]}
+DNSSEC DNSSEC18 DS18_MATCH_CDNSKEY_RRSIG_DS INFO {"addresses":["185.159.197.150","185.159.198.150","192.36.133.107","192.36.134.97","192.36.135.107","192.36.144.107","194.0.11.112","194.146.106.22","194.68.134.97","2001:678:e:112::53","2001:67c:1010:5::53","2001:67c:124c:e000::4","2001:67c:254c:301::53","2001:67c:2550:301::53","2001:67c:2554:301::53","2001:67c:2558:301::53","213.108.25.4","2620:10a:80aa::150","2620:10a:80ab::150","2a01:3f0:0:301::53"]}
+DNSSEC DNSSEC18 DS18_MATCH_CDS_RRSIG_DS INFO {"addresses":["185.159.197.150","185.159.198.150","192.36.133.107","192.36.134.97","192.36.135.107","192.36.144.107","194.0.11.112","194.146.106.22","194.68.134.97","2001:678:e:112::53","2001:67c:1010:5::53","2001:67c:124c:e000::4","2001:67c:254c:301::53","2001:67c:2550:301::53","2001:67c:2554:301::53","2001:67c:2558:301::53","213.108.25.4","2620:10a:80aa::150","2620:10a:80ab::150","2a01:3f0:0:301::53"]}
+DNSSEC DNSSEC18 TEST_CASE_END DEBUG {"testcase":"DNSSEC18"}
+DNSSEC DNSSEC18 TEST_CASE_START DEBUG {"testcase":"DNSSEC18"}
+DNSSEC DNSSEC19 DS19_KEY_OK INFO {"algo_descr":"RSA/SHA-256","algo_num":8,"keytag":51954,"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+DNSSEC DNSSEC19 DS19_KEY_OK INFO {"algo_descr":"RSA/SHA-256","algo_num":8,"keytag":59407,"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+DNSSEC DNSSEC19 TEST_CASE_END DEBUG {"testcase":"DNSSEC19"}
+DNSSEC DNSSEC19 TEST_CASE_START DEBUG {"testcase":"DNSSEC19"}
+DNSSEC DNSSEC20 DS20_BITMAP_OK INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+DNSSEC DNSSEC20 TEST_CASE_END DEBUG {"testcase":"DNSSEC20"}
+DNSSEC DNSSEC20 TEST_CASE_START DEBUG {"testcase":"DNSSEC20"}
+DNSSEC DNSSEC21 DS21_DS_RRSIG_VERIFIED INFO {"addresses":["170.247.170.2","192.112.36.4","192.203.230.10","192.33.4.12","192.36.148.17","192.5.5.241","192.58.128.30","193.0.14.129","198.41.0.4","198.97.190.53","199.7.83.42","199.7.91.13","2001:500:12::d0d","2001:500:1::53","2001:500:2::c","2001:500:2d::d","2001:500:2f::f","2001:500:9f::42","2001:500:a8::e","2001:503:ba3e::2:30","2001:503:c27::2:30","2001:7fd::1","2001:7fe::53","2001:dc3::35","202.12.27.33","2801:1b8:10::b"]}
+DNSSEC DNSSEC21 TEST_CASE_END DEBUG {"testcase":"DNSSEC21"}
+DNSSEC DNSSEC21 TEST_CASE_START DEBUG {"testcase":"DNSSEC21"}
+DNSSEC DNSSEC22 DS22_NS_ADDRESS_VALIDATES INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+DNSSEC DNSSEC22 TEST_CASE_END DEBUG {"testcase":"DNSSEC22"}
+DNSSEC DNSSEC22 TEST_CASE_START DEBUG {"testcase":"DNSSEC22"}
+DNSSEC DNSSEC23 DS23_DENIAL_PROOF_CONSISTENT INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+DNSSEC DNSSEC23 TEST_CASE_END DEBUG {"testcase":"DNSSEC23"}
+DNSSEC DNSSEC23 TEST_CASE_START DEBUG {"testcase":"DNSSEC23"}
+DNSSEC DNSSEC24 DS24_DELEGATION_SECURE INFO {"servers":[{"address":"198.41.0.4","ns":"a.root-servers.net"},{"address":"2001:503:ba3e::2:30","ns":"a.root-servers.net"},{"address":"170.247.170.2","ns":"b.root-servers.net"},{"address":"2801:1b8:10::b","ns":"b.root-servers.net"},{"address":"192.33.4.12","ns":"c.root-servers.net"},{"address":"2001:500:2::c","ns":"c.root-servers.net"},{"address":"199.7.91.13","ns":"d.root-servers.net"},{"address":"2001:500:2d::d","ns":"d.root-servers.net"},{"address":"192.203.230.10","ns":"e.root-servers.net"},{"address":"2001:500:a8::e","ns":"e.root-servers.net"},{"address":"192.5.5.241","ns":"f.root-servers.net"},{"address":"2001:500:2f::f","ns":"f.root-servers.net"},{"address":"192.112.36.4","ns":"g.root-servers.net"},{"address":"2001:500:12::d0d","ns":"g.root-servers.net"},{"address":"198.97.190.53","ns":"h.root-servers.net"},{"address":"2001:500:1::53","ns":"h.root-servers.net"},{"address":"192.36.148.17","ns":"i.root-servers.net"},{"address":"2001:7fe::53","ns":"i.root-servers.net"},{"address":"192.58.128.30","ns":"j.root-servers.net"},{"address":"2001:503:c27::2:30","ns":"j.root-servers.net"},{"address":"193.0.14.129","ns":"k.root-servers.net"},{"address":"2001:7fd::1","ns":"k.root-servers.net"},{"address":"199.7.83.42","ns":"l.root-servers.net"},{"address":"2001:500:9f::42","ns":"l.root-servers.net"},{"address":"2001:dc3::35","ns":"m.root-servers.net"},{"address":"202.12.27.33","ns":"m.root-servers.net"}]}
+DNSSEC DNSSEC24 TEST_CASE_END DEBUG {"testcase":"DNSSEC24"}
+DNSSEC DNSSEC24 TEST_CASE_START DEBUG {"testcase":"DNSSEC24"}
+Delegation Delegation01 ENOUGH_IPV4_NS_CHILD INFO {"addresses":["185.159.197.150","185.159.198.150","192.36.133.107","192.36.134.97","192.36.135.107","192.36.144.107","194.0.11.112","194.146.106.22","194.68.134.97","213.108.25.4"],"count":10,"minimum":2,"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"}]}
+Delegation Delegation01 ENOUGH_IPV4_NS_DEL INFO {"addresses":["185.159.197.150","185.159.198.150","192.36.133.107","192.36.134.97","192.36.135.107","192.36.144.107","194.0.11.112","194.146.106.22","194.68.134.97","213.108.25.4"],"count":10,"minimum":2,"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"}]}
+Delegation Delegation01 ENOUGH_IPV6_NS_CHILD INFO {"addresses":["2001:678:e:112::53","2001:67c:1010:5::53","2001:67c:124c:e000::4","2001:67c:254c:301::53","2001:67c:2550:301::53","2001:67c:2554:301::53","2001:67c:2558:301::53","2620:10a:80aa::150","2620:10a:80ab::150","2a01:3f0:0:301::53"],"count":10,"minimum":2,"servers":[{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Delegation Delegation01 ENOUGH_IPV6_NS_DEL INFO {"addresses":["2001:678:e:112::53","2001:67c:1010:5::53","2001:67c:124c:e000::4","2001:67c:254c:301::53","2001:67c:2550:301::53","2001:67c:2554:301::53","2001:67c:2558:301::53","2620:10a:80aa::150","2620:10a:80ab::150","2a01:3f0:0:301::53"],"count":10,"minimum":2,"servers":[{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Delegation Delegation01 ENOUGH_NS_CHILD INFO {"count":10,"minimum":2,"servers":[{"ns":"a.ns.se"},{"ns":"b.ns.se"},{"ns":"c.ns.se"},{"ns":"f.ns.se"},{"ns":"g.ns.se"},{"ns":"i.ns.se"},{"ns":"m.ns.se"},{"ns":"x.ns.se"},{"ns":"y.ns.se"},{"ns":"z.ns.se"}]}
+Delegation Delegation01 ENOUGH_NS_DEL INFO {"count":10,"minimum":2,"servers":[{"ns":"a.ns.se"},{"ns":"b.ns.se"},{"ns":"c.ns.se"},{"ns":"f.ns.se"},{"ns":"g.ns.se"},{"ns":"i.ns.se"},{"ns":"m.ns.se"},{"ns":"x.ns.se"},{"ns":"y.ns.se"},{"ns":"z.ns.se"}]}
+Delegation Delegation01 TEST_CASE_END DEBUG {"testcase":"Delegation01"}
+Delegation Delegation01 TEST_CASE_START DEBUG {"testcase":"Delegation01"}
+Delegation Delegation02 CHILD_DISTINCT_NS_IP INFO {}
+Delegation Delegation02 DEL_DISTINCT_NS_IP INFO {}
+Delegation Delegation02 DISTINCT_IP_ADDRESS INFO {}
+Delegation Delegation02 TEST_CASE_END DEBUG {"testcase":"Delegation02"}
+Delegation Delegation02 TEST_CASE_START DEBUG {"testcase":"Delegation02"}
+Delegation Delegation03 REFERRAL_SIZE_LARGE INFO {"size":914}
+Delegation Delegation03 TEST_CASE_END DEBUG {"testcase":"Delegation03"}
+Delegation Delegation03 TEST_CASE_START DEBUG {"testcase":"Delegation03"}
+Delegation Delegation04 ARE_AUTHORITATIVE INFO {"servers":[{"ns":"a.ns.se"},{"ns":"b.ns.se"},{"ns":"c.ns.se"},{"ns":"f.ns.se"},{"ns":"g.ns.se"},{"ns":"i.ns.se"},{"ns":"m.ns.se"},{"ns":"x.ns.se"},{"ns":"y.ns.se"},{"ns":"z.ns.se"}]}
+Delegation Delegation04 TEST_CASE_END DEBUG {"testcase":"Delegation04"}
+Delegation Delegation04 TEST_CASE_START DEBUG {"testcase":"Delegation04"}
+Delegation Delegation05 NO_NS_CNAME INFO {}
+Delegation Delegation05 TEST_CASE_END DEBUG {"testcase":"Delegation05"}
+Delegation Delegation05 TEST_CASE_START DEBUG {"testcase":"Delegation05"}
+Delegation Delegation06 SOA_EXISTS INFO {}
+Delegation Delegation06 TEST_CASE_END DEBUG {"testcase":"Delegation06"}
+Delegation Delegation06 TEST_CASE_START DEBUG {"testcase":"Delegation06"}
+Delegation Delegation07 NAMES_MATCH INFO {"servers":[{"ns":"a.ns.se"},{"ns":"b.ns.se"},{"ns":"c.ns.se"},{"ns":"f.ns.se"},{"ns":"g.ns.se"},{"ns":"i.ns.se"},{"ns":"m.ns.se"},{"ns":"x.ns.se"},{"ns":"y.ns.se"},{"ns":"z.ns.se"}]}
+Delegation Delegation07 TEST_CASE_END DEBUG {"testcase":"Delegation07"}
+Delegation Delegation07 TEST_CASE_START DEBUG {"testcase":"Delegation07"}
+Nameserver Nameserver01 NO_RECURSOR INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Nameserver Nameserver01 TEST_CASE_END DEBUG {"testcase":"Nameserver01"}
+Nameserver Nameserver01 TEST_CASE_START DEBUG {"testcase":"Nameserver01"}
+Nameserver Nameserver02 EDNS0_SUPPORT INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Nameserver Nameserver02 TEST_CASE_END DEBUG {"testcase":"Nameserver02"}
+Nameserver Nameserver02 TEST_CASE_START DEBUG {"testcase":"Nameserver02"}
+Nameserver Nameserver03 AXFR_FAILURE INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Nameserver Nameserver03 TEST_CASE_END DEBUG {"testcase":"Nameserver03"}
+Nameserver Nameserver03 TEST_CASE_START DEBUG {"testcase":"Nameserver03"}
+Nameserver Nameserver04 SAME_SOURCE_IP INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Nameserver Nameserver04 TEST_CASE_END DEBUG {"testcase":"Nameserver04"}
+Nameserver Nameserver04 TEST_CASE_START DEBUG {"testcase":"Nameserver04"}
+Nameserver Nameserver05 AAAA_WELL_PROCESSED INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Nameserver Nameserver05 TEST_CASE_END DEBUG {"testcase":"Nameserver05"}
+Nameserver Nameserver05 TEST_CASE_START DEBUG {"testcase":"Nameserver05"}
+Nameserver Nameserver06 CAN_BE_RESOLVED INFO {}
+Nameserver Nameserver06 TEST_CASE_END DEBUG {"testcase":"Nameserver06"}
+Nameserver Nameserver06 TEST_CASE_START DEBUG {"testcase":"Nameserver06"}
+Nameserver Nameserver07 NO_UPWARD_REFERRAL INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Nameserver Nameserver07 TEST_CASE_END DEBUG {"testcase":"Nameserver07"}
+Nameserver Nameserver07 TEST_CASE_START DEBUG {"testcase":"Nameserver07"}
+Nameserver Nameserver08 QNAME_CASE_SENSITIVE INFO {"domain":"wWW.Se","servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Nameserver Nameserver08 TEST_CASE_END DEBUG {"testcase":"Nameserver08"}
+Nameserver Nameserver08 TEST_CASE_START DEBUG {"testcase":"Nameserver08"}
+Nameserver Nameserver09 CASE_QUERIES_RESULTS_OK INFO {"domain":"www.se","query_type":"SOA"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"185.159.197.150","ns":"y.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"185.159.198.150","ns":"z.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"192.36.133.107","ns":"b.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"192.36.134.97","ns":"f.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"192.36.135.107","ns":"c.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"192.36.144.107","ns":"a.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"194.0.11.112","ns":"m.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"194.146.106.22","ns":"i.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"194.68.134.97","ns":"g.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"2001:678:e:112::53","ns":"m.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"2001:67c:1010:5::53","ns":"i.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"2001:67c:124c:e000::4","ns":"x.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"2001:67c:254c:301::53","ns":"b.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"2001:67c:2550:301::53","ns":"f.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"2001:67c:2554:301::53","ns":"c.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"2001:67c:2558:301::53","ns":"g.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"213.108.25.4","ns":"x.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"2620:10a:80aa::150","ns":"y.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"2620:10a:80ab::150","ns":"z.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 CASE_QUERY_SAME_RC DEBUG {"address":"2a01:3f0:0:301::53","ns":"a.ns.se","query1":"wWW.sE","query2":"wwW.SE","query_class":"IN","query_type":"SOA","rcode":"NOERROR"}
+Nameserver Nameserver09 TEST_CASE_END DEBUG {"testcase":"Nameserver09"}
+Nameserver Nameserver09 TEST_CASE_START DEBUG {"testcase":"Nameserver09"}
+Nameserver Nameserver10 N10_EDNS_VERSION_OK INFO {"addresses":["185.159.197.150","185.159.198.150","192.36.133.107","192.36.134.97","192.36.135.107","192.36.144.107","194.0.11.112","194.146.106.22","194.68.134.97","2001:678:e:112::53","2001:67c:1010:5::53","2001:67c:124c:e000::4","2001:67c:254c:301::53","2001:67c:2550:301::53","2001:67c:2554:301::53","2001:67c:2558:301::53","213.108.25.4","2620:10a:80aa::150","2620:10a:80ab::150","2a01:3f0:0:301::53"]}
+Nameserver Nameserver10 TEST_CASE_END DEBUG {"testcase":"Nameserver10"}
+Nameserver Nameserver10 TEST_CASE_START DEBUG {"testcase":"Nameserver10"}
+Nameserver Nameserver11 N11_UNKNOWN_OPTION_OK INFO {"addresses":["185.159.197.150","185.159.198.150","192.36.133.107","192.36.134.97","192.36.135.107","192.36.144.107","194.0.11.112","194.146.106.22","194.68.134.97","2001:678:e:112::53","2001:67c:1010:5::53","2001:67c:124c:e000::4","2001:67c:254c:301::53","2001:67c:2550:301::53","2001:67c:2554:301::53","2001:67c:2558:301::53","213.108.25.4","2620:10a:80aa::150","2620:10a:80ab::150","2a01:3f0:0:301::53"]}
+Nameserver Nameserver11 TEST_CASE_END DEBUG {"testcase":"Nameserver11"}
+Nameserver Nameserver11 TEST_CASE_START DEBUG {"testcase":"Nameserver11"}
+Nameserver Nameserver12 TEST_CASE_END DEBUG {"testcase":"Nameserver12"}
+Nameserver Nameserver12 TEST_CASE_START DEBUG {"testcase":"Nameserver12"}
+Nameserver Nameserver12 Z_FLAGS_CLEAR INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Nameserver Nameserver13 N13_EDNS_RESPONSE_OK INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Nameserver Nameserver13 TEST_CASE_END DEBUG {"testcase":"Nameserver13"}
+Nameserver Nameserver13 TEST_CASE_START DEBUG {"testcase":"Nameserver13"}
+Nameserver Nameserver15 N15_NO_VERSION_REVEALED INFO {"servers":[{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"}]}
+Nameserver Nameserver15 N15_SOFTWARE_VERSION NOTICE {"query_name":"version.bind","servers":[{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}],"string":"CIRA Server"}
+Nameserver Nameserver15 N15_SOFTWARE_VERSION NOTICE {"query_name":"version.bind","servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"}],"string":"contact info@netnod.se"}
+Nameserver Nameserver15 N15_SOFTWARE_VERSION NOTICE {"query_name":"version.bind","servers":[{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"}],"string":"ns-2.se.se1.bind"}
+Nameserver Nameserver15 N15_SOFTWARE_VERSION NOTICE {"query_name":"version.bind","servers":[{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"}],"string":"Knot DNS 3.4.6"}
+Nameserver Nameserver15 N15_SOFTWARE_VERSION NOTICE {"query_name":"version.server","servers":[{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}],"string":"CIRA Server"}
+Nameserver Nameserver15 N15_SOFTWARE_VERSION NOTICE {"query_name":"version.server","servers":[{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"}],"string":"Knot DNS 3.4.6"}
+Nameserver Nameserver15 TEST_CASE_END DEBUG {"testcase":"Nameserver15"}
+Nameserver Nameserver15 TEST_CASE_START DEBUG {"testcase":"Nameserver15"}
+Nameserver Nameserver16 N16_HAS_NSID INFO {"nsid":"AMS1","servers":[{"address":"185.159.198.150","ns":"z.ns.se"}]}
+Nameserver Nameserver16 N16_HAS_NSID INFO {"nsid":"AMS2","servers":[{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Nameserver Nameserver16 N16_HAS_NSID INFO {"nsid":"LHR3","servers":[{"address":"2620:10a:80aa::150","ns":"y.ns.se"}]}
+Nameserver Nameserver16 N16_HAS_NSID INFO {"nsid":"LHR4","servers":[{"address":"185.159.197.150","ns":"y.ns.se"}]}
+Nameserver Nameserver16 N16_HAS_NSID INFO {"nsid":"ns-1.se.se1.bind","servers":[{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"}]}
+Nameserver Nameserver16 N16_HAS_NSID INFO {"nsid":"s2.stm","servers":[{"address":"194.146.106.22","ns":"i.ns.se"}]}
+Nameserver Nameserver16 N16_HAS_NSID INFO {"nsid":"s2.sto","servers":[{"address":"2001:67c:1010:5::53","ns":"i.ns.se"}]}
+Nameserver Nameserver16 N16_HAS_NSID INFO {"nsid":"tldns02-prd.iis.se","servers":[{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"}]}
+Nameserver Nameserver16 N16_HAS_NSID INFO {"nsid":"u1.gbg","servers":[{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"}]}
+Nameserver Nameserver16 N16_HAS_NSID INFO {"nsid":"u1.lla","servers":[{"address":"2001:67c:2558:301::53","ns":"g.ns.se"}]}
+Nameserver Nameserver16 N16_HAS_NSID INFO {"nsid":"u1.llb","servers":[{"address":"194.68.134.97","ns":"g.ns.se"}]}
+Nameserver Nameserver16 N16_HAS_NSID INFO {"nsid":"u1.mma","servers":[{"address":"192.36.134.97","ns":"f.ns.se"}]}
+Nameserver Nameserver16 N16_HAS_NSID INFO {"nsid":"u1.mmx","servers":[{"address":"2001:67c:2550:301::53","ns":"f.ns.se"}]}
+Nameserver Nameserver16 N16_HAS_NSID INFO {"nsid":"u1.stu","servers":[{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"}]}
+Nameserver Nameserver16 N16_HAS_NSID INFO {"nsid":"u1.sub","servers":[{"address":"192.36.144.107","ns":"a.ns.se"}]}
+Nameserver Nameserver16 N16_HAS_NSID INFO {"nsid":"u1.sva","servers":[{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"}]}
+Nameserver Nameserver16 TEST_CASE_END DEBUG {"testcase":"Nameserver16"}
+Nameserver Nameserver16 TEST_CASE_START DEBUG {"testcase":"Nameserver16"}
+Nameserver Nameserver17 N17_COOKIE_ROUNDTRIP_OK INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"}]}
+Nameserver Nameserver17 N17_COOKIE_SELF_REJECT WARNING {"servers":[{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"}]}
+Nameserver Nameserver17 N17_COOKIE_SUPPORTED INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"}]}
+Nameserver Nameserver17 N17_NO_COOKIE INFO {"servers":[{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Nameserver Nameserver17 TEST_CASE_END DEBUG {"testcase":"Nameserver17"}
+Nameserver Nameserver17 TEST_CASE_START DEBUG {"testcase":"Nameserver17"}
+Nameserver Nameserver18 N18_NO_EXTENDED_ERROR INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Nameserver Nameserver18 TEST_CASE_END DEBUG {"testcase":"Nameserver18"}
+Nameserver Nameserver18 TEST_CASE_START DEBUG {"testcase":"Nameserver18"}
+Syntax Syntax01 ONLY_ALLOWED_CHARS INFO {"domain":"se"}
+Syntax Syntax01 TEST_CASE_END DEBUG {"testcase":"Syntax01"}
+Syntax Syntax01 TEST_CASE_START DEBUG {"testcase":"Syntax01"}
+Syntax Syntax02 NO_ENDING_HYPHENS INFO {"domain":"se"}
+Syntax Syntax02 TEST_CASE_END DEBUG {"testcase":"Syntax02"}
+Syntax Syntax02 TEST_CASE_START DEBUG {"testcase":"Syntax02"}
+Syntax Syntax03 NO_DOUBLE_DASH INFO {"domain":"se"}
+Syntax Syntax03 TEST_CASE_END DEBUG {"testcase":"Syntax03"}
+Syntax Syntax03 TEST_CASE_START DEBUG {"testcase":"Syntax03"}
+Syntax Syntax04 NAMESERVER_SYNTAX_OK INFO {"servers":[{"ns":"a.ns.se"},{"ns":"b.ns.se"},{"ns":"c.ns.se"},{"ns":"f.ns.se"},{"ns":"g.ns.se"},{"ns":"i.ns.se"},{"ns":"m.ns.se"},{"ns":"x.ns.se"},{"ns":"y.ns.se"},{"ns":"z.ns.se"}]}
+Syntax Syntax04 TEST_CASE_END DEBUG {"testcase":"Syntax04"}
+Syntax Syntax04 TEST_CASE_START DEBUG {"testcase":"Syntax04"}
+Syntax Syntax05 RNAME_NO_AT_SIGN INFO {"rname":"registry-default.nic.se."}
+Syntax Syntax05 TEST_CASE_END DEBUG {"testcase":"Syntax05"}
+Syntax Syntax05 TEST_CASE_START DEBUG {"testcase":"Syntax05"}
+Syntax Syntax06 RNAME_RFC822_VALID INFO {"rname":"registry-default@nic.se"}
+Syntax Syntax06 TEST_CASE_END DEBUG {"testcase":"Syntax06"}
+Syntax Syntax06 TEST_CASE_START DEBUG {"testcase":"Syntax06"}
+Syntax Syntax07 MNAME_SYNTAX_OK INFO {"domain":"catcher-in-the-rye.nic.se"}
+Syntax Syntax07 TEST_CASE_END DEBUG {"testcase":"Syntax07"}
+Syntax Syntax07 TEST_CASE_START DEBUG {"testcase":"Syntax07"}
+Syntax Syntax08 TEST_CASE_END DEBUG {"testcase":"Syntax08"}
+Syntax Syntax08 TEST_CASE_START DEBUG {"testcase":"Syntax08"}
+System Unspecified START_TIME DEBUG {"start_time":"2026-12-30T12:52:57Z"}
+System Unspecified TEST_TARGET DEBUG {"domain":"se"}
+Zone Zone01 TEST_CASE_END DEBUG {"testcase":"Zone01"}
+Zone Zone01 TEST_CASE_START DEBUG {"testcase":"Zone01"}
+Zone Zone01 Z01_MNAME_IS_MASTER INFO {"servers":[{"address":"192.36.144.107","ns":"catcher-in-the-rye.nic.se"}]}
+Zone Zone01 Z01_MNAME_NOT_IN_NS_LIST INFO {"ns":"catcher-in-the-rye.nic.se"}
+Zone Zone02 REFRESH_MINIMUM_VALUE_LOWER NOTICE {"refresh":7200,"required_refresh":14400}
+Zone Zone02 TEST_CASE_END DEBUG {"testcase":"Zone02"}
+Zone Zone02 TEST_CASE_START DEBUG {"testcase":"Zone02"}
+Zone Zone03 REFRESH_HIGHER_THAN_RETRY INFO {"refresh":7200,"retry":1800}
+Zone Zone03 TEST_CASE_END DEBUG {"testcase":"Zone03"}
+Zone Zone03 TEST_CASE_START DEBUG {"testcase":"Zone03"}
+Zone Zone04 RETRY_MINIMUM_VALUE_LOWER NOTICE {"required_retry":3600,"retry":1800}
+Zone Zone04 TEST_CASE_END DEBUG {"testcase":"Zone04"}
+Zone Zone04 TEST_CASE_START DEBUG {"testcase":"Zone04"}
+Zone Zone05 EXPIRE_MINIMUM_VALUE_OK INFO {"expire":864000,"refresh":7200,"required_expire":604800}
+Zone Zone05 TEST_CASE_END DEBUG {"testcase":"Zone05"}
+Zone Zone05 TEST_CASE_START DEBUG {"testcase":"Zone05"}
+Zone Zone06 SOA_DEFAULT_TTL_MAXIMUM_VALUE_OK INFO {"highest_minimum":86400,"lowest_minimum":300,"minimum":7200}
+Zone Zone06 TEST_CASE_END DEBUG {"testcase":"Zone06"}
+Zone Zone06 TEST_CASE_START DEBUG {"testcase":"Zone06"}
+Zone Zone07 MNAME_IS_NOT_CNAME INFO {"mname":"catcher-in-the-rye.nic.se"}
+Zone Zone07 TEST_CASE_END DEBUG {"testcase":"Zone07"}
+Zone Zone07 TEST_CASE_START DEBUG {"testcase":"Zone07"}
+Zone Zone08 TEST_CASE_END DEBUG {"testcase":"Zone08"}
+Zone Zone08 TEST_CASE_START DEBUG {"testcase":"Zone08"}
+Zone Zone09 TEST_CASE_END DEBUG {"testcase":"Zone09"}
+Zone Zone09 TEST_CASE_START DEBUG {"testcase":"Zone09"}
+Zone Zone09 Z09_NO_MX_FOUND_OR_EXPECTED INFO {}
+Zone Zone10 ONE_SOA INFO {}
+Zone Zone10 TEST_CASE_END DEBUG {"testcase":"Zone10"}
+Zone Zone10 TEST_CASE_START DEBUG {"testcase":"Zone10"}
+Zone Zone11 TEST_CASE_END DEBUG {"testcase":"Zone11"}
+Zone Zone11 TEST_CASE_START DEBUG {"testcase":"Zone11"}
+Zone Zone11 Z11_NO_SPF_NON_MAIL_DOMAIN INFO {"domain":"se"}
+Zone Zone12 TEST_CASE_END DEBUG {"testcase":"Zone12"}
+Zone Zone12 TEST_CASE_START DEBUG {"testcase":"Zone12"}
+Zone Zone12 Z12_NO_CSYNC INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Zone Zone14 TEST_CASE_END DEBUG {"testcase":"Zone14"}
+Zone Zone14 TEST_CASE_START DEBUG {"testcase":"Zone14"}
+Zone Zone14 Z14_ZONEMD_FOUND INFO {"digest":"18ec8045bc547862b0fa78f9add256ed49e8dd169b645834451552f1e53aa3b763f387052505591b4efaf3e89df066e695bb37858b43685b8558acfc3d451740","hash":2,"scheme":1,"serial":1798634087,"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}
+Zone Zone15 TEST_CASE_END DEBUG {"testcase":"Zone15"}
+Zone Zone15 TEST_CASE_START DEBUG {"testcase":"Zone15"}
+Zone Zone15 Z15_NO_CAA_TLD INFO {"servers":[{"address":"192.36.144.107","ns":"a.ns.se"},{"address":"2a01:3f0:0:301::53","ns":"a.ns.se"},{"address":"192.36.133.107","ns":"b.ns.se"},{"address":"2001:67c:254c:301::53","ns":"b.ns.se"},{"address":"192.36.135.107","ns":"c.ns.se"},{"address":"2001:67c:2554:301::53","ns":"c.ns.se"},{"address":"192.36.134.97","ns":"f.ns.se"},{"address":"2001:67c:2550:301::53","ns":"f.ns.se"},{"address":"194.68.134.97","ns":"g.ns.se"},{"address":"2001:67c:2558:301::53","ns":"g.ns.se"},{"address":"194.146.106.22","ns":"i.ns.se"},{"address":"2001:67c:1010:5::53","ns":"i.ns.se"},{"address":"194.0.11.112","ns":"m.ns.se"},{"address":"2001:678:e:112::53","ns":"m.ns.se"},{"address":"2001:67c:124c:e000::4","ns":"x.ns.se"},{"address":"213.108.25.4","ns":"x.ns.se"},{"address":"185.159.197.150","ns":"y.ns.se"},{"address":"2620:10a:80aa::150","ns":"y.ns.se"},{"address":"185.159.198.150","ns":"z.ns.se"},{"address":"2620:10a:80ab::150","ns":"z.ns.se"}]}

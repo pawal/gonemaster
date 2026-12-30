@@ -1,0 +1,16 @@
+Basic Basic01 B01_CHILD_FOUND INFO {"domain":"cascade.nlnetlabs.nl"}
+Basic Basic01 B01_PARENT_FOUND INFO {"addresses":["176.97.158.144","185.49.140.60","192.174.68.144","2001:500:14:6004:ad::1","2001:67c:10b8::144","2001:67c:1bc::144","204.61.216.4","2a04:b900::8:0:0:60"],"domain":"nlnetlabs.nl","servers":[{"address":"2001:500:14:6004:ad::1","ns":"anyns.pch.net"},{"address":"204.61.216.4","ns":"anyns.pch.net"},{"address":"185.49.140.60","ns":"ns.nlnetlabs.nl"},{"address":"2a04:b900::8:0:0:60","ns":"ns.nlnetlabs.nl"},{"address":"192.174.68.144","ns":"ns1.sidn.nl"},{"address":"2001:67c:1bc::144","ns":"ns1.sidn.nl"},{"address":"176.97.158.144","ns":"ns2.sidn.nl"},{"address":"2001:67c:10b8::144","ns":"ns2.sidn.nl"}]}
+Basic Basic01 TEST_CASE_END DEBUG {"testcase":"Basic01"}
+Basic Basic01 TEST_CASE_START DEBUG {"testcase":"Basic01"}
+Basic Basic02 B02_NO_WORKING_NS CRITICAL {"domain":"cascade.nlnetlabs.nl"}
+Basic Basic02 B02_UNEXPECTED_RCODE ERROR {"address":"185.49.141.18","ns":"rusty.nlnetlabs.nl","rcode":"SERVFAIL"}
+Basic Basic02 B02_UNEXPECTED_RCODE ERROR {"address":"2a04:b900:0:100::18","ns":"rusty.nlnetlabs.nl","rcode":"SERVFAIL"}
+Basic Basic02 TEST_CASE_END DEBUG {"testcase":"Basic02"}
+Basic Basic02 TEST_CASE_START DEBUG {"testcase":"Basic02"}
+Basic Basic03 NO_A_RECORDS DEBUG {"address":"185.49.141.18","domain":"www.cascade.nlnetlabs.nl","ns":"rusty.nlnetlabs.nl"}
+Basic Basic03 NO_A_RECORDS DEBUG {"address":"2a04:b900:0:100::18","domain":"www.cascade.nlnetlabs.nl","ns":"rusty.nlnetlabs.nl"}
+Basic Basic03 TEST_CASE_END DEBUG {"testcase":"Basic03"}
+Basic Basic03 TEST_CASE_START DEBUG {"testcase":"Basic03"}
+System Unspecified CANNOT_CONTINUE CRITICAL {"domain":"cascade.nlnetlabs.nl"}
+System Unspecified START_TIME DEBUG {"start_time":"2026-12-30T12:48:14Z"}
+System Unspecified TEST_TARGET DEBUG {"domain":"cascade.nlnetlabs.nl"}

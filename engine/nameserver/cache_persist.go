@@ -108,6 +108,7 @@ func (c *CacheStore) ImportEntries(entries []Entry) error {
 			var marker *packet.Packet
 			if entry.Malformed != "" {
 				marker = &packet.Packet{Protocol: entry.Protocol, Malformed: entry.Malformed}
+				cache.markUnlogged(key)
 			}
 			cache.set(key, marker)
 			continue

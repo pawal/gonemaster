@@ -27,6 +27,8 @@ type queryCache struct {
 	inflight     map[string]*inflightQuery
 	observers    map[*cacheMetrics]struct{}
 	onWaiterJoin func() // optional; called without lock when a waiter joins an existing inflight entry
+	// unlogged are the imported malformed entries no run has logged yet.
+	unlogged map[string]bool
 }
 
 type errorCache struct {
@@ -173,6 +175,25 @@ func (c *queryCache) get(key string) (*packet.Packet, bool) {
 		c.observeMissLocked()
 	}
 	return value, ok
+}
+
+// markUnlogged notes an imported malformed entry, logged by the first read.
+func (c *queryCache) markUnlogged(key string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.unlogged == nil {
+		c.unlogged = map[string]bool{}
+	}
+	c.unlogged[key] = true
+}
+
+// takeUnlogged reports once that key is an imported malformed entry.
+func (c *queryCache) takeUnlogged(key string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	ok := c.unlogged[key]
+	delete(c.unlogged, key)
+	return ok
 }
 
 func (c *queryCache) has(key string) bool {

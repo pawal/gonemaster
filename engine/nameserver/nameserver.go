@@ -213,6 +213,9 @@ func (ns Nameserver) QueryWithOptions(ctx context.Context, qname string, qtype s
 				return packet.Packet{}, nil
 			}
 			if cached.Malformed != "" {
+				if (ctx == nil || ctx.Value(cacheOnlyKey{}) == nil) && ns.state.cache.takeUnlogged(cacheKey) {
+					ns.logMalformed(runLog, qname, qtype, qclass, cached.Protocol, cached.Malformed)
+				}
 				logCachedReturnWithLogger(runLog, packet.Packet{})
 				return packet.Packet{}, &transport.MalformedResponse{Reason: cached.Malformed, Protocol: cached.Protocol}
 			}
@@ -303,15 +306,7 @@ func (ns Nameserver) QueryWithOptions(ctx context.Context, qname string, qtype s
 	var failed *packet.Packet
 	if malformed, ok := errors.AsType[*transport.MalformedResponse](err); ok {
 		failed = &packet.Packet{Protocol: malformed.Protocol, Malformed: malformed.Reason}
-		malformedArgs := map[string]any{
-			"query_name":  qname,
-			"query_type":  qtype,
-			"query_class": qclass,
-			"protocol":    malformed.Protocol,
-			"reason":      malformed.Reason,
-		}
-		logargs.SetNS(malformedArgs, ns.NameString(), ns.AddressString())
-		logSystemWithLogger(runLog, "MALFORMED_RESPONSE", malformedArgs)
+		ns.logMalformed(runLog, qname, qtype, qclass, malformed.Protocol, malformed.Reason)
 	}
 
 	blacklistingDisabled := opts != nil && opts.BlacklistingDisabled
@@ -898,4 +893,17 @@ func resolveNameserverConcurrencyLimit(prof *profile.Profile) int {
 		return 0
 	}
 	return prof.Resolver.Defaults.NameserverConcurrency
+}
+
+// logMalformed logs MALFORMED_RESPONSE for a reply that could not be used.
+func (ns Nameserver) logMalformed(runLog *logger.Logger, qname, qtype, qclass, protocol, reason string) {
+	args := map[string]any{
+		"query_name":  qname,
+		"query_type":  qtype,
+		"query_class": qclass,
+		"protocol":    protocol,
+		"reason":      reason,
+	}
+	logargs.SetNS(args, ns.NameString(), ns.AddressString())
+	logSystemWithLogger(runLog, "MALFORMED_RESPONSE", args)
 }

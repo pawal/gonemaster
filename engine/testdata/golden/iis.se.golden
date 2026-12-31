@@ -121,7 +121,7 @@ DNSSEC DNSSEC08 TEST_CASE_START DEBUG {"testcase":"DNSSEC08"}
 DNSSEC DNSSEC09 DS09_SOA_RRSIG_VALID INFO {"addresses":["185.42.137.98","194.58.192.46","194.58.198.32","2a01:3f0:400::32","2a01:3f1:3032::53","2a01:3f1:46::53"]}
 DNSSEC DNSSEC09 TEST_CASE_END DEBUG {"testcase":"DNSSEC09"}
 DNSSEC DNSSEC09 TEST_CASE_START DEBUG {"testcase":"DNSSEC09"}
-DNSSEC DNSSEC10 DS10_HAS_NSEC INFO {"servers":[{"address":"194.58.192.46","ns":"nsa.dnsnode.net"},{"address":"194.58.192.46","ns":"nsa.dnsnode.net"},{"address":"2a01:3f1:46::53","ns":"nsa.dnsnode.net"},{"address":"2a01:3f1:46::53","ns":"nsa.dnsnode.net"},{"address":"194.58.198.32","ns":"nsp.dnsnode.net"},{"address":"194.58.198.32","ns":"nsp.dnsnode.net"},{"address":"2a01:3f1:3032::53","ns":"nsp.dnsnode.net"},{"address":"2a01:3f1:3032::53","ns":"nsp.dnsnode.net"},{"address":"185.42.137.98","ns":"nsu.dnsnode.net"},{"address":"185.42.137.98","ns":"nsu.dnsnode.net"},{"address":"2a01:3f0:400::32","ns":"nsu.dnsnode.net"},{"address":"2a01:3f0:400::32","ns":"nsu.dnsnode.net"}]}
+DNSSEC DNSSEC10 DS10_HAS_NSEC INFO {"servers":[{"address":"194.58.192.46","ns":"nsa.dnsnode.net"},{"address":"2a01:3f1:46::53","ns":"nsa.dnsnode.net"},{"address":"194.58.198.32","ns":"nsp.dnsnode.net"},{"address":"2a01:3f1:3032::53","ns":"nsp.dnsnode.net"},{"address":"185.42.137.98","ns":"nsu.dnsnode.net"},{"address":"2a01:3f0:400::32","ns":"nsu.dnsnode.net"}]}
 DNSSEC DNSSEC10 TEST_CASE_END DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC10 TEST_CASE_START DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC11 DS11_CONSISTENT_SIGNED INFO {}

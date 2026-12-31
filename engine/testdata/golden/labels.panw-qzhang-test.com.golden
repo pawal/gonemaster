@@ -102,7 +102,7 @@ DNSSEC DNSSEC08 TEST_CASE_START DEBUG {"testcase":"DNSSEC08"}
 DNSSEC DNSSEC09 DS09_SOA_RRSIG_VALID INFO {"addresses":["34.58.139.34"]}
 DNSSEC DNSSEC09 TEST_CASE_END DEBUG {"testcase":"DNSSEC09"}
 DNSSEC DNSSEC09 TEST_CASE_START DEBUG {"testcase":"DNSSEC09"}
-DNSSEC DNSSEC10 DS10_HAS_NSEC INFO {"servers":[{"address":"34.58.139.34","ns":"ns2.labels.panw-qzhang-test.com"},{"address":"34.58.139.34","ns":"ns2.labels.panw-qzhang-test.com"}]}
+DNSSEC DNSSEC10 DS10_HAS_NSEC INFO {"servers":[{"address":"34.58.139.34","ns":"ns2.labels.panw-qzhang-test.com"}]}
 DNSSEC DNSSEC10 TEST_CASE_END DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC10 TEST_CASE_START DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC11 DS11_CONSISTENT_SIGNED INFO {}

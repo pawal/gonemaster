@@ -138,7 +138,7 @@ DNSSEC DNSSEC08 TEST_CASE_START DEBUG {"testcase":"DNSSEC08"}
 DNSSEC DNSSEC09 DS09_SOA_RRSIG_VALID INFO {"addresses":["193.146.150.193","194.0.9.1","196.216.168.53","2001:43f8:120::53","2001:500:14:6135:ad::1","204.61.216.135","82.151.64.2"]}
 DNSSEC DNSSEC09 TEST_CASE_END DEBUG {"testcase":"DNSSEC09"}
 DNSSEC DNSSEC09 TEST_CASE_START DEBUG {"testcase":"DNSSEC09"}
-DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"196.216.168.53","ns":"ns-mr.afrinic.net"},{"address":"196.216.168.53","ns":"ns-mr.afrinic.net"},{"address":"2001:43f8:120::53","ns":"ns-mr.afrinic.net"},{"address":"2001:43f8:120::53","ns":"ns-mr.afrinic.net"},{"address":"194.0.9.1","ns":"ns-mr.nic.fr"},{"address":"194.0.9.1","ns":"ns-mr.nic.fr"},{"address":"193.146.150.193","ns":"ns1.nic.mr"},{"address":"193.146.150.193","ns":"ns1.nic.mr"},{"address":"82.151.64.2","ns":"ns2.nic.mr"},{"address":"82.151.64.2","ns":"ns2.nic.mr"},{"address":"2001:500:14:6135:ad::1","ns":"ns3.nic.mr"},{"address":"2001:500:14:6135:ad::1","ns":"ns3.nic.mr"},{"address":"204.61.216.135","ns":"ns3.nic.mr"},{"address":"204.61.216.135","ns":"ns3.nic.mr"}]}
+DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"196.216.168.53","ns":"ns-mr.afrinic.net"},{"address":"2001:43f8:120::53","ns":"ns-mr.afrinic.net"},{"address":"194.0.9.1","ns":"ns-mr.nic.fr"},{"address":"193.146.150.193","ns":"ns1.nic.mr"},{"address":"82.151.64.2","ns":"ns2.nic.mr"},{"address":"2001:500:14:6135:ad::1","ns":"ns3.nic.mr"},{"address":"204.61.216.135","ns":"ns3.nic.mr"}]}
 DNSSEC DNSSEC10 TEST_CASE_END DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC10 TEST_CASE_START DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC11 TEST_CASE_END DEBUG {"testcase":"DNSSEC11"}

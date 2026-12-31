@@ -112,7 +112,7 @@ DNSSEC DNSSEC08 TEST_CASE_START DEBUG {"testcase":"DNSSEC08"}
 DNSSEC DNSSEC09 DS09_SOA_RRSIG_VALID INFO {"addresses":["176.97.158.100","192.174.68.100","2001:67c:10b8::100","2001:67c:1bc::100"]}
 DNSSEC DNSSEC09 TEST_CASE_END DEBUG {"testcase":"DNSSEC09"}
 DNSSEC DNSSEC09 TEST_CASE_START DEBUG {"testcase":"DNSSEC09"}
-DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"192.174.68.100","ns":"sec1.rcode0.net"},{"address":"192.174.68.100","ns":"sec1.rcode0.net"},{"address":"2001:67c:1bc::100","ns":"sec1.rcode0.net"},{"address":"2001:67c:1bc::100","ns":"sec1.rcode0.net"},{"address":"176.97.158.100","ns":"sec2.rcode0.net"},{"address":"176.97.158.100","ns":"sec2.rcode0.net"},{"address":"2001:67c:10b8::100","ns":"sec2.rcode0.net"},{"address":"2001:67c:10b8::100","ns":"sec2.rcode0.net"}]}
+DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"192.174.68.100","ns":"sec1.rcode0.net"},{"address":"2001:67c:1bc::100","ns":"sec1.rcode0.net"},{"address":"176.97.158.100","ns":"sec2.rcode0.net"},{"address":"2001:67c:10b8::100","ns":"sec2.rcode0.net"}]}
 DNSSEC DNSSEC10 TEST_CASE_END DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC10 TEST_CASE_START DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC11 DS11_CONSISTENT_SIGNED INFO {}

@@ -2,6 +2,12 @@
 
 All notable changes to all gonemaster components will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- engine: list each server once in a finding
+
 ## [v1.7.38] - 2026-12-31
 
 ### Added

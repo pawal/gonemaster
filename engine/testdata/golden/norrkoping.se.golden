@@ -136,7 +136,7 @@ DNSSEC DNSSEC08 TEST_CASE_START DEBUG {"testcase":"DNSSEC08"}
 DNSSEC DNSSEC09 DS09_SOA_RRSIG_VALID INFO {"addresses":["194.68.142.8","2001:2040:c001:101::4","2001:2040:c001:401::4","2001:67c:2dd0:21:194:68:142:8","81.228.10.68","81.228.11.68"]}
 DNSSEC DNSSEC09 TEST_CASE_END DEBUG {"testcase":"DNSSEC09"}
 DNSSEC DNSSEC09 TEST_CASE_START DEBUG {"testcase":"DNSSEC09"}
-DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"2001:2040:c001:101::4","ns":"dns5.telia.com"},{"address":"2001:2040:c001:101::4","ns":"dns5.telia.com"},{"address":"81.228.11.68","ns":"dns5.telia.com"},{"address":"81.228.11.68","ns":"dns5.telia.com"},{"address":"2001:2040:c001:401::4","ns":"dns6.telia.com"},{"address":"2001:2040:c001:401::4","ns":"dns6.telia.com"},{"address":"81.228.10.68","ns":"dns6.telia.com"},{"address":"81.228.10.68","ns":"dns6.telia.com"},{"address":"194.68.142.8","ns":"ns1.norrkoping.se"},{"address":"194.68.142.8","ns":"ns1.norrkoping.se"},{"address":"2001:67c:2dd0:21:194:68:142:8","ns":"ns1.norrkoping.se"},{"address":"2001:67c:2dd0:21:194:68:142:8","ns":"ns1.norrkoping.se"}]}
+DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"2001:2040:c001:101::4","ns":"dns5.telia.com"},{"address":"81.228.11.68","ns":"dns5.telia.com"},{"address":"2001:2040:c001:401::4","ns":"dns6.telia.com"},{"address":"81.228.10.68","ns":"dns6.telia.com"},{"address":"194.68.142.8","ns":"ns1.norrkoping.se"},{"address":"2001:67c:2dd0:21:194:68:142:8","ns":"ns1.norrkoping.se"}]}
 DNSSEC DNSSEC10 TEST_CASE_END DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC10 TEST_CASE_START DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC11 DS11_CONSISTENT_SIGNED INFO {}

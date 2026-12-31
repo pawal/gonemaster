@@ -125,7 +125,7 @@ DNSSEC DNSSEC08 TEST_CASE_START DEBUG {"testcase":"DNSSEC08"}
 DNSSEC DNSSEC09 DS09_SOA_RRSIG_VALID INFO {"addresses":["195.191.112.250","195.191.113.250","195.201.118.11","2a00:7c80:31:10::53:0","2a00:7c80:31:11::53:1","2a01:4f8:1c1a:bd86::1"]}
 DNSSEC DNSSEC09 TEST_CASE_END DEBUG {"testcase":"DNSSEC09"}
 DNSSEC DNSSEC09 TEST_CASE_START DEBUG {"testcase":"DNSSEC09"}
-DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"195.191.112.250","ns":"ns.monshouwer.eu"},{"address":"195.191.112.250","ns":"ns.monshouwer.eu"},{"address":"2a00:7c80:31:10::53:0","ns":"ns.monshouwer.eu"},{"address":"2a00:7c80:31:10::53:0","ns":"ns.monshouwer.eu"},{"address":"195.191.113.250","ns":"ns1.monshouwer.eu"},{"address":"195.191.113.250","ns":"ns1.monshouwer.eu"},{"address":"2a00:7c80:31:11::53:1","ns":"ns1.monshouwer.eu"},{"address":"2a00:7c80:31:11::53:1","ns":"ns1.monshouwer.eu"},{"address":"195.201.118.11","ns":"ns2.monshouwer.com"},{"address":"195.201.118.11","ns":"ns2.monshouwer.com"},{"address":"2a01:4f8:1c1a:bd86::1","ns":"ns2.monshouwer.com"},{"address":"2a01:4f8:1c1a:bd86::1","ns":"ns2.monshouwer.com"}]}
+DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"195.191.112.250","ns":"ns.monshouwer.eu"},{"address":"2a00:7c80:31:10::53:0","ns":"ns.monshouwer.eu"},{"address":"195.191.113.250","ns":"ns1.monshouwer.eu"},{"address":"2a00:7c80:31:11::53:1","ns":"ns1.monshouwer.eu"},{"address":"195.201.118.11","ns":"ns2.monshouwer.com"},{"address":"2a01:4f8:1c1a:bd86::1","ns":"ns2.monshouwer.com"}]}
 DNSSEC DNSSEC10 TEST_CASE_END DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC10 TEST_CASE_START DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC11 DS11_CONSISTENT_SIGNED INFO {}

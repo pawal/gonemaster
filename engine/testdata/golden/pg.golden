@@ -124,7 +124,7 @@ DNSSEC DNSSEC08 TEST_CASE_START DEBUG {"testcase":"DNSSEC08"}
 DNSSEC DNSSEC09 DS09_SOA_RRSIG_VALID INFO {"addresses":["185.28.194.194","185.38.108.108","2001:500:14:6152:ad::1","202.1.32.125","204.61.216.152","2a00:fea0:dead::beef"]}
 DNSSEC DNSSEC09 TEST_CASE_END DEBUG {"testcase":"DNSSEC09"}
 DNSSEC DNSSEC09 TEST_CASE_START DEBUG {"testcase":"DNSSEC09"}
-DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"2001:500:14:6152:ad::1","ns":"dns.pch.pg"},{"address":"2001:500:14:6152:ad::1","ns":"dns.pch.pg"},{"address":"204.61.216.152","ns":"dns.pch.pg"},{"address":"204.61.216.152","ns":"dns.pch.pg"},{"address":"185.28.194.194","ns":"gransy1.nic.pg"},{"address":"185.28.194.194","ns":"gransy1.nic.pg"},{"address":"2a00:fea0:dead::beef","ns":"gransy1.nic.pg"},{"address":"2a00:fea0:dead::beef","ns":"gransy1.nic.pg"},{"address":"185.38.108.108","ns":"gransy2.nic.pg"},{"address":"185.38.108.108","ns":"gransy2.nic.pg"},{"address":"202.1.32.125","ns":"uot.nic.pg"},{"address":"202.1.32.125","ns":"uot.nic.pg"}]}
+DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"2001:500:14:6152:ad::1","ns":"dns.pch.pg"},{"address":"204.61.216.152","ns":"dns.pch.pg"},{"address":"185.28.194.194","ns":"gransy1.nic.pg"},{"address":"2a00:fea0:dead::beef","ns":"gransy1.nic.pg"},{"address":"185.38.108.108","ns":"gransy2.nic.pg"},{"address":"202.1.32.125","ns":"uot.nic.pg"}]}
 DNSSEC DNSSEC10 TEST_CASE_END DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC10 TEST_CASE_START DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC11 DS11_CONSISTENT_SIGNED INFO {}

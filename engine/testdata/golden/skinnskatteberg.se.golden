@@ -114,7 +114,7 @@ DNSSEC DNSSEC08 TEST_CASE_START DEBUG {"testcase":"DNSSEC08"}
 DNSSEC DNSSEC09 DS09_SOA_RRSIG_VALID INFO {"addresses":["185.71.156.20","2a02:250:fffe::20","2a02:250:ffff::20","93.188.0.20"]}
 DNSSEC DNSSEC09 TEST_CASE_END DEBUG {"testcase":"DNSSEC09"}
 DNSSEC DNSSEC09 TEST_CASE_START DEBUG {"testcase":"DNSSEC09"}
-DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"2a02:250:ffff::20","ns":"ns1.loopia.se"},{"address":"2a02:250:ffff::20","ns":"ns1.loopia.se"},{"address":"93.188.0.20","ns":"ns1.loopia.se"},{"address":"93.188.0.20","ns":"ns1.loopia.se"},{"address":"185.71.156.20","ns":"ns2.loopia.se"},{"address":"185.71.156.20","ns":"ns2.loopia.se"},{"address":"2a02:250:fffe::20","ns":"ns2.loopia.se"},{"address":"2a02:250:fffe::20","ns":"ns2.loopia.se"}]}
+DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"2a02:250:ffff::20","ns":"ns1.loopia.se"},{"address":"93.188.0.20","ns":"ns1.loopia.se"},{"address":"185.71.156.20","ns":"ns2.loopia.se"},{"address":"2a02:250:fffe::20","ns":"ns2.loopia.se"}]}
 DNSSEC DNSSEC10 TEST_CASE_END DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC10 TEST_CASE_START DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC11 DS11_CONSISTENT_SIGNED INFO {}
@@ -297,7 +297,7 @@ Zone Zone10 TEST_CASE_END DEBUG {"testcase":"Zone10"}
 Zone Zone10 TEST_CASE_START DEBUG {"testcase":"Zone10"}
 Zone Zone11 TEST_CASE_END DEBUG {"testcase":"Zone11"}
 Zone Zone11 TEST_CASE_START DEBUG {"testcase":"Zone11"}
-Zone Zone11 Z11_SPF_SYNTAX_ERROR WARNING {"domain":"skinnskatteberg.se","servers":[{"ns":"ns1.loopia.se"},{"ns":"ns1.loopia.se"},{"ns":"ns2.loopia.se"},{"ns":"ns2.loopia.se"}]}
+Zone Zone11 Z11_SPF_SYNTAX_ERROR WARNING {"domain":"skinnskatteberg.se","servers":[{"ns":"ns1.loopia.se"},{"ns":"ns2.loopia.se"}]}
 Zone Zone12 TEST_CASE_END DEBUG {"testcase":"Zone12"}
 Zone Zone12 TEST_CASE_START DEBUG {"testcase":"Zone12"}
 Zone Zone12 Z12_NO_CSYNC INFO {"servers":[{"address":"2a02:250:ffff::20","ns":"ns1.loopia.se"},{"address":"93.188.0.20","ns":"ns1.loopia.se"},{"address":"185.71.156.20","ns":"ns2.loopia.se"},{"address":"2a02:250:fffe::20","ns":"ns2.loopia.se"}]}

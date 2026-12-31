@@ -93,10 +93,15 @@ gonemaster --raw --min-level DEBUG example.com | grep EXTERNAL_QUERY
 
 ## Replaying Without the Network
 
-`--save` writes the DNS packet cache after a run and `--restore` primes it
-before one. A restored run answers from the cache and queries the network
-only on a miss. Human output includes the line `packet cache: N hits,
+`--save` writes the DNS packet cache after a run and `--restore` reads it
+before one. A restored run answers from the cache and sends no query. A query
+without an answer in the file reads as no response, and the run lists those
+queries on standard error. Human output includes the line `packet cache: N hits,
 M misses`.
+
+A run keeps at most 256 responses per nameserver address. When a run dropped
+responses, `--save` reports their number on standard error; the file does not
+have them, and a restored run lists their queries as without an answer.
 
 ```sh
 gonemaster --save /tmp/example.json.gz example.com
@@ -107,6 +112,19 @@ gonemaster --cache-stats /tmp/example.json.gz
 A saved cache reproduces a finding on another machine and isolates a
 testcase change from network variation. The file format is in
 [cache-format.md](cache-format.md).
+
+nameserver08, nameserver09 and nameserver17 send random query names or Client
+Cookies, which a saved cache cannot answer, and DNSSEC testcases compare
+signatures with the current time. Give both runs the same `--seed` and `--now`
+to get the same findings:
+
+```sh
+gonemaster --seed 1 --now 2026-12-30T12:00:00Z --save /tmp/example.json.gz example.com
+gonemaster --seed 1 --now 2026-12-30T12:00:00Z --restore /tmp/example.json.gz example.com
+```
+
+Set `--now` to the time of the first run. Client Cookies from a seed are
+predictable.
 
 ## Stopping Early
 

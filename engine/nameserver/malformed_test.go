@@ -146,3 +146,41 @@ func TestContract_MalformedResponseArgs(t *testing.T) {
 		t.Fatalf("args = %v, want 7", entry.Args)
 	}
 }
+
+// The first read of an imported malformed entry logs MALFORMED_RESPONSE; later and cache-only reads do not.
+func TestImportedMalformedEntryIsLoggedOnce(t *testing.T) {
+	restored := NewCacheStore()
+	if err := restored.ImportEntries([]Entry{{Address: "192.0.2.90", Key: importedKey(t), NoMessage: true, Protocol: "tcp", Malformed: "multiple_opt"}}); err != nil {
+		t.Fatal(err)
+	}
+	ctx, prof := testContext(t)
+	prof.NoNetwork = true
+	ns := newCacheNS(t, restored, "ns.example", "192.0.2.90")
+
+	pkt, err := ns.QueryWithOptions(CacheOnly(ctx), "example", "A", nil)
+	requireMalformed(t, pkt, err)
+	if got := malformedTags(logger.FromContext(ctx)); len(got) != 0 {
+		t.Fatalf("tags after a cache-only read = %v, want none", got)
+	}
+	for range 2 {
+		pkt, err = ns.QueryWithOptions(ctx, "example", "A", nil)
+		requireMalformed(t, pkt, err)
+	}
+	if got := malformedTags(logger.FromContext(ctx)); !slices.Equal(got, []string{"MALFORMED_RESPONSE"}) {
+		t.Fatalf("tags = %v, want one MALFORMED_RESPONSE", got)
+	}
+	entry := dnstest.RequireEntryByTag(t, logger.FromContext(ctx).Entries(), "MALFORMED_RESPONSE")
+	for key, want := range map[string]string{"ns": "ns.example", "address": "192.0.2.90", "query_name": "example", "protocol": "tcp", "reason": "multiple_opt"} {
+		requireStringArg(t, entry, key, want)
+	}
+}
+
+// importedKey is the cache key of an "example A" query with default options.
+func importedKey(t *testing.T) string {
+	t.Helper()
+	key, _, _, err := buildCacheKey("example", "A", "IN", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return key
+}

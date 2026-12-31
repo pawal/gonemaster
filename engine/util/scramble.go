@@ -1,21 +1,45 @@
 package util
 
 import (
+	"context"
+	"hash/fnv"
 	"math/rand"
 	"strings"
-	"time"
 )
 
-var scrambleRand = rand.New(rand.NewSource(time.Now().UnixNano()))
+type seedKey struct{}
 
-// ScrambleCase randomly mixes upper and lower case (DNS 0x20 query padding).
-func ScrambleCase(input string) string {
-	return ScrambleCaseWith(input, scrambleRand)
+// WithSeed returns ctx with the run seed; a zero seed sets nothing.
+func WithSeed(ctx context.Context, seed uint64) context.Context {
+	if seed == 0 {
+		return ctx
+	}
+	return context.WithValue(ctx, seedKey{}, seed)
 }
 
-// ScrambleCaseWith mixes upper and lower case using the provided rand source.
-// Using a fixed-seed rand.Rand produces deterministic output, which is useful
-// for testing.
+// SeededRand returns a source for label derived from the run seed of ctx.
+func SeededRand(ctx context.Context, label string) (*rand.Rand, bool) {
+	if ctx == nil {
+		return nil, false
+	}
+	seed, ok := ctx.Value(seedKey{}).(uint64)
+	if !ok {
+		return nil, false
+	}
+	h := fnv.New64a()
+	h.Write([]byte(label))
+	return rand.New(rand.NewSource(int64(seed ^ h.Sum64()))), true
+}
+
+// Rand returns SeededRand for label, or a randomly seeded source without a run seed.
+func Rand(ctx context.Context, label string) *rand.Rand {
+	if r, ok := SeededRand(ctx, label); ok {
+		return r
+	}
+	return rand.New(rand.NewSource(rand.Int63()))
+}
+
+// ScrambleCaseWith mixes upper and lower case using r (DNS 0x20 query padding).
 func ScrambleCaseWith(input string, r *rand.Rand) string {
 	chars := strings.Split(input, "")
 	uppers := 2.0

@@ -1,0 +1,7 @@
+Basic Basic01 B01_NO_CHILD ERROR {"domain_child":"bogus.nlnetlabs.nl","domain_super":"nlnetlabs.nl"}
+Basic Basic01 B01_PARENT_FOUND INFO {"addresses":["176.97.158.144","185.49.140.60","192.174.68.144","2001:500:14:6004:ad::1","2001:67c:10b8::144","2001:67c:1bc::144","204.61.216.4","2a04:b900::8:0:0:60"],"domain":"nlnetlabs.nl","servers":[{"address":"2001:500:14:6004:ad::1","ns":"anyns.pch.net"},{"address":"204.61.216.4","ns":"anyns.pch.net"},{"address":"185.49.140.60","ns":"ns.nlnetlabs.nl"},{"address":"2a04:b900::8:0:0:60","ns":"ns.nlnetlabs.nl"},{"address":"192.174.68.144","ns":"ns1.sidn.nl"},{"address":"2001:67c:1bc::144","ns":"ns1.sidn.nl"},{"address":"176.97.158.144","ns":"ns2.sidn.nl"},{"address":"2001:67c:10b8::144","ns":"ns2.sidn.nl"}]}
+Basic Basic01 TEST_CASE_END DEBUG {"testcase":"Basic01"}
+Basic Basic01 TEST_CASE_START DEBUG {"testcase":"Basic01"}
+System Unspecified CANNOT_CONTINUE CRITICAL {"domain":"bogus.nlnetlabs.nl"}
+System Unspecified START_TIME DEBUG {"start_time":"2026-12-30T12:54:02Z"}
+System Unspecified TEST_TARGET DEBUG {"domain":"bogus.nlnetlabs.nl"}

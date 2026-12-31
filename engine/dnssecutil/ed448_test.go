@@ -194,7 +194,7 @@ func TestVerifyRRSIGPreservesErrAlg(t *testing.T) {
 	mx := mxRecords(t, rest)
 	base := sigForTag(t, sigs, v.keyTag)
 
-	for _, algo := range []uint8{dns.ECCGOST, dns.DSA, dns.SM2SM3} {
+	for _, algo := range []uint8{dns.ECCGOST, dns.DSA, dns.SM2SM3, dns.RSAMD5} {
 		t.Run(dns.AlgorithmToString[algo], func(t *testing.T) {
 			foreign, ok := key.Clone().(*dns.DNSKEY)
 			if !ok {

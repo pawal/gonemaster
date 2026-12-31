@@ -1432,6 +1432,52 @@ func TestDNSSEC04ExpiredRRSIG(t *testing.T) {
 	tctest.RequireTags(t, entries, "RRSIG_EXPIRED")
 }
 
+// A pinned run time overrides the receive time and covers a restored response, which has none.
+func TestDNSSEC04PinnedClock(t *testing.T) {
+	received := time.Date(2100, 1, 1, 0, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		name     string
+		received time.Time
+		pinned   time.Time
+		expired  bool
+	}{
+		{"received, not pinned", received, time.Time{}, false},
+		{"received, pinned past expiration", received, received.Add(time.Hour), true},
+		{"restored, pinned past expiration", time.Time{}, received.Add(time.Hour), true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := util.WithNow(tctest.Context(t), tc.pinned)
+			key := tctest.DNSKEYRR("example", 8, tctest.PublicKey("AwEAAc=="))
+			sig := rrsigRecord("example", dns.TypeDNSKEY, 12345, received.Unix()-600, received.Unix()+600)
+			dnskeyResp := answerPacket("example", dns.TypeDNSKEY, key, sig)
+			dnskeyResp.Timestamp = tc.received
+			soaResp := answerPacket("example", dns.TypeSOA, tctest.SOARR("example"))
+			soaResp.Timestamp = tc.received
+			tctest.Stub(t, &zoneQueryOne, func(_ context.Context, _ *zone.Zone, _ string, rrtype string, _ *nameserver.QueryOptions) (packet.Packet, error) {
+				switch rrtype {
+				case "DNSKEY":
+					return dnskeyResp, nil
+				case "SOA":
+					return soaResp, nil
+				default:
+					return packet.Packet{}, nil
+				}
+			})
+
+			z := zone.Zone{Name: dnsname.New("example")}
+			entries, err := DNSSEC04(ctx, &z)
+			if err != nil {
+				t.Fatalf("dnssec04: %v", err)
+			}
+			if tc.expired {
+				tctest.RequireTags(t, entries, "RRSIG_EXPIRED")
+			} else {
+				tctest.RequireNoTag(t, entries, "RRSIG_EXPIRED")
+			}
+		})
+	}
+}
+
 func TestDNSSEC04DurationOK(t *testing.T) {
 	ctx := tctest.Context(t)
 
@@ -3237,6 +3283,44 @@ func TestDNSSEC02LargeExponentBadSignature(t *testing.T) {
 	entries := dnssec02Entries(t, now, key, ds, sig, "198.51.100.3", "198.51.100.4")
 	tctest.RequireTags(t, entries, "DS02_RRSIG_NOT_VALID_BY_DNSKEY", "DS02_DNSKEY_NOT_SIGNED_BY_ANY_DS")
 	tctest.RequireNoTag(t, entries, "DS02_RSA_EXPONENT_UNSUPPORTED")
+}
+
+// A signature of an algorithm the engine cannot verify is indeterminate; an expired one still fails.
+func TestDNSSEC02AlgorithmUnsupported(t *testing.T) {
+	now := time.Unix(1700000000, 0).UTC()
+	failures := []string{"DS02_NO_MATCHING_DNSKEY_RRSIG", "DS02_DNSKEY_NOT_SIGNED_BY_ANY_DS"}
+	for _, algo := range []uint8{dns.RSAMD5, dns.DSA, dns.ECCGOST} {
+		key := tctest.DNSKEYRR("example", algo, tctest.SEP(), tctest.PublicKey(dnstest.LVKSK42018))
+		tag := dnssecutil.KeyTag(key)
+		ds := dnssecutil.ToDS(key, dns.SHA256)
+		if ds == nil {
+			t.Fatal("expected DS from DNSKEY")
+		}
+		sig := func(expiration time.Time) *dns.RRSIG {
+			return tctest.RRSIGRR("example", dns.TypeDNSKEY, tctest.SigAlgo(algo), tctest.KeyTag(tag), tctest.Signer("example"),
+				tctest.Inception(now.Add(-2*time.Hour)), tctest.Expiration(expiration))
+		}
+		t.Run(dns.AlgorithmToString[algo], func(t *testing.T) {
+			entries := dnssec02Entries(t, now, key, ds, sig(now.Add(time.Hour)), "198.51.100.13", "198.51.100.14")
+			tctest.RequireTags(t, entries, "DS02_ALGO_NOT_SUPPORTED_BY_ZM")
+			tctest.RequireNoTag(t, entries, append(failures, "DS02_NO_DNSKEY_FOR_DS", "DS02_RRSIG_NOT_VALID_BY_DNSKEY", "DS02_MATCH_DS_DNSKEY")...)
+		})
+		t.Run(dns.AlgorithmToString[algo]+" expired", func(t *testing.T) {
+			entries := dnssec02Entries(t, now, key, ds, sig(now.Add(-time.Hour)), "198.51.100.13", "198.51.100.14")
+			tctest.RequireTags(t, entries, append(failures, "DS02_RRSIG_NOT_VALID_BY_DNSKEY")...)
+		})
+	}
+}
+
+func TestCDNSKEYContentMatchesDSRSAMD5(t *testing.T) {
+	key := tctest.DNSKEYRR("example", dns.RSAMD5, tctest.SEP(), tctest.PublicKey(dnstest.LVKSK42018))
+	ds := dnssecutil.ToDS(key, dns.SHA256)
+	if ds == nil {
+		t.Fatal("expected DS from DNSKEY")
+	}
+	if !cdnskeyContentMatchesDS([]*dns.CDNSKEY{{DNSKEY: *key}}, []*dns.DS{ds}) {
+		t.Error("the CDNSKEY does not match its own DS")
+	}
 }
 
 func TestDNSSEC02NotValidReason(t *testing.T) {

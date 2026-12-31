@@ -3,12 +3,14 @@ package nameserver
 import (
 	"context"
 	"maps"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	dns "codeberg.org/miekg/dns"
 
+	"codeberg.org/pawal/gonemaster/engine/dnsname"
 	"codeberg.org/pawal/gonemaster/engine/packet"
 )
 
@@ -25,6 +27,8 @@ type queryCache struct {
 	inflight     map[string]*inflightQuery
 	observers    map[*cacheMetrics]struct{}
 	onWaiterJoin func() // optional; called without lock when a waiter joins an existing inflight entry
+	// unlogged are the imported malformed entries no run has logged yet.
+	unlogged map[string]bool
 }
 
 type errorCache struct {
@@ -171,6 +175,32 @@ func (c *queryCache) get(key string) (*packet.Packet, bool) {
 		c.observeMissLocked()
 	}
 	return value, ok
+}
+
+// markUnlogged notes an imported malformed entry, logged by the first read.
+func (c *queryCache) markUnlogged(key string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.unlogged == nil {
+		c.unlogged = map[string]bool{}
+	}
+	c.unlogged[key] = true
+}
+
+// takeUnlogged reports once that key is an imported malformed entry.
+func (c *queryCache) takeUnlogged(key string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	ok := c.unlogged[key]
+	delete(c.unlogged, key)
+	return ok
+}
+
+func (c *queryCache) has(key string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	_, ok := c.data[key]
+	return ok
 }
 
 func (c *queryCache) set(key string, value *packet.Packet) {
@@ -399,6 +429,8 @@ type CacheStore struct {
 	axfrMu            sync.Mutex
 	axfrCache         map[string]*axfrRecord
 	limits            *runLimits
+	misses            []cacheMiss     // queries no_network stopped
+	cancelled         map[string]bool // questions of queries cancelled before an answer
 }
 
 // NewCacheStore creates an empty nameserver cache store.
@@ -494,6 +526,107 @@ func (c *CacheStore) RecordQueryRefused(key string) {
 	}
 	c.queryRefused[key]++
 	c.mu.Unlock()
+}
+
+type cacheMiss struct{ server, key string }
+
+// recordMiss keeps a query that no_network stopped, unless ctx is CacheOnly.
+func (c *CacheStore) recordMiss(ctx context.Context, server, key string) {
+	if c == nil || ctx.Value(cacheOnlyKey{}) != nil {
+		return
+	}
+	c.mu.Lock()
+	c.misses = append(c.misses, cacheMiss{server, key})
+	c.mu.Unlock()
+}
+
+// recordCancelled keeps the question of a query cancelled before an answer.
+func (c *CacheStore) recordCancelled(key string) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	if c.cancelled == nil {
+		c.cancelled = map[string]bool{}
+	}
+	c.cancelled[key] = true
+	c.mu.Unlock()
+}
+
+// RecordCancelled keeps a question with default query options that a cancelled lookup left unanswered.
+func (c *CacheStore) RecordCancelled(name string, qtype string, qclass string) {
+	if key, _, _, err := buildCacheKey(name, qtype, qclass, nil); err == nil {
+		c.recordCancelled(key)
+	}
+}
+
+// CancelledKeys returns the cancelled questions no address has cached, sorted.
+func (c *CacheStore) CancelledKeys() []string {
+	if c == nil {
+		return nil
+	}
+	c.mu.Lock()
+	keys := slices.Sorted(maps.Keys(c.cancelled))
+	caches := slices.Collect(maps.Values(c.cacheByAddress))
+	c.mu.Unlock()
+	return slices.DeleteFunc(keys, func(key string) bool {
+		return slices.ContainsFunc(caches, func(q *queryCache) bool { return q.has(key) })
+	})
+}
+
+// ImportCancelledKeys adds the questions a saved run cancelled.
+func (c *CacheStore) ImportCancelledKeys(keys []string) {
+	for _, key := range keys {
+		c.recordCancelled(key)
+	}
+}
+
+// Misses returns the queries no_network stopped whose question no address has cached and the saved run did not cancel, sorted, without duplicates.
+func (c *CacheStore) Misses() []string {
+	if c == nil {
+		return nil
+	}
+	c.mu.Lock()
+	misses := slices.Clone(c.misses)
+	caches := slices.Collect(maps.Values(c.cacheByAddress))
+	cancelled := maps.Clone(c.cancelled)
+	c.mu.Unlock()
+	var out []string
+	for _, m := range misses {
+		if !cancelled[m.key] && !slices.ContainsFunc(caches, func(q *queryCache) bool { return q.has(m.key) }) {
+			out = append(out, m.server+" "+m.key)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// Referral returns a referral cached at one of addresses to the deepest cut strictly above name.
+func (c *CacheStore) Referral(addresses []string, name dnsname.Name) (packet.Packet, bool) {
+	var best packet.Packet
+	depth := 0
+	for _, address := range addresses {
+		c.mu.Lock()
+		cache := c.cacheByAddress[address]
+		c.mu.Unlock()
+		if cache == nil {
+			continue
+		}
+		cache.mu.Lock()
+		for _, key := range slices.Sorted(maps.Keys(cache.data)) {
+			p := cache.data[key]
+			if p == nil || p.Type() != "referral" {
+				continue
+			}
+			cut := dnsname.New(p.GetRecords("NS", "authority")[0].Header().Name)
+			n := len(cut.Labels())
+			if n > depth && n < len(name.Labels()) && cut.Common(name) == n {
+				best, depth = *p, n
+			}
+		}
+		cache.mu.Unlock()
+	}
+	return best, depth > 0
 }
 
 // QueryRefused returns a copy of the per-nameserver REFUSED response counts.

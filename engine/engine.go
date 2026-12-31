@@ -96,6 +96,12 @@ type RunRequest struct {
 	BadkeysPath *string
 	// Badkeys shares blocklist loads across runs; nil loads per run.
 	Badkeys *badkeys.Loader
+	// Now pins the run time; zero means the wall clock.
+	Now time.Time
+	// Seed fixes the random choices of a run; zero means random.
+	Seed uint64
+	// NoNetwork sets no_network: the run reads the cache and sends no query.
+	NoNetwork bool
 	// NameserverCache optionally provides the per-run nameserver cache store.
 	NameserverCache *ns.CacheStore
 	// Recursor optionally supplies a prepared recursor. When set, the engine
@@ -504,6 +510,11 @@ func buildProfile(req RunRequest, module string, testcases []string) (*profile.P
 			return nil, false, err
 		}
 	}
+	if req.NoNetwork {
+		if err := p.Set("no_network", true); err != nil {
+			return nil, false, err
+		}
+	}
 	if req.Parallel != nil {
 		if err := p.Set("resolver.defaults.parallel", *req.Parallel); err != nil {
 			return nil, false, err
@@ -665,9 +676,14 @@ func RunWithRunner(req RunRequest, runner *Runner) (_ []LogEntry, err error) {
 	if req.Badkeys != nil {
 		ctx = badkeys.WithLoader(ctx, req.Badkeys)
 	}
+	if !req.Now.IsZero() {
+		runner.StartedAt = req.Now
+	}
 	if runner.StartedAt.IsZero() {
 		runner.StartedAt = time.Now()
 	}
+	ctx = util.WithNow(ctx, req.Now)
+	ctx = util.WithSeed(ctx, req.Seed)
 	if runner.Profile != nil {
 		runner.Logger.SetProfile(runner.Profile)
 	}

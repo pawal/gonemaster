@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -1372,5 +1373,42 @@ func TestUnknownMalformedValue(t *testing.T) {
 	}
 	if len(entries) != 1 || !entries[0].NoMessage || entries[0].Malformed != "" || entries[0].Protocol != "" {
 		t.Fatalf("entries = %+v, want one plain marker", entries)
+	}
+}
+
+// Cancelled questions survive export and a strict import; an entry without a key is rejected.
+func TestCachefileCancelledRoundTrip(t *testing.T) {
+	ns := nameserver.NewCacheStore()
+	ns.ImportCancelledKeys([]string{"NAME=b.example|TYPE=A", "NAME=a.example|TYPE=A"})
+	file, err := Export(ns, nil, nil)
+	if err != nil {
+		t.Fatalf("export: %v", err)
+	}
+	want := []string{"NAME=a.example|TYPE=A", "NAME=b.example|TYPE=A"}
+	var got []string
+	for _, entry := range file.Entries {
+		if entry.Kind != KindCancelled {
+			t.Fatalf("entry kind = %q, want %q", entry.Kind, KindCancelled)
+		}
+		got = append(got, entry.Key)
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("exported keys = %q, want %q", got, want)
+	}
+
+	restored := nameserver.NewCacheStore()
+	if err := Import(file, restored, nil, nil, WithStrict()); err != nil {
+		t.Fatalf("strict import: %v", err)
+	}
+	if got := restored.CancelledKeys(); !slices.Equal(got, want) {
+		t.Fatalf("restored keys = %q, want %q", got, want)
+	}
+
+	bad := File{Format: Format, Version: Version, Entries: []Entry{{Kind: KindCancelled}}}
+	if bad.Checksum, err = checksumFor(bad); err != nil {
+		t.Fatalf("checksum: %v", err)
+	}
+	if err := Import(bad, nameserver.NewCacheStore(), nil, nil); err == nil || !strings.Contains(err.Error(), "key is required") {
+		t.Fatalf("import without a key: err = %v, want key is required", err)
 	}
 }

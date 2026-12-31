@@ -186,6 +186,8 @@ func snapshotStateMaps(state *recurseState) (map[string]map[string]bool, map[str
 }
 
 func (r *Recursor) getAddressesFor(ctx context.Context, name string, via string, state *recurseState) (addressLookup, error) {
+	// A cancelled A walk leaves the AAAA walk unstarted.
+	defer recordCancelled(ctx, name, "IN", "A", "AAAA")
 	if state == nil {
 		state = &recurseState{}
 	}

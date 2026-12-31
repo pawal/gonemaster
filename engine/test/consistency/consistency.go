@@ -1423,9 +1423,7 @@ func cachedSiblingReferral(ctx context.Context, z *zone.Zone, parent dnsname.Nam
 	if prof == nil || len(servers) == 0 {
 		return siblingReferral{}, false
 	}
-	cacheOnly := *prof
-	cacheOnly.NoNetwork = true
-	cctx := logger.WithContext(profile.WithContext(ctx, &cacheOnly), logger.New())
+	cctx := nameserver.CacheOnly(ctx)
 	for _, name := range siblings {
 		for _, qtype := range []string{"A", "AAAA"} {
 			for _, ns := range servers {

@@ -6,7 +6,9 @@ import (
 	"time"
 
 	"codeberg.org/pawal/gonemaster/engine/dnsname"
+	"codeberg.org/pawal/gonemaster/engine/nameserver"
 	"codeberg.org/pawal/gonemaster/engine/packet"
+	"codeberg.org/pawal/gonemaster/engine/profile"
 )
 
 // referralEntry is a root referral cached for one zone cut.
@@ -109,6 +111,25 @@ func (r *Recursor) awaitReferral(ctx context.Context, name dnsname.Name) (string
 	return cut, resp, nil, nil
 }
 
+// referralFromCache stores the root referral above name that the run cache has under any query name.
+func (r *Recursor) referralFromCache(ctx context.Context, name dnsname.Name) {
+	r.cacheMu.Lock()
+	_, _, cached := r.cachedReferralLocked(name)
+	r.cacheMu.Unlock()
+	root, err := r.RootServers(ctx)
+	if cached || err != nil {
+		return
+	}
+	addresses := make([]string, len(root))
+	for i, ns := range root {
+		addresses[i] = ns.Address.String()
+	}
+	if resp, ok := nameserver.CacheFromContext(ctx).Referral(addresses, name); ok {
+		zone, _ := redirectName(resp)
+		r.storeReferral(zone, resp, name)
+	}
+}
+
 // releaseClaim ends the walk's root step, waking walks waiting for its referral.
 func (r *Recursor) releaseClaim(state *recurseState) {
 	if state == nil || state.claim == nil {
@@ -171,9 +192,13 @@ func (r *Recursor) startAtRoot(ctx context.Context, state *recurseState) error {
 
 // recurseFromRoot walks from the root, or from a cached root referral with a root retry when that yields nothing.
 func (r *Recursor) recurseFromRoot(ctx context.Context, name string, qtype string, qclass string, newState func() *recurseState) (packet.Packet, *recurseState, error) {
+	defer recordCancelled(ctx, name, qclass, qtype)
 	state := newState()
 	if !state.skipReferrals && !state.isInProgress(name, qtype) {
 		nameObj := dnsname.New(name)
+		if profile.FromContext(ctx).NoNetwork {
+			r.referralFromCache(ctx, nameObj)
+		}
 		cut, resp, claim, err := r.awaitReferral(ctx, nameObj)
 		if err != nil {
 			return packet.Packet{}, state, err
@@ -200,4 +225,14 @@ func (r *Recursor) recurseFromRoot(ctx context.Context, name string, qtype strin
 		return packet.Packet{}, state, err
 	}
 	return r.recurse(ctx, name, qtype, qclass, state)
+}
+
+// recordCancelled keeps the questions of a live lookup whose context was cancelled, for the cache file.
+func recordCancelled(ctx context.Context, name string, qclass string, qtypes ...string) {
+	if ctx == nil || ctx.Err() == nil || profile.FromContext(ctx).NoNetwork {
+		return
+	}
+	for _, qtype := range qtypes {
+		nameserver.CacheFromContext(ctx).RecordCancelled(name, qtype, qclass)
+	}
 }

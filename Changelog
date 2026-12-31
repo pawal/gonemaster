@@ -7,6 +7,25 @@ All notable changes to all gonemaster components will be documented in this file
 ### Added
 
 - nameserver02: `EDNS_MULTIPLE_OPT` (ERROR) for a response with more than one OPT record
+- engine: `RunRequest.Now` pins the run time
+- engine: `RunRequest.Seed` fixes the random choices of a run
+- engine: `CacheStore.Misses` lists the questions a `no_network` run missed
+- cli: `--seed` fixes the random choices of a run, `--now` its time
+- engine: `TestGolden` checks the findings of 83 captured zones
+
+### Changed
+
+- cli: `--restore` runs with the network off and lists the queries without an answer in the cache file
+- engine: a `no_network` lookup starts at a root referral cached under any query name and asks one server at a time
+- engine: a run from a cache file logs `MALFORMED_RESPONSE` for each malformed reply in the file
+- cli: `--save` reports on standard error the number of responses the run dropped from its cache
+- cli: `--save` writes the questions the run cancelled as `cancelled` entries, and `--restore` does not list them as missing; a release before this one skips the entries, or rejects the file in strict mode
+
+### Fixed
+
+- engine: a `no_network` run no longer contacts a whois source for an ASN lookup
+- engine: the key tag of an RSA/MD5 DNSKEY follows RFC 4034 Appendix B.1
+- dnssec02: a key with an algorithm the engine cannot verify is no longer reported as unsigned
 
 ## [v1.7.37] - 2026-12-29
 

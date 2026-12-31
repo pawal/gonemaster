@@ -254,8 +254,14 @@ func whoisDialer(ctx context.Context) *net.Dialer {
 	}}
 }
 
+// whoisPort is the whois service port, changed by tests.
+var whoisPort = "43"
+
 func lookupRipe(ctx context.Context, ip netip.Addr, source string) (Result, error) {
-	conn, err := whoisDialer(ctx).DialContext(ctx, "tcp", net.JoinHostPort(source, "43"))
+	if profile.FromContext(ctx).NoNetwork {
+		return Result{}, errTryNext
+	}
+	conn, err := whoisDialer(ctx).DialContext(ctx, "tcp", net.JoinHostPort(source, whoisPort))
 	if err != nil {
 		return Result{}, errTryNext
 	}

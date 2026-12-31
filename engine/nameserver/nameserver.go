@@ -213,6 +213,9 @@ func (ns Nameserver) QueryWithOptions(ctx context.Context, qname string, qtype s
 				return packet.Packet{}, nil
 			}
 			if cached.Malformed != "" {
+				if (ctx == nil || ctx.Value(cacheOnlyKey{}) == nil) && ns.state.cache.takeUnlogged(cacheKey) {
+					ns.logMalformed(runLog, qname, qtype, qclass, cached.Protocol, cached.Malformed)
+				}
 				logCachedReturnWithLogger(runLog, packet.Packet{})
 				return packet.Packet{}, &transport.MalformedResponse{Reason: cached.Malformed, Protocol: cached.Protocol}
 			}
@@ -224,6 +227,7 @@ func (ns Nameserver) QueryWithOptions(ctx context.Context, qname string, qtype s
 	}
 
 	if prof.NoNetwork {
+		ns.cache.recordMiss(ctx, ns.String(), cacheKey)
 		return packet.Packet{}, fmt.Errorf("external query for %s %s attempted to %s while running with no_network", qname, qtype, ns.String())
 	}
 
@@ -279,6 +283,7 @@ func (ns Nameserver) QueryWithOptions(ctx context.Context, qname string, qtype s
 
 	if ns.state != nil && ns.state.concurrencyCap != nil && nameserverConcurrencyLimit > 0 {
 		if err := ns.state.concurrencyCap.acquire(ctx, nameserverConcurrencyLimit); err != nil {
+			ns.cache.recordCancelled(cacheKey)
 			if inflight != nil {
 				ns.state.cache.finish(cacheKey, nil, err)
 			}
@@ -302,15 +307,7 @@ func (ns Nameserver) QueryWithOptions(ctx context.Context, qname string, qtype s
 	var failed *packet.Packet
 	if malformed, ok := errors.AsType[*transport.MalformedResponse](err); ok {
 		failed = &packet.Packet{Protocol: malformed.Protocol, Malformed: malformed.Reason}
-		malformedArgs := map[string]any{
-			"query_name":  qname,
-			"query_type":  qtype,
-			"query_class": qclass,
-			"protocol":    malformed.Protocol,
-			"reason":      malformed.Reason,
-		}
-		logargs.SetNS(malformedArgs, ns.NameString(), ns.AddressString())
-		logSystemWithLogger(runLog, "MALFORMED_RESPONSE", malformedArgs)
+		ns.logMalformed(runLog, qname, qtype, qclass, malformed.Protocol, malformed.Reason)
 	}
 
 	blacklistingDisabled := opts != nil && opts.BlacklistingDisabled
@@ -377,6 +374,8 @@ func (ns Nameserver) QueryWithOptions(ctx context.Context, qname string, qtype s
 			// --save/--restore replays) do not re-issue a live query that
 			// already failed.
 			ns.state.cache.set(cacheKey, failed)
+		} else {
+			ns.cache.recordCancelled(cacheKey)
 		}
 		if inflight != nil {
 			ns.state.cache.finish(cacheKey, infResp, err)
@@ -897,4 +896,17 @@ func resolveNameserverConcurrencyLimit(prof *profile.Profile) int {
 		return 0
 	}
 	return prof.Resolver.Defaults.NameserverConcurrency
+}
+
+// logMalformed logs MALFORMED_RESPONSE for a reply that could not be used.
+func (ns Nameserver) logMalformed(runLog *logger.Logger, qname, qtype, qclass, protocol, reason string) {
+	args := map[string]any{
+		"query_name":  qname,
+		"query_type":  qtype,
+		"query_class": qclass,
+		"protocol":    protocol,
+		"reason":      reason,
+	}
+	logargs.SetNS(args, ns.NameString(), ns.AddressString())
+	logSystemWithLogger(runLog, "MALFORMED_RESPONSE", args)
 }

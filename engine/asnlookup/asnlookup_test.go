@@ -288,3 +288,35 @@ func TestGetWithPrefixRipeFallsThroughRefusedSource(t *testing.T) {
 		t.Fatalf("Code = %s, want %s", result.Code, CodeError)
 	}
 }
+
+// With no_network a whois source is not dialled.
+func TestLookupRipeNoNetworkDoesNotDial(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	_, port, _ := net.SplitHostPort(ln.Addr().String())
+	old := whoisPort
+	whoisPort = port
+	t.Cleanup(func() { whoisPort = old })
+	// dialled receives true when a connection arrives before the listener closes.
+	dialled := make(chan bool, 1)
+	go func() {
+		conn, err := ln.Accept()
+		if err == nil {
+			conn.Close()
+		}
+		dialled <- err == nil
+	}()
+
+	ctx, prof, _ := testhelpers.Context(t)
+	prof.Net.AllowNonGlobalTargets = true
+	prof.NoNetwork = true
+	if _, err := lookupRipe(ctx, netip.MustParseAddr("192.0.2.1"), "127.0.0.1"); !errors.Is(err, errTryNext) {
+		t.Fatalf("err = %v, want errTryNext", err)
+	}
+	ln.Close()
+	if <-dialled {
+		t.Fatal("the whois source was dialled")
+	}
+}

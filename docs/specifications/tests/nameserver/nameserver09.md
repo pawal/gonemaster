@@ -160,6 +160,10 @@ emit TEST_CASE_END
 - Potential upstream report:
   - `no`
 
+## Implementation Notes
+
+- **Seeded case patterns**: a run seed (`RunRequest.Seed`) fixes the case patterns of `random1` and `random2`, so a replay of a saved cache sends the same query names as the saved run. Without a seed, the patterns are random per run.
+
 ## Edge Cases And Limitations
 - Denial records are not compared. DNSSEC23 compares the denial records of its probe name in lowercase and in mixed case.
 - If both queries for a nameserver return no DNS message, that nameserver does not set mismatch and emits no `CASE_QUERY_*` tag.

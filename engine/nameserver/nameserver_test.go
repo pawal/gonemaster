@@ -2,9 +2,11 @@ package nameserver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/netip"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -1225,6 +1227,47 @@ func TestAXFRNoNetwork(t *testing.T) {
 	}
 }
 
+func TestNoNetworkMisses(t *testing.T) {
+	store := NewCacheStore()
+	ns := newCacheNS(t, store, "ns.example", "192.0.2.25")
+	ctx, prof := testContext(t)
+	ns.SetQueryHook(func(_ context.Context, _ string, _ string, _ string, _ *QueryOptions) (packet.Packet, error) {
+		return packet.Packet{Msg: new(dns.Msg)}, nil
+	})
+	if _, err := ns.QueryWithOptions(ctx, "cached.example", "A", nil); err != nil {
+		t.Fatalf("prime cache: %v", err)
+	}
+
+	prof.NoNetwork = true
+	if _, err := ns.QueryWithOptions(ctx, "cached.example", "A", nil); err != nil {
+		t.Fatalf("cached query: %v", err)
+	}
+	for range 2 {
+		if _, err := ns.QueryWithOptions(ctx, "www.example", "AAAA", nil); err == nil {
+			t.Fatal("expected an error for a query that misses the cache")
+		}
+	}
+	if err := ns.AXFR(ctx, "example", nil, ""); err == nil {
+		t.Fatal("expected an error for a zone transfer with no_network")
+	}
+	if _, err := ns.QueryWithOptions(CacheOnly(ctx), "probe.example", "A", nil); err == nil {
+		t.Fatal("expected an error for a cache-only read that misses the cache")
+	}
+	// Cached at the other address: not a miss.
+	ns2 := newCacheNS(t, store, "ns2.example", "192.0.2.26")
+	if _, err := ns2.QueryWithOptions(ctx, "cached.example", "A", nil); err == nil {
+		t.Fatal("expected an error for a query that misses the cache at ns2")
+	}
+
+	want := []string{
+		"ns.example/192.0.2.25 AXFR example IN",
+		"ns.example/192.0.2.25 NAME=www.example|TYPE=AAAA|CLASS=IN|DNSSEC=false|USEVC=false|RECURSE=false|EDNS_SIZE=0",
+	}
+	if got := store.Misses(); !slices.Equal(got, want) {
+		t.Fatalf("Misses() = %q, want %q", got, want)
+	}
+}
+
 func TestAXFRIPv4Disabled(t *testing.T) {
 	ns := newCacheNS(t, NewCacheStore(), "ns.example", "192.0.2.24")
 
@@ -1902,5 +1945,84 @@ func TestWireFormFallsBackOnPackFailure(t *testing.T) {
 
 	if got := wireForm(msg); got != msg {
 		t.Error("expected the original message back when the round trip fails")
+	}
+}
+
+// Referral returns the deepest cut strictly above the name, from the listed addresses only.
+func TestCacheStoreReferral(t *testing.T) {
+	store := NewCacheStore()
+	ctx, _ := testContext(t)
+	prime := func(addr string, cut string, qname string) {
+		ns := hookedNS(t, store, "ns.test", addr, func(_ context.Context, _ string, _ string, _ string, _ *QueryOptions) (packet.Packet, error) {
+			return dnstest.Referral(cut, "ns1."+cut+"."), nil
+		})
+		if _, err := ns.QueryWithOptions(ctx, qname, "A", nil); err != nil {
+			t.Fatalf("prime %s: %v", qname, err)
+		}
+	}
+	prime("192.0.2.1", "arpa", "x.arpa")
+	prime("192.0.2.1", "in-addr.arpa", "1.2.in-addr.arpa")
+	prime("192.0.2.2", "example", "a.example")
+	prime("192.0.2.3", "other", "a.other")
+
+	listed := []string{"192.0.2.1", "192.0.2.2"}
+	for name, want := range map[string]string{
+		"3.2.in-addr.arpa": "in-addr.arpa.",
+		"in-addr.arpa":     "arpa.",
+		"b.example":        "example.",
+		"example":          "",
+		"b.other":          "",
+	} {
+		got := ""
+		if resp, ok := store.Referral(listed, dnsname.New(name)); ok {
+			got = resp.Msg.Ns[0].Header().Name
+		}
+		if got != want {
+			t.Errorf("Referral(%s) cut = %q, want %q", name, got, want)
+		}
+	}
+}
+
+// A cancelled question is exported unless an address has it cached, and a replay does not list it as a miss.
+func TestCancelledQuestions(t *testing.T) {
+	store := NewCacheStore()
+	ctx, prof := testContext(t)
+	cancelled := func(name string) {
+		cancelCtx, cancel := context.WithCancel(ctx)
+		ns := hookedNS(t, store, "ns.example", "192.0.2.25", func(hookCtx context.Context, _ string, _ string, _ string, _ *QueryOptions) (packet.Packet, error) {
+			cancel()
+			return packet.Packet{}, hookCtx.Err()
+		})
+		if _, err := ns.QueryWithOptions(cancelCtx, name, "A", nil); !errors.Is(err, context.Canceled) {
+			t.Fatalf("query %s: err = %v, want context.Canceled", name, err)
+		}
+	}
+	cancelled("gone.example")
+	cancelled("late.example")
+	answering := hookedNS(t, store, "ns2.example", "192.0.2.26", func(context.Context, string, string, string, *QueryOptions) (packet.Packet, error) {
+		return packet.Packet{Msg: new(dns.Msg)}, nil
+	})
+	if _, err := answering.QueryWithOptions(ctx, "late.example", "A", nil); err != nil {
+		t.Fatalf("query late.example: %v", err)
+	}
+
+	gone := "NAME=gone.example|TYPE=A|CLASS=IN|DNSSEC=false|USEVC=false|RECURSE=false|EDNS_SIZE=0"
+	keys := store.CancelledKeys()
+	if !slices.Equal(keys, []string{gone}) {
+		t.Fatalf("CancelledKeys() = %q, want %q", keys, gone)
+	}
+
+	restored := NewCacheStore()
+	restored.ImportCancelledKeys(keys)
+	prof.NoNetwork = true
+	replay := newCacheNS(t, restored, "ns3.example", "192.0.2.27")
+	for _, name := range []string{"gone.example", "other.example"} {
+		if _, err := replay.QueryWithOptions(ctx, name, "A", nil); err == nil {
+			t.Fatalf("query %s: expected an error for a miss", name)
+		}
+	}
+	want := []string{"ns3.example/192.0.2.27 NAME=other.example|TYPE=A|CLASS=IN|DNSSEC=false|USEVC=false|RECURSE=false|EDNS_SIZE=0"}
+	if got := restored.Misses(); !slices.Equal(got, want) {
+		t.Fatalf("Misses() = %q, want %q", got, want)
 	}
 }

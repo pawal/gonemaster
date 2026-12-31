@@ -24,7 +24,7 @@ CMD ?= all
 	build-gonemaster build-gonemaster-badkeys-embed build-gonemaster-server build-gonemaster-server-noui \
 	build-gonemaster-server-badkeys-embed build-gonemaster-server-noui-badkeys-embed build-gonemaster-client \
 	build-gonemaster-nagios build-gonemaster-mcp build-gonemaster-vantage install-gonemaster install-gonemaster-badkeys-embed install-gonemaster-server install-gonemaster-client \
-	install-gonemaster-nagios install-gonemaster-mcp install-gonemaster-vantage ui-check test-go test-integration vet fmt-check race race-ci fuzz tag-coverage \
+	install-gonemaster-nagios install-gonemaster-mcp install-gonemaster-vantage ui-check test-go test-integration vet fmt-check race race-ci fuzz tag-coverage golden-capture \
 	spec-export-implemented spec-export-tags spec-export spec-validate spec-validate-scan spec-check \
 	spec-export-testcase-descriptions spec-check-testcase-descriptions spec-check-possible-tags \
 	spec-generate-tags spec-check-tags spec-export-log-args spec-check-coherency spec-check-log-args spec-check-i18n-placeholders \
@@ -43,6 +43,7 @@ help:
 	@echo "  race             Run Go tests with -race"
 	@echo "  fuzz             Run each fuzz target for FUZZTIME (default 60s)"
 	@echo "  tag-coverage     Count the emittable tags that engine tests assert"
+	@echo "  golden-capture   Capture a golden corpus zone from the network (ZONE=example.com)"
 	@echo "  install          Install all commands (override CMD=gonemaster-server)"
 	@echo "  ui-check              Verify the node and npm versions"
 	@echo "  ui-install            Install admin UI dependencies"
@@ -315,6 +316,17 @@ race:
 race-ci:
 	$(GO) test -race -count=1 -timeout 900s ./engine/... ./scoring/...
 	$(GO) test -race -count=1 -timeout 900s -short -run 'HotCache|Queue|Concurren' ./server/
+
+GOLDEN_DIR := engine/testdata/golden
+
+# The zone needs a line in corpus.json; its captured_at is set here.
+golden-capture:
+	@grep -qF '"domain": "$(ZONE)"' $(GOLDEN_DIR)/corpus.json || { echo "ZONE=$(ZONE) has no line in $(GOLDEN_DIR)/corpus.json"; exit 1; }
+	@now=$$(date -u +%Y-%m-%dT%H:%M:%SZ); \
+	$(GO) run ./cmd/gonemaster --save $(GOLDEN_DIR)/$(if $(filter .,$(ZONE)),root,$(ZONE)).cache.json.gz --ipv4 --ipv6 --seed 7 --now $$now --no-progress --count $(ZONE) && \
+	sed '/"domain": "$(ZONE)"/s/"captured_at": "[^"]*"/"captured_at": "'$$now'"/' $(GOLDEN_DIR)/corpus.json > $(GOLDEN_DIR)/corpus.json.tmp && \
+	mv $(GOLDEN_DIR)/corpus.json.tmp $(GOLDEN_DIR)/corpus.json
+	$(GO) test ./engine -run 'TestGolden/^$(subst .,\.,$(ZONE))$$' -count=1 -update
 
 FUZZTIME ?= 60s
 

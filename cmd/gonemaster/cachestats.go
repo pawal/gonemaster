@@ -7,6 +7,7 @@ import (
 	"os"
 	"sort"
 
+	"codeberg.org/pawal/gonemaster/cmd/internal/cliterm"
 	"codeberg.org/pawal/gonemaster/engine/cachefile"
 	"codeberg.org/pawal/gonemaster/engine/nameserver"
 )
@@ -47,6 +48,20 @@ func printCacheStats(out io.Writer, path string, file cachefile.File) error {
 // restoredCacheSummary renders the packet-cache hit/miss line for a restored run.
 func restoredCacheSummary(m nameserver.CacheMetrics) string {
 	return fmt.Sprintf("packet cache: %d hits, %d misses", m.Hits, m.Misses)
+}
+
+// printCacheMisses lists the queries a restored run found no answer for, ten at most.
+func printCacheMisses(w io.Writer, misses []string) {
+	if len(misses) == 0 {
+		return
+	}
+	fmt.Fprintf(w, "%d queries have no answer in the cache file and read as no response:\n", len(misses))
+	for _, miss := range misses[:min(len(misses), 10)] {
+		fmt.Fprintln(w, "  "+cliterm.Sanitize(miss))
+	}
+	if len(misses) > 10 {
+		fmt.Fprintf(w, "  and %d more\n", len(misses)-10)
+	}
 }
 
 // fileSizeAndCompression returns the on-disk size and whether the file starts

@@ -19,7 +19,7 @@ Status: Final
 
 ## Algorithm And Decision Flow
 1. Emit `TEST_CASE_START`.
-2. Generate a random 8-byte Client Cookie for each nameserver (`crypto/rand`, hex-encoded); no two nameservers share one (RFC 9018 section 3).
+2. Generate a random 8-byte Client Cookie for each nameserver, hex-encoded; no two nameservers share one (RFC 9018 section 3).
 3. Initialize per-behaviour collectors keyed by nameserver.
 4. Read nameserver list from [`ZoneNameservers`](../../nameserver-resolution.md#zonenameservers).
 5. For each nameserver (parallelized, input-order merged logs):
@@ -131,6 +131,10 @@ per nameserver (parallel):
 
 ## Differences From Upstream
 - Upstream reference: none; this is a gonemaster testcase.
+
+## Implementation Notes
+
+- **Seeded Client Cookies**: a run seed (`RunRequest.Seed`) fixes the Client Cookies, so a replay of a saved cache sends the same cookies as the saved run. Anyone who knows the seed can predict the cookies; a seed is for replay with the network off.
 
 ## Edge Cases And Limitations
 - "No cookie in the response" is ambiguous: it can mean unsupported, disabled, or silently stripped by the server or a middlebox. It is treated as a negative observation (`N17_NO_COOKIE`, informational), never as proof of misconfiguration.

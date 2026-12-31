@@ -139,7 +139,7 @@ func TestDNSSEC10Evidence(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			requireFindings(t, runDS10(t, tc.servers...), "DS10_", tc.want...)
+			tctest.RequireFindings(t, runDS10(t, tc.servers...), "DS10_", tc.want...)
 		})
 	}
 }
@@ -227,13 +227,13 @@ func TestDNSSEC10Shape(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			requireFindings(t, runDS10(t, d.server(1, tc.nsec, tc.param)), "DS10_", tc.want...)
+			tctest.RequireFindings(t, runDS10(t, d.server(1, tc.nsec, tc.param)), "DS10_", tc.want...)
 		})
 	}
 	t.Run("no response to NSEC3PARAM", func(t *testing.T) {
 		s := d.server(1, nsec3Nodata, paramAnswer)
 		delete(s.responses, "NSEC3PARAM")
-		requireFindings(t, runDS10(t, s), "DS10_", "DS10_NSEC3PARAM_QUERY_RESPONSE_ERR [ns1]", "DS10_INCONSISTENT_NSEC3 [ns1]", hasNSEC3)
+		tctest.RequireFindings(t, runDS10(t, s), "DS10_", "DS10_NSEC3PARAM_QUERY_RESPONSE_ERR [ns1]", "DS10_INCONSISTENT_NSEC3 [ns1]", hasNSEC3)
 	})
 }
 
@@ -277,7 +277,7 @@ func TestDNSSEC10Signatures(t *testing.T) {
 		for _, tc := range cases {
 			t.Run(k.kind+" "+tc.name, func(t *testing.T) {
 				want := slices.Concat([]string{"DS10_HAS_" + k.kind + " [ns1]"}, tc.want)
-				requireFindings(t, runDS10(t, k.server(slices.Insert(tc.sigs, 0, k.rr)...)), "DS10_", want...)
+				tctest.RequireFindings(t, runDS10(t, k.server(slices.Insert(tc.sigs, 0, k.rr)...)), "DS10_", want...)
 			})
 		}
 	}
@@ -292,9 +292,9 @@ func TestDNSSEC10UnsupportedAlgorithm(t *testing.T) {
 	}
 	unsupported := fmt.Sprintf("DS10_ALGO_NOT_SUPPORTED_BY_ZM addresses=[192.0.2.1] algo_mnemo=ECC-GOST algo_num=12 keytag=%d", keyTag(d.key))
 	nsec, nsec3 := d.nsec(), d.nsec3()
-	requireFindings(t, runDS10(t, d.server(1, answer(dns.TypeNSEC, nsec), nodata(dns.TypeNSEC3PARAM, nsec, sig(dns.TypeNSEC, "example")))),
+	tctest.RequireFindings(t, runDS10(t, d.server(1, answer(dns.TypeNSEC, nsec), nodata(dns.TypeNSEC3PARAM, nsec, sig(dns.TypeNSEC, "example")))),
 		"DS10_", unsupported, "DS10_HAS_NSEC [ns1]")
-	requireFindings(t, runDS10(t, d.server(1, nodata(dns.TypeNSEC, nsec3, sig(dns.TypeNSEC3, nsec3.Hdr.Name)), answer(dns.TypeNSEC3PARAM, nsec3param("example")))),
+	tctest.RequireFindings(t, runDS10(t, d.server(1, nodata(dns.TypeNSEC, nsec3, sig(dns.TypeNSEC3, nsec3.Hdr.Name)), answer(dns.TypeNSEC3PARAM, nsec3param("example")))),
 		"DS10_", unsupported, "DS10_HAS_NSEC3 [ns1]")
 }
 
@@ -328,9 +328,9 @@ func TestDisabledAddressFamily(t *testing.T) {
 				for _, qtype := range tc.types {
 					want = append(want, fmt.Sprintf("%s_DISABLED address=%s ns=%s query_class=IN query_type=%s", off, skipped.ip, skipped.name, qtype))
 				}
-				requireFindings(t, entries, "IPV", want...)
-				requireFindings(t, entries, tc.found, fmt.Sprintf("%s [%s]", tc.found, tested.name))
-				requireFindings(t, entries, "TEST_CASE_", "TEST_CASE_START testcase="+tc.name, "TEST_CASE_END testcase="+tc.name)
+				tctest.RequireFindings(t, entries, "IPV", want...)
+				tctest.RequireFindings(t, entries, tc.found, fmt.Sprintf("%s [%s]", tc.found, tested.name))
+				tctest.RequireFindings(t, entries, "TEST_CASE_", "TEST_CASE_START testcase="+tc.name, "TEST_CASE_END testcase="+tc.name)
 			})
 		}
 	}

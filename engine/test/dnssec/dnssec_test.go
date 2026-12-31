@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"maps"
 	"math/big"
 	"net/netip"
 	"os"
@@ -1323,33 +1322,6 @@ func (s tagServer) nameserver(t *testing.T, ctx context.Context) nameserver.Name
 	return tctest.NS(t, ctx, s.name, s.ip, func(q tctest.Query) packet.Packet { return wired[q.Type] })
 }
 
-// requireFindings asserts that the entries with the tag prefix are exactly want, as "TAG key=value ... [servers]".
-func requireFindings(t *testing.T, entries []*logger.Entry, prefix string, want ...string) {
-	t.Helper()
-	var got []string
-	for _, entry := range entries {
-		if entry == nil || !strings.HasPrefix(entry.Tag, prefix) {
-			continue
-		}
-		line := entry.Tag
-		for _, key := range slices.Sorted(maps.Keys(entry.Args)) {
-			if key != "servers" {
-				line += fmt.Sprintf(" %s=%v", key, entry.Args[key])
-			}
-		}
-		if _, ok := entry.Args["servers"]; ok {
-			line += fmt.Sprintf(" %v", tctest.ServerNames(t, entry.Args))
-		}
-		got = append(got, line)
-	}
-	slices.Sort(got)
-	slices.Sort(want)
-	if !slices.Equal(got, want) {
-		t.Fatalf("findings:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
-	}
-	tctest.RequireTags(t, entries, tctest.TagsWithPrefix(entries, prefix)...)
-}
-
 // secureResponse builds a response with the DNSSEC bits to a query for apex.
 func secureResponse(apex string, qtype uint16, opts ...tctest.MsgOpt) packet.Packet {
 	return tctest.Response(append([]tctest.MsgOpt{tctest.Question(apex, qtype), tctest.Secure()}, opts...)...)
@@ -1434,7 +1406,7 @@ func TestDNSSEC03Tags(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			requireFindings(t, runDS03(t, "example", tc.servers...), "DS03_", tc.want...)
+			tctest.RequireFindings(t, runDS03(t, "example", tc.servers...), "DS03_", tc.want...)
 		})
 	}
 }
@@ -1448,7 +1420,7 @@ func TestDNSSEC03OptOutByZone(t *testing.T) {
 		t.Run(zoneName, func(t *testing.T) {
 			entries := runDS03(t, zoneName, tagServer{"ns1", "192.0.2.1", map[string]packet.Packet{
 				"DNSKEY": dnskeyPacket(zoneName, ds03Key(zoneName)), "NSEC": ds03NSEC3(zoneName, 1, 0x01)}})
-			requireFindings(t, entries, "DS03_NSEC3_OPT_OUT_", tag+" [ns1]")
+			tctest.RequireFindings(t, entries, "DS03_NSEC3_OPT_OUT_", tag+" [ns1]")
 		})
 	}
 }

@@ -301,3 +301,48 @@ func TestHotCacheReplaysMalformedMarker(t *testing.T) {
 		t.Fatalf("error of the second job = %v, want multiple_opt over udp", err)
 	}
 }
+
+func TestHotCacheKeepsFailuresInTheRun(t *testing.T) {
+	failure := errors.New("connection refused")
+	cases := []struct {
+		name string
+		resp packet.Packet
+		err  error
+	}{
+		{name: "failed query", err: failure},
+		{name: "empty reply"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cache := newNameserverHotCache(8, time.Minute)
+			lease := func(resp packet.Packet, err error) (nameserver.Nameserver, *int) {
+				store, release := cache.Lease("alpha")
+				t.Cleanup(release)
+				ns, nsErr := nameserver.NewWithCache(store, "ns.example", "192.0.2.88", nil)
+				if nsErr != nil {
+					t.Fatal(nsErr)
+				}
+				calls := 0
+				ns.SetQueryHook(func(context.Context, string, string, string, *nameserver.QueryOptions) (packet.Packet, error) {
+					calls++
+					return resp, err
+				})
+				return ns, &calls
+			}
+			failing, failingCalls := lease(tc.resp, tc.err)
+			answering, answeringCalls := lease(packet.Packet{Msg: new(dns.Msg)}, nil)
+
+			if _, err := failing.Query(t.Context(), "failure.example", "A"); !errors.Is(err, tc.err) {
+				t.Fatalf("error of the first run = %v, want %v", err, tc.err)
+			}
+			resp, err := answering.Query(t.Context(), "failure.example", "A")
+			if err != nil || resp.Msg == nil || *answeringCalls != 1 {
+				t.Fatalf("second run: message %v, error %v, %d queries; want its own answer", resp.Msg, err, *answeringCalls)
+			}
+			resp, err = failing.Query(t.Context(), "failure.example", "A")
+			if err != nil || resp.Msg != nil || *failingCalls != 1 {
+				t.Fatalf("first run again: message %v, error %v, %d queries; want its stored failure", resp.Msg, err, *failingCalls)
+			}
+		})
+	}
+}

@@ -44,8 +44,9 @@ func (z goldenZone) file(suffix string) string {
 	return filepath.Join(goldenDir, name+suffix)
 }
 
-// TestGolden replays every captured zone offline and compares its findings with the expected file.
-func TestGolden(t *testing.T) {
+// goldenZones returns the zones of corpus.json.
+func goldenZones(t *testing.T) []goldenZone {
+	t.Helper()
 	raw, err := os.ReadFile(filepath.Join(goldenDir, "corpus.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -54,6 +55,12 @@ func TestGolden(t *testing.T) {
 	if err := json.Unmarshal(raw, &zones); err != nil {
 		t.Fatal(err)
 	}
+	return zones
+}
+
+// TestGolden replays every captured zone offline and compares its findings with the expected file.
+func TestGolden(t *testing.T) {
+	zones := goldenZones(t)
 	for _, suffix := range []string{".cache.json.gz", ".golden"} {
 		files, err := filepath.Glob(filepath.Join(goldenDir, "*"+suffix))
 		if err != nil {
@@ -142,13 +149,27 @@ func replayGolden(t *testing.T, z goldenZone, blocklist string, loader *badkeys.
 	}
 
 	tags := map[string]bool{}
+	for _, e := range entries {
+		if e.Level != "DEBUG" && !slices.Contains(goldenSkip, e.Tag) {
+			tags[e.Tag] = true
+		}
+	}
+	lines := goldenLines(t, entries)
+	for _, miss := range store.Misses() {
+		_, question, _ := strings.Cut(miss, " ")
+		lines = append(lines, "UNANSWERED "+question)
+	}
+	slices.Sort(lines)
+	return slices.Compact(lines), tags
+}
+
+// goldenLines returns one line per entry, without the tags of goldenSkip.
+func goldenLines(t *testing.T, entries []LogEntry) []string {
+	t.Helper()
 	var lines []string
 	for _, e := range entries {
 		if slices.Contains(goldenSkip, e.Tag) {
 			continue
-		}
-		if e.Level != "DEBUG" {
-			tags[e.Tag] = true
 		}
 		var args bytes.Buffer
 		enc := json.NewEncoder(&args)
@@ -158,12 +179,7 @@ func replayGolden(t *testing.T, z goldenZone, blocklist string, loader *badkeys.
 		}
 		lines = append(lines, strings.Join([]string{e.Module, e.Testcase, e.Tag, e.Level, strings.TrimSpace(args.String())}, " "))
 	}
-	for _, miss := range store.Misses() {
-		_, question, _ := strings.Cut(miss, " ")
-		lines = append(lines, "UNANSWERED "+question)
-	}
-	slices.Sort(lines)
-	return slices.Compact(lines), tags
+	return lines
 }
 
 // goldenDiff returns the lines only in want, marked "-", and only in got, marked "+".

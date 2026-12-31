@@ -276,7 +276,9 @@ one for a new testcase or a fixed false finding when no zone in the corpus shows
 it.
 
 ## Caching and tuning knobs
-- Per-run nameserver caches (query cache + error cache) isolate concurrent runs.
+- A run given its own `nameserver.CacheStore` shares nothing with other runs.
+  Runs on snapshots of one store (`SnapshotForRun`) share responses and queries
+  in flight, but not failures: a failed query is kept in the run that asked.
 - Hard network errors (host/network unreachable) are remembered per run, on the
   cache store, to avoid repeated failing dials within that run. Two errors on
   one address inside the TTL window suppress further queries to it; a single

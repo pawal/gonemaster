@@ -105,7 +105,7 @@ func newWithCache(ctx context.Context, cache *CacheStore, name string, address s
 	if cached := cache.cachedNameserver(nameKey, addrKey); cached != nil {
 		return *cached, nil
 	}
-	queryCache, cacheCreated := cache.cacheForAddressWithStatus(addrKey)
+	queryCache, cacheCreated := cache.runCacheForAddress(addrKey)
 	if cacheCreated {
 		logSystemWithLogger(runLog, "CACHE_CREATED", map[string]any{"address": addrKey})
 	} else {
@@ -272,6 +272,9 @@ func (ns Nameserver) QueryWithOptions(ctx context.Context, qname string, qtype s
 			continue
 		}
 		if existing.resp == nil {
+			if _, malformed := errors.AsType[*transport.MalformedResponse](existing.err); !malformed {
+				ns.state.cache.set(cacheKey, nil)
+			}
 			logCachedReturnWithLogger(runLog, packet.Packet{})
 			return packet.Packet{}, existing.err
 		}
@@ -284,9 +287,6 @@ func (ns Nameserver) QueryWithOptions(ctx context.Context, qname string, qtype s
 	if ns.state != nil && ns.state.concurrencyCap != nil && nameserverConcurrencyLimit > 0 {
 		if err := ns.state.concurrencyCap.acquire(ctx, nameserverConcurrencyLimit); err != nil {
 			ns.cache.recordCancelled(cacheKey)
-			if inflight != nil {
-				ns.state.cache.finish(cacheKey, nil, err)
-			}
 			return packet.Packet{}, err
 		}
 		defer ns.state.concurrencyCap.release()
@@ -377,12 +377,22 @@ func (ns Nameserver) QueryWithOptions(ctx context.Context, qname string, qtype s
 		} else {
 			ns.cache.recordCancelled(cacheKey)
 		}
-		if inflight != nil {
+		// Without a finish, the deferred abandon makes the waiters send their own query.
+		if inflight != nil && (infResp != nil || !ended(ctx)) {
 			ns.state.cache.finish(cacheKey, infResp, err)
 		}
 	}
 	logCachedReturnWithLogger(runLog, resp)
 	return resp, err
+}
+
+// ended reports whether ctx is done or past its deadline.
+func ended(ctx context.Context) bool {
+	if ctx == nil {
+		return false
+	}
+	deadline, ok := ctx.Deadline()
+	return ctx.Err() != nil || ok && !time.Now().Before(deadline)
 }
 
 func errorCacheProtocol(usevc bool) string {

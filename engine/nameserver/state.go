@@ -229,6 +229,17 @@ func (c *queryCache) set(key string, value *packet.Packet) {
 	}
 }
 
+// remove deletes the entry of key.
+func (c *queryCache) remove(key string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, ok := c.data[key]; !ok {
+		return
+	}
+	delete(c.data, key)
+	c.order = slices.DeleteFunc(c.order, func(k string) bool { return k == key })
+}
+
 func (c *queryCache) clear() {
 	if c == nil {
 		return
@@ -364,7 +375,7 @@ func (c *queryCache) finish(key string, resp *packet.Packet, err error) {
 	c.mu.Unlock()
 }
 
-// abandon wakes the waiters of a leader that ended without finish, so they retry.
+// abandon wakes the waiters of a leader that panicked or was cancelled, so they retry.
 func (c *queryCache) abandon(key string, inflight *inflightQuery) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -374,6 +385,31 @@ func (c *queryCache) abandon(key string, inflight *inflightQuery) {
 	inflight.abandoned = true
 	close(inflight.done)
 	delete(c.inflight, key)
+}
+
+// runCache is one run's view of the query cache of an address.
+type runCache struct {
+	*queryCache // responses, shared with other runs
+
+	failures queryCache // nil entries of queries this run got no response to
+}
+
+// get returns the run's own failure before a shared response.
+func (c *runCache) get(key string) (*packet.Packet, bool) {
+	if c.failures.has(key) {
+		return c.failures.get(key)
+	}
+	return c.queryCache.get(key)
+}
+
+// set shares a response with other runs and keeps a nil value in this run.
+func (c *runCache) set(key string, value *packet.Packet) {
+	if value == nil {
+		c.failures.set(key, nil)
+		return
+	}
+	c.queryCache.set(key, value)
+	c.failures.remove(key)
 }
 
 type delegation struct {
@@ -394,7 +430,7 @@ type DSData struct {
 }
 
 type nsState struct {
-	cache           *queryCache
+	cache           *runCache
 	errorCache      *errorCache
 	reachability    *reachabilityCache
 	concurrencyCap  *nameserverConcurrencyCap
@@ -414,6 +450,7 @@ type CacheStore struct {
 	mu                sync.Mutex
 	objectCache       map[string]map[string]*Nameserver
 	cacheByAddress    map[string]*queryCache
+	runCacheByAddr    map[string]*runCache // never shared, unlike cacheByAddress
 	errorCacheByAddr  map[string]*errorCache
 	concurrencyByAddr map[string]*nameserverConcurrencyCap
 	observedQueries   map[string]*queryCache
@@ -438,6 +475,7 @@ func NewCacheStore() *CacheStore {
 	return &CacheStore{
 		objectCache:       map[string]map[string]*Nameserver{},
 		cacheByAddress:    map[string]*queryCache{},
+		runCacheByAddr:    map[string]*runCache{},
 		errorCacheByAddr:  map[string]*errorCache{},
 		concurrencyByAddr: map[string]*nameserverConcurrencyCap{},
 		observedQueries:   map[string]*queryCache{},
@@ -560,6 +598,15 @@ func (c *CacheStore) RecordCancelled(name string, qtype string, qclass string) {
 	}
 }
 
+// queryCachesLocked returns the shared caches and the run's failures. Must be called with c.mu held.
+func (c *CacheStore) queryCachesLocked() []*queryCache {
+	caches := slices.Collect(maps.Values(c.cacheByAddress))
+	for _, run := range c.runCacheByAddr {
+		caches = append(caches, &run.failures)
+	}
+	return caches
+}
+
 // CancelledKeys returns the cancelled questions no address has cached, sorted.
 func (c *CacheStore) CancelledKeys() []string {
 	if c == nil {
@@ -567,7 +614,7 @@ func (c *CacheStore) CancelledKeys() []string {
 	}
 	c.mu.Lock()
 	keys := slices.Sorted(maps.Keys(c.cancelled))
-	caches := slices.Collect(maps.Values(c.cacheByAddress))
+	caches := c.queryCachesLocked()
 	c.mu.Unlock()
 	return slices.DeleteFunc(keys, func(key string) bool {
 		return slices.ContainsFunc(caches, func(q *queryCache) bool { return q.has(key) })
@@ -588,7 +635,7 @@ func (c *CacheStore) Misses() []string {
 	}
 	c.mu.Lock()
 	misses := slices.Clone(c.misses)
-	caches := slices.Collect(maps.Values(c.cacheByAddress))
+	caches := c.queryCachesLocked()
 	cancelled := maps.Clone(c.cancelled)
 	c.mu.Unlock()
 	var out []string
@@ -693,6 +740,20 @@ func (c *CacheStore) cacheForAddressWithStatus(addr string) (*queryCache, bool) 
 	return cache, true
 }
 
+// runCacheForAddress returns the run's view of the query cache for addr and
+// whether that query cache is new.
+func (c *CacheStore) runCacheForAddress(addr string) (*runCache, bool) {
+	shared, created := c.cacheForAddressWithStatus(addr)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	run := c.runCacheByAddr[addr]
+	if run == nil {
+		run = &runCache{queryCache: shared, failures: queryCache{met: &c.queryMetrics}}
+		c.runCacheByAddr[addr] = run
+	}
+	return run, created
+}
+
 // errorCacheForAddress returns a per-store error cache. The error cache
 // is intentionally not shared via the parent chain: a transient failure
 // in one run must not blackout the address for concurrent or future runs.
@@ -780,6 +841,7 @@ func (c *CacheStore) SnapshotForRun() *CacheStore {
 	snapshot := &CacheStore{
 		objectCache:       map[string]map[string]*Nameserver{},
 		cacheByAddress:    make(map[string]*queryCache, len(c.cacheByAddress)),
+		runCacheByAddr:    map[string]*runCache{},
 		errorCacheByAddr:  map[string]*errorCache{},
 		concurrencyByAddr: make(map[string]*nameserverConcurrencyCap, len(c.concurrencyByAddr)),
 		observedQueries:   map[string]*queryCache{},
@@ -905,13 +967,14 @@ func (c *CacheStore) Empty() {
 		return
 	}
 	c.mu.Lock()
-	for _, cache := range c.cacheByAddress {
+	for _, cache := range c.queryCachesLocked() {
 		cache.clear()
 	}
 	for _, cache := range c.errorCacheByAddr {
 		cache.clear()
 	}
 	c.cacheByAddress = map[string]*queryCache{}
+	c.runCacheByAddr = map[string]*runCache{}
 	c.errorCacheByAddr = map[string]*errorCache{}
 	c.objectCache = map[string]map[string]*Nameserver{}
 	c.addrLastAccess = map[string]time.Time{}
@@ -1026,8 +1089,9 @@ func (ns *Nameserver) ensureState() {
 		panic("nameserver: ensureState on a Nameserver with nil cache; construct via NewWithContext or NewWithCache")
 	}
 	addrKey := ns.Address.String()
+	queryCache, _ := cache.runCacheForAddress(addrKey)
 	ns.state = &nsState{
-		cache:           cache.cacheForAddress(addrKey),
+		cache:           queryCache,
 		errorCache:      cache.errorCacheForAddress(addrKey),
 		reachability:    cache.reachabilityBackoff(),
 		concurrencyCap:  cache.concurrencyCapForAddress(addrKey),

@@ -2,11 +2,16 @@ package nameserver
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"sync"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"codeberg.org/pawal/gonemaster/engine/internal/dnstest"
 	"codeberg.org/pawal/gonemaster/engine/packet"
+	"codeberg.org/pawal/gonemaster/engine/transport"
 )
 
 func failingHook(context.Context, string, string, string, *QueryOptions) (packet.Packet, error) {
@@ -98,4 +103,118 @@ func TestRunCacheFailuresAreCapped(t *testing.T) {
 	if got := len(run.failures.order); got != QueryCacheMaxEntries {
 		t.Errorf("order has %d keys, want %d", got, QueryCacheMaxEntries)
 	}
+}
+
+// passedDeadline is a context whose deadline has passed before its timer fired.
+type passedDeadline struct{ context.Context }
+
+func (passedDeadline) Deadline() (time.Time, bool) { return time.Now(), true }
+
+func TestRunWaitingOnAQueryOfAnotherRun(t *testing.T) {
+	raceLost := errors.New("test: parallel race lost")
+	malformed := &transport.MalformedResponse{Reason: transport.ReasonMultipleOPT, Protocol: "udp"}
+	cases := []struct {
+		name  string
+		end   error // cancels the first run's query
+		late  bool  // the first run is past its deadline
+		err   error // result of the first run's query
+		again error // result of asking again in the waiting run
+		calls int   // queries of the waiting run
+	}{
+		{name: "cancelled", end: context.Canceled, calls: 1},
+		{name: "lost a race", end: raceLost, calls: 1},
+		{name: "past the deadline", late: true, err: timeoutHookErr(), calls: 1},
+		{name: "timeout", err: timeoutHookErr()},
+		{name: "refused connection", err: hardHookErr()},
+		{name: "empty reply"},
+		{name: "malformed response", err: malformed, again: malformed},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				ctx, _ := testContext(t)
+				firstCtx, cancel := context.WithCancelCause(ctx)
+				defer cancel(nil)
+				if tc.late {
+					firstCtx = passedDeadline{firstCtx}
+				}
+				base := NewCacheStore()
+				release := make(chan struct{})
+				first := hookedNS(t, base.SnapshotForRun(), "ns.example", "192.0.2.74", func(ctx context.Context, _, _, _ string, _ *QueryOptions) (packet.Packet, error) {
+					select {
+					case <-ctx.Done():
+						return packet.Packet{}, ctx.Err()
+					case <-release:
+						return packet.Packet{}, tc.err
+					}
+				})
+				calls := 0
+				waiting := hookedNS(t, base.SnapshotForRun(), "ns.example", "192.0.2.74", func(context.Context, string, string, string, *QueryOptions) (packet.Packet, error) {
+					calls++
+					return dnstest.Response(), nil
+				})
+
+				var wg sync.WaitGroup
+				var resp packet.Packet
+				var err error
+				wg.Go(func() { _, _ = first.Query(firstCtx, "a.example", "A") })
+				synctest.Wait()
+				wg.Go(func() { resp, err = waiting.Query(ctx, "a.example", "A") })
+				synctest.Wait()
+				if tc.end != nil {
+					cancel(tc.end)
+				} else {
+					close(release)
+				}
+				wg.Wait()
+
+				wantErr := tc.err
+				if tc.calls > 0 {
+					wantErr = nil
+				}
+				if calls != tc.calls || fmt.Sprint(err) != fmt.Sprint(wantErr) || (resp.Msg != nil) != (tc.calls > 0) {
+					t.Fatalf("waiting run: message %v, error %v, %d queries; want error %v, %d queries", resp.Msg, err, calls, wantErr, tc.calls)
+				}
+
+				again, err := waiting.Query(ctx, "a.example", "A")
+				if calls != tc.calls || fmt.Sprint(err) != fmt.Sprint(tc.again) || (again.Msg != nil) != (tc.calls > 0) {
+					t.Fatalf("asked again: message %v, error %v, %d queries; want error %v, %d queries", again.Msg, err, calls, tc.again, tc.calls)
+				}
+			})
+		})
+	}
+}
+
+func TestRunWaitingOnACancelledCapWait(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, prof := testContext(t)
+		prof.Resolver.Defaults.NameserverConcurrency = 1
+		base := NewCacheStore()
+		release := make(chan struct{})
+		slow := func(context.Context, string, string, string, *QueryOptions) (packet.Packet, error) {
+			<-release
+			return dnstest.Response(), nil
+		}
+		first := hookedNS(t, base.SnapshotForRun(), "ns.example", "192.0.2.75", slow)
+		waiting := hookedNS(t, base.SnapshotForRun(), "ns.example", "192.0.2.75", answeringHook)
+		firstCtx, cancel := context.WithCancel(ctx)
+
+		var wg sync.WaitGroup
+		var resp packet.Packet
+		var err error
+		wg.Go(func() { _, _ = first.Query(ctx, "busy.example", "A") })
+		synctest.Wait()
+		wg.Go(func() { _, _ = first.Query(firstCtx, "a.example", "A") })
+		synctest.Wait()
+		wg.Go(func() { resp, err = waiting.Query(ctx, "a.example", "A") })
+		synctest.Wait()
+		cancel()
+		synctest.Wait()
+		close(release)
+		wg.Wait()
+
+		if err != nil || resp.Msg == nil {
+			t.Fatalf("waiting run: message %v, error %v; want an answer", resp.Msg, err)
+		}
+	})
 }

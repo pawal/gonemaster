@@ -7,6 +7,7 @@ All notable changes to all gonemaster components will be documented in this file
 ### Fixed
 
 - engine: keep a failed query in its own run
+- engine: do not pass the cancellation of a query to another run
 - engine: list each server once in a finding
 - dnssec10: list only the inconsistent servers in `DS10_INCONSISTENT_NSEC*`
 - dnssec10: report the SOA owner found in `DS10_NSEC*_NODATA_WRONG_SOA`

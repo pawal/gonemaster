@@ -375,7 +375,7 @@ func (c *queryCache) finish(key string, resp *packet.Packet, err error) {
 	c.mu.Unlock()
 }
 
-// abandon wakes the waiters of a leader that ended without finish, so they retry.
+// abandon wakes the waiters of a leader that panicked or was cancelled, so they retry.
 func (c *queryCache) abandon(key string, inflight *inflightQuery) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

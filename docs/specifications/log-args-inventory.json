@@ -33,13 +33,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 557,
+          "line": 567,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 559,
+          "line": 569,
           "shape": "unknown"
         }
       ]
@@ -60,13 +60,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 557,
+          "line": 567,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 559,
+          "line": 569,
           "shape": "unknown"
         }
       ]
@@ -87,13 +87,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 557,
+          "line": 567,
           "shape": "int"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 559,
+          "line": 569,
           "shape": "int"
         }
       ]
@@ -152,25 +152,25 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 557,
+          "line": 567,
           "shape": "string"
         },
         {
           "tag": "EXTERNAL_QUERY",
           "file": "engine/nameserver/nameserver.go",
-          "line": 525,
+          "line": 535,
           "shape": "string"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 559,
+          "line": 569,
           "shape": "string"
         },
         {
           "tag": "NON_GLOBAL_QUERY_BLOCKED",
           "file": "engine/nameserver/nameserver.go",
-          "line": 581,
+          "line": 591,
           "shape": "string"
         },
         {
@@ -332,13 +332,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 557,
+          "line": 567,
           "shape": "int"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 559,
+          "line": 569,
           "shape": "int"
         }
       ]
@@ -440,13 +440,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 557,
+          "line": 567,
           "shape": "int"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 559,
+          "line": 569,
           "shape": "int"
         }
       ]
@@ -672,13 +672,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 557,
+          "line": 567,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 559,
+          "line": 569,
           "shape": "unknown"
         }
       ]
@@ -1345,13 +1345,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 557,
+          "line": 567,
           "shape": "string"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 559,
+          "line": 569,
           "shape": "string"
         },
         {
@@ -1530,19 +1530,19 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 557,
+          "line": 567,
           "shape": "string"
         },
         {
           "tag": "EXTERNAL_QUERY",
           "file": "engine/nameserver/nameserver.go",
-          "line": 525,
+          "line": 535,
           "shape": "string"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 559,
+          "line": 569,
           "shape": "string"
         },
         {
@@ -2435,13 +2435,13 @@
         {
           "tag": "CACHED_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 604,
+          "line": 614,
           "shape": "string"
         },
         {
           "tag": "CACHED_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 604,
+          "line": 614,
           "shape": "unknown"
         },
         {
@@ -2595,7 +2595,7 @@
         {
           "tag": "MALFORMED_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 911,
+          "line": 921,
           "shape": "unknown"
         }
       ]
@@ -2654,19 +2654,19 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 557,
+          "line": 567,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_QUERY",
           "file": "engine/nameserver/nameserver.go",
-          "line": 525,
+          "line": 535,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 559,
+          "line": 569,
           "shape": "unknown"
         },
         {
@@ -2684,7 +2684,7 @@
         {
           "tag": "MALFORMED_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 911,
+          "line": 921,
           "shape": "unknown"
         },
         {
@@ -2736,19 +2736,19 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 557,
+          "line": 567,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_QUERY",
           "file": "engine/nameserver/nameserver.go",
-          "line": 525,
+          "line": 535,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 559,
+          "line": 569,
           "shape": "unknown"
         },
         {
@@ -2766,7 +2766,7 @@
         {
           "tag": "MALFORMED_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 911,
+          "line": 921,
           "shape": "unknown"
         },
         {
@@ -2819,19 +2819,19 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 557,
+          "line": 567,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_QUERY",
           "file": "engine/nameserver/nameserver.go",
-          "line": 525,
+          "line": 535,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 559,
+          "line": 569,
           "shape": "unknown"
         },
         {
@@ -2849,7 +2849,7 @@
         {
           "tag": "MALFORMED_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 911,
+          "line": 921,
           "shape": "unknown"
         },
         {
@@ -2876,13 +2876,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 557,
+          "line": 567,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 559,
+          "line": 569,
           "shape": "unknown"
         }
       ]
@@ -2908,13 +2908,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 557,
+          "line": 567,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 559,
+          "line": 569,
           "shape": "unknown"
         },
         {
@@ -2959,13 +2959,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 557,
+          "line": 567,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 559,
+          "line": 569,
           "shape": "unknown"
         }
       ]
@@ -2985,7 +2985,7 @@
         {
           "tag": "MALFORMED_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 911,
+          "line": 921,
           "shape": "unknown"
         }
       ]
@@ -3513,13 +3513,13 @@
         {
           "tag": "EMPTY_RETURN",
           "file": "engine/nameserver/nameserver.go",
-          "line": 557,
+          "line": 567,
           "shape": "unknown"
         },
         {
           "tag": "EXTERNAL_RESPONSE",
           "file": "engine/nameserver/nameserver.go",
-          "line": 559,
+          "line": 569,
           "shape": "unknown"
         }
       ]

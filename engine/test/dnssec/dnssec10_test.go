@@ -309,6 +309,7 @@ func TestDisabledAddressFamily(t *testing.T) {
 		types []string
 		found string
 	}{
+		{"DNSSEC01", func(t *testing.T) []*logger.Entry { return runDS01(t, "example", false, v4, v6) }, []string{"DS"}, "DS01_NO_RESPONSE"},
 		{"DNSSEC03", func(t *testing.T) []*logger.Entry { return runDS03(t, "example", v4, v6) }, []string{"DNSKEY", "NSEC"}, "DS03_NO_NSEC3"},
 		{"DNSSEC10", func(t *testing.T) []*logger.Entry { return runDS10(t, v4, v6) }, []string{"DNSKEY", "NSEC", "NSEC3PARAM"}, "DS10_HAS_NSEC"},
 	}

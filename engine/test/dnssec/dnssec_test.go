@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"maps"
 	"math/big"
 	"net/netip"
 	"os"
@@ -494,6 +493,131 @@ func TestDNSSEC01KeyAlgoUndelegated(t *testing.T) {
 	}
 	if servers[0]["ns"] != "-" {
 		t.Fatalf("expected undelegated fake DS source (servers[0].ns='-'), got %#v", servers[0])
+	}
+}
+
+// runDS01 runs DNSSEC01 for the zone against the parent servers, without undelegated DS records.
+func runDS01(t *testing.T, zoneName string, undelegated bool, servers ...tagServer) []*logger.Entry {
+	t.Helper()
+	ctx := tctest.Context(t)
+	var nss []nameserver.Nameserver
+	for _, s := range servers {
+		nss = append(nss, s.nameserver(t, ctx))
+	}
+	tctest.Stub(t, &parentNameservers, func(context.Context, *zone.Zone) ([]nameserver.Nameserver, error) { return nss, nil })
+	tctest.Stub(t, &zoneParent, func(context.Context, *zone.Zone) (*zone.Zone, error) { return nil, nil })
+	tctest.Stub(t, &hasFakeAddresses, func(*zone.Zone) bool { return undelegated })
+	z := zone.Zone{Name: dnsname.New(zoneName)}
+	entries, err := DNSSEC01(ctx, &z)
+	if err != nil {
+		t.Fatalf("dnssec01: %v", err)
+	}
+	return entries
+}
+
+// ds01Server returns parent server n with the given response to the DS query.
+func ds01Server(n int, ds packet.Packet) tagServer {
+	return tagServer{fmt.Sprintf("ns%d", n), fmt.Sprintf("192.0.2.%d", n), map[string]packet.Packet{"DS": ds}}
+}
+
+func TestDNSSEC01Findings(t *testing.T) {
+	respond := func(opts ...tctest.MsgOpt) packet.Packet { return secureResponse("example", dns.TypeDS, opts...) }
+	ds := func(keytag uint16, algo uint8, digest uint8) dns.RR {
+		return tctest.DSRR("example", keytag, algo, digest, "DEADBEEF")
+	}
+	good := respond(tctest.Answers(ds(1, 13, 2)))
+	noDS := respond(tctest.Authority(soaRecord("test")))
+	noDO := tctest.Response(tctest.Question("example", dns.TypeDS), tctest.Answers(ds(1, 13, 2)))
+	digest := func(tag string, num int, descr string, keytag int, servers string) string {
+		return fmt.Sprintf("DS01_DS_ALGO_%s ds_algo_descr=%s ds_algo_num=%d keytag=%d %s", tag, descr, num, keytag, servers)
+	}
+	key := func(tag string, num int, descr string, keytag int, servers string) string {
+		return fmt.Sprintf("DS01_KEY_ALGO_%s ds_key_algo_descr=%s ds_key_algo_num=%d keytag=%d %s", tag, descr, num, keytag, servers)
+	}
+	const p256 = "ECDSA Curve P-256 with SHA-256"
+	goodFrom := func(servers string) []string {
+		return []string{digest("OK", 2, "SHA-256", 1, servers), key("OK", 13, p256, 1, servers)}
+	}
+
+	cases := []struct {
+		name    string
+		servers []tagServer
+		want    []string
+	}{
+		{"recommended DS on two servers", []tagServer{ds01Server(1, good), ds01Server(2, good)}, goodFrom("[ns1 ns2]")},
+		{"one digest type of each class", []tagServer{ds01Server(1, respond(tctest.Answers(
+			ds(1, 13, 0), ds(2, 13, 1), ds(3, 13, 7), ds(4, 13, 128), ds(5, 13, 253))))}, []string{
+			digest("NOT_DS", 0, "Reserved", 1, "[ns1]"), digest("DEPRECATED", 1, "SHA-1", 2, "[ns1]"),
+			digest("UNASSIGNED", 7, "Unassigned", 3, "[ns1]"), digest("RESERVED", 128, "Reserved", 4, "[ns1]"),
+			digest("PRIVATE", 253, "Reserved for Private Use", 5, "[ns1]"),
+			key("OK", 13, p256, 1, "[ns1]"), key("OK", 13, p256, 2, "[ns1]"), key("OK", 13, p256, 3, "[ns1]"),
+			key("OK", 13, p256, 4, "[ns1]"), key("OK", 13, p256, 5, "[ns1]"),
+			"DS01_DS_ALGO_2_MISSING keytag=1 [ns1]", "DS01_DS_ALGO_2_MISSING keytag=2 [ns1]", "DS01_DS_ALGO_2_MISSING keytag=3 [ns1]",
+			"DS01_DS_ALGO_2_MISSING keytag=4 [ns1]", "DS01_DS_ALGO_2_MISSING keytag=5 [ns1]"}},
+		{"one algorithm of each class", []tagServer{ds01Server(1, respond(tctest.Answers(
+			ds(1, 0, 2), ds(2, 5, 2), ds(3, 10, 2), ds(4, 20, 2), ds(5, 123, 2), ds(6, 254, 2))))}, []string{
+			key("NOT_ZONE_SIGN", 0, "Delete DS", 1, "[ns1]"), key("DEPRECATED", 5, "RSA/SHA1", 2, "[ns1]"),
+			key("NOT_RECOMMENDED", 10, "RSA/SHA-512", 3, "[ns1]"), key("UNASSIGNED", 20, "Unassigned", 4, "[ns1]"),
+			key("RESERVED", 123, "Reserved", 5, "[ns1]"), key("PRIVATE", 254, "private algorithm OID", 6, "[ns1]"),
+			digest("OK", 2, "SHA-256", 1, "[ns1]"), digest("OK", 2, "SHA-256", 2, "[ns1]"), digest("OK", 2, "SHA-256", 3, "[ns1]"),
+			digest("OK", 2, "SHA-256", 4, "[ns1]"), digest("OK", 2, "SHA-256", 5, "[ns1]"), digest("OK", 2, "SHA-256", 6, "[ns1]")}},
+		{"digest type 2 on one server only", []tagServer{ds01Server(1, respond(tctest.Answers(ds(1, 13, 2), ds(1, 13, 4)))), ds01Server(2, respond(tctest.Answers(ds(1, 13, 4))))}, []string{
+			digest("OK", 2, "SHA-256", 1, "[ns1]"), digest("OK", 4, "SHA-384", 1, "[ns1 ns2]"), key("OK", 13, p256, 1, "[ns1 ns2]"),
+			"DS01_DS_ALGO_2_MISSING keytag=1 [ns2]"}},
+		{"DS of another name beside the DS of the zone", []tagServer{ds01Server(1, respond(tctest.Answers(ds(1, 13, 2), tctest.DSRR("other", 2, 5, 1, "DEADBEEF"))))},
+			goodFrom("[ns1]")},
+		{"no server with DS", []tagServer{ds01Server(1, noDS), ds01Server(2, respond(tctest.Answers(tctest.DSRR("other", 1, 13, 2, "DEADBEEF"))))}, []string{
+			"DS01_PARENT_ZONE_NO_DS [ns1 ns2]"}},
+		{"one server without DS", []tagServer{ds01Server(1, good), ds01Server(2, noDS)}, append(goodFrom("[ns1]"), "DS01_PARENT_SERVER_NO_DS [ns2]")},
+		{"no usable response", []tagServer{
+			{"ns1", "192.0.2.1", nil},
+			ds01Server(2, respond(tctest.Rcode(dns.RcodeServerFailure))),
+			ds01Server(3, respond(tctest.Answers(ds(1, 13, 2)), tctest.NotAuthoritative())),
+			ds01Server(4, noDO)}, []string{
+			"DS01_NO_RESPONSE [ns1 ns2 ns3 ns4]"}},
+		{"one usable response with DS", []tagServer{{"ns1", "192.0.2.1", nil}, ds01Server(2, good)}, goodFrom("[ns2]")},
+		{"one usable response without DS", []tagServer{{"ns1", "192.0.2.1", nil}, ds01Server(2, noDS)}, []string{"DS01_PARENT_ZONE_NO_DS [ns2]"}},
+		{"two names on one address", []tagServer{ds01Server(1, noDS), {"ns2", "192.0.2.1", nil}}, []string{"DS01_PARENT_ZONE_NO_DS [ns1 ns2]"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			tctest.RequireFindings(t, runDS01(t, "example", false, tc.servers...), "DS01_", tc.want...)
+		})
+	}
+}
+
+func TestDNSSEC01MissingDigestOrder(t *testing.T) {
+	var rrs []dns.RR
+	var want []uint16
+	for keytag := range uint16(10) {
+		rrs = append(rrs, tctest.DSRR("example", keytag, 13, 4, "DEADBEEF"))
+		want = append(want, keytag)
+	}
+	var got []uint16
+	for _, entry := range tctest.All(runDS01(t, "example", false, ds01Server(1, secureResponse("example", dns.TypeDS, tctest.Answers(rrs...)))), "DS01_DS_ALGO_2_MISSING") {
+		got = append(got, entry.Args["keytag"].(uint16))
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("key tags in emission order: got %v, want %v", got, want)
+	}
+}
+
+func TestDNSSEC01NoUndelegatedDS(t *testing.T) {
+	cases := []struct {
+		name        string
+		zoneName    string
+		undelegated bool
+		want        []string
+	}{
+		{"root", ".", false, []string{"DS01_ROOT_N_NO_UNDEL_DS"}},
+		{"undelegated root", ".", true, []string{"DS01_ROOT_N_NO_UNDEL_DS"}},
+		{"undelegated zone", "example", true, []string{"DS01_UNDEL_N_NO_UNDEL_DS"}},
+		{"delegated zone", "example", false, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			tctest.RequireFindings(t, runDS01(t, tc.zoneName, tc.undelegated), "DS01_", tc.want...)
+		})
 	}
 }
 
@@ -1323,33 +1447,6 @@ func (s tagServer) nameserver(t *testing.T, ctx context.Context) nameserver.Name
 	return tctest.NS(t, ctx, s.name, s.ip, func(q tctest.Query) packet.Packet { return wired[q.Type] })
 }
 
-// requireFindings asserts that the entries with the tag prefix are exactly want, as "TAG key=value ... [servers]".
-func requireFindings(t *testing.T, entries []*logger.Entry, prefix string, want ...string) {
-	t.Helper()
-	var got []string
-	for _, entry := range entries {
-		if entry == nil || !strings.HasPrefix(entry.Tag, prefix) {
-			continue
-		}
-		line := entry.Tag
-		for _, key := range slices.Sorted(maps.Keys(entry.Args)) {
-			if key != "servers" {
-				line += fmt.Sprintf(" %s=%v", key, entry.Args[key])
-			}
-		}
-		if _, ok := entry.Args["servers"]; ok {
-			line += fmt.Sprintf(" %v", tctest.ServerNames(t, entry.Args))
-		}
-		got = append(got, line)
-	}
-	slices.Sort(got)
-	slices.Sort(want)
-	if !slices.Equal(got, want) {
-		t.Fatalf("findings:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
-	}
-	tctest.RequireTags(t, entries, tctest.TagsWithPrefix(entries, prefix)...)
-}
-
 // secureResponse builds a response with the DNSSEC bits to a query for apex.
 func secureResponse(apex string, qtype uint16, opts ...tctest.MsgOpt) packet.Packet {
 	return tctest.Response(append([]tctest.MsgOpt{tctest.Question(apex, qtype), tctest.Secure()}, opts...)...)
@@ -1434,7 +1531,7 @@ func TestDNSSEC03Tags(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			requireFindings(t, runDS03(t, "example", tc.servers...), "DS03_", tc.want...)
+			tctest.RequireFindings(t, runDS03(t, "example", tc.servers...), "DS03_", tc.want...)
 		})
 	}
 }
@@ -1448,7 +1545,7 @@ func TestDNSSEC03OptOutByZone(t *testing.T) {
 		t.Run(zoneName, func(t *testing.T) {
 			entries := runDS03(t, zoneName, tagServer{"ns1", "192.0.2.1", map[string]packet.Packet{
 				"DNSKEY": dnskeyPacket(zoneName, ds03Key(zoneName)), "NSEC": ds03NSEC3(zoneName, 1, 0x01)}})
-			requireFindings(t, entries, "DS03_NSEC3_OPT_OUT_", tag+" [ns1]")
+			tctest.RequireFindings(t, entries, "DS03_NSEC3_OPT_OUT_", tag+" [ns1]")
 		})
 	}
 }

@@ -35,7 +35,7 @@ Status: Final
      - otherwise emit `Z11_NO_SPF_FOUND` (`domain`).
    - Else if more than one distinct policy-set key exists:
      - emit `Z11_INCONSISTENT_SPF_POLICIES`;
-     - emit `Z11_DIFFERENT_SPF_POLICIES_FOUND` per policy-set group.
+     - emit `Z11_DIFFERENT_SPF_POLICIES_FOUND` per policy-set group, in ascending policy key order.
    - Else if any single IP has more than one SPF policy, emit `Z11_SPF_MULTIPLE_RECORDS`.
    - Else evaluate the single effective SPF policy text against the grammar in [SPF Syntax Check](#spf-syntax-check):
      - if syntax invalid, emit `Z11_SPF_SYNTAX_ERROR`;
@@ -80,7 +80,7 @@ Classification:
 
    len(spfNS) > 1 (distinct policy sets across IPs):
       -> Z11_INCONSISTENT_SPF_POLICIES (no args)
-         per spfNS group:
+         per spfNS group, sorted by policyKey:
             Z11_DIFFERENT_SPF_POLICIES_FOUND (servers)
 
    any IP has more than one SPF policy:

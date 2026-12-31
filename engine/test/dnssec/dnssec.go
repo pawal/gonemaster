@@ -871,21 +871,8 @@ func DNSSEC01(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 					return nil
 				}
 
-				rrs := resp.GetRecords("DS", "answer")
-				validDS := false
-				for _, rr := range rrs {
-					ds, ok := rr.(*dns.DS)
-					if !ok {
-						continue
-					}
-					owner := dnsname.New(ds.Hdr.Name)
-					if strings.EqualFold(owner.String(), z.Name.String()) {
-						validDS = true
-						break
-					}
-				}
-
-				if !validDS {
+				rrs := resp.GetRecordsForName("DS", z.Name, "answer")
+				if len(rrs) == 0 {
 					outcome.respondsWithoutValid = append(outcome.respondsWithoutValid, matchingStrings...)
 					outcomes[i] = outcome
 					return nil
@@ -1038,8 +1025,8 @@ func DNSSEC01(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 		}
 	}
 
-	for keytag, nsList := range nonAlgo2DS {
-		missing := differenceStrings(nsList, algo2DS[keytag])
+	for _, keytag := range slices.Sorted(maps.Keys(nonAlgo2DS)) {
+		missing := differenceStrings(nonAlgo2DS[keytag], algo2DS[keytag])
 		if len(missing) == 0 {
 			continue
 		}

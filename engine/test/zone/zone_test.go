@@ -3,6 +3,7 @@ package zone
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -1090,6 +1091,120 @@ func TestZone11NoSpfNonMailDomain(t *testing.T) {
 	}
 	if domain, ok := found.Args["domain"].(string); !ok || domain != "se" {
 		t.Fatalf("expected domain=\"se\", got %v", found.Args["domain"])
+	}
+}
+
+// runZone11 runs Zone11 for the zone; responses maps "name/address" of a nameserver to its TXT response.
+func runZone11(t *testing.T, zoneName string, responses map[string]packet.Packet) []*logger.Entry {
+	t.Helper()
+	ctx := tctest.Context(t)
+	specs := slices.Sorted(maps.Keys(responses))
+	for _, spec := range specs {
+		name, ip, _ := strings.Cut(spec, "/")
+		resp := responses[spec]
+		if resp.Msg != nil {
+			resp = tctest.Wire(t, resp)
+		}
+		tctest.NS(t, ctx, name, ip, func(tctest.Query) packet.Packet { return resp })
+	}
+	tctest.Stub(t, &delegationNameservers, func(context.Context, *zonepkg.Zone) ([]nsdiscovery.NSItem, error) {
+		return tctest.NSItems(specs...), nil
+	})
+	tctest.Stub(t, &zoneNameservers, func(context.Context, *zonepkg.Zone) ([]nsdiscovery.NSItem, error) { return nil, nil })
+	z, err := zonepkg.New(zoneName)
+	if err != nil {
+		t.Fatalf("zone new: %v", err)
+	}
+	entries, err := Zone11(ctx, &z)
+	if err != nil {
+		t.Fatalf("zone11: %v", err)
+	}
+	return entries
+}
+
+// txtRecords builds a response with one TXT record per value.
+func txtRecords(name string, values ...string) packet.Packet {
+	opts := []tctest.MsgOpt{tctest.Question(name, dns.TypeTXT)}
+	for _, value := range values {
+		opts = append(opts, tctest.Answers(tctest.TXTRR(name, value)))
+	}
+	return tctest.Response(opts...)
+}
+
+func TestZone11Findings(t *testing.T) {
+	const ns1, ns2, ns3 = "ns1/192.0.2.1", "ns2/192.0.2.2", "ns3/192.0.2.3"
+	const mx, null = "v=spf1 mx -all", "v=spf1 -all"
+	txt := func(values ...string) packet.Packet { return txtRecords("example.com", values...) }
+
+	cases := []struct {
+		name      string
+		responses map[string]packet.Packet
+		want      []string
+	}{
+		{"one policy", map[string]packet.Packet{ns1: txt(mx), ns2: txt("other text", mx)}, []string{"Z11_SPF_SYNTAX_OK domain=example.com"}},
+		{"policies equal but for case", map[string]packet.Packet{ns1: txt(mx), ns2: txt("V=SPF1 MX -ALL")}, []string{"Z11_SPF_SYNTAX_OK domain=example.com"}},
+		{"no policy", map[string]packet.Packet{ns1: txt("v=spf10 mx -all"), ns2: txt()}, []string{"Z11_NO_SPF_FOUND domain=example.com"}},
+		{"two policies on different servers", map[string]packet.Packet{ns1: txt(mx), ns2: txt(null), ns3: txt(mx)}, []string{
+			"Z11_INCONSISTENT_SPF_POLICIES", "Z11_DIFFERENT_SPF_POLICIES_FOUND [ns1 ns3]", "Z11_DIFFERENT_SPF_POLICIES_FOUND [ns2]"}},
+		{"policy on one server only", map[string]packet.Packet{ns1: txt(mx), ns2: txt()}, []string{
+			"Z11_INCONSISTENT_SPF_POLICIES", "Z11_DIFFERENT_SPF_POLICIES_FOUND [ns1]", "Z11_DIFFERENT_SPF_POLICIES_FOUND [ns2]"}},
+		{"one policy, one server without a response", map[string]packet.Packet{ns1: txt(mx), ns2: {}}, []string{"Z11_SPF_SYNTAX_OK domain=example.com"}},
+		{"two policies on every server", map[string]packet.Packet{ns1: txt(mx, null), ns2: txt(null, mx)}, []string{"Z11_SPF_MULTIPLE_RECORDS [ns1 ns2]"}},
+		{"the same policy twice", map[string]packet.Packet{ns1: txt(mx, mx)}, []string{"Z11_SPF_MULTIPLE_RECORDS [ns1]"}},
+		{"no usable response", map[string]packet.Packet{
+			ns1: {},
+			ns2: tctest.Response(tctest.Question("example.com", dns.TypeTXT), tctest.Rcode(dns.RcodeServerFailure)),
+			ns3: tctest.Response(tctest.Question("example.com", dns.TypeTXT), tctest.Answers(tctest.TXTRR("example.com", mx)), tctest.NotAuthoritative())}, []string{
+			"Z11_UNABLE_TO_CHECK_FOR_SPF"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			tctest.RequireFindings(t, runZone11(t, "example.com", tc.responses), "Z11_", tc.want...)
+		})
+	}
+}
+
+func TestZone11NoSPFByZone(t *testing.T) {
+	for zoneName, tag := range map[string]string{
+		".":                    "Z11_NO_SPF_NON_MAIL_DOMAIN",
+		"se":                   "Z11_NO_SPF_NON_MAIL_DOMAIN",
+		"arpa":                 "Z11_NO_SPF_NON_MAIL_DOMAIN",
+		"2.0.192.in-addr.arpa": "Z11_NO_SPF_NON_MAIL_DOMAIN",
+		"arpa.se":              "Z11_NO_SPF_FOUND",
+	} {
+		t.Run(zoneName, func(t *testing.T) {
+			tctest.RequireFindings(t, runZone11(t, zoneName, map[string]packet.Packet{"ns1/192.0.2.1": txtRecords(zoneName)}), "Z11_", tag+" domain="+zoneName)
+		})
+	}
+}
+
+func TestZone11PolicyGroupOrder(t *testing.T) {
+	responses := map[string]packet.Packet{}
+	var want []string
+	for n := range 9 {
+		name := fmt.Sprintf("ns%d", n)
+		responses[fmt.Sprintf("%s/192.0.2.%d", name, n+1)] = txtRecords("example.com", fmt.Sprintf("v=spf1 ip4:192.0.2.%d -all", n))
+		want = append(want, name)
+	}
+	var got []string
+	for _, entry := range tctest.All(runZone11(t, "example.com", responses), "Z11_DIFFERENT_SPF_POLICIES_FOUND") {
+		got = append(got, tctest.ServerNames(t, entry.Args)...)
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("servers in emission order: got %v, want %v", got, want)
+	}
+}
+
+func TestZone11DisabledAddressFamily(t *testing.T) {
+	responses := map[string]packet.Packet{"ns1/192.0.2.1": {}, "ns2/2001:db8::2": {}}
+	for off, skipped := range map[string]string{"IPV4": "address=192.0.2.1 ns=ns1", "IPV6": "address=2001:db8::2 ns=ns2"} {
+		t.Run(off, func(t *testing.T) {
+			t.Cleanup(profile.ResetEffective)
+			profile.Effective().Net.IPv4, profile.Effective().Net.IPv6 = off != "IPV4", off != "IPV6"
+			entries := runZone11(t, "example.com", responses)
+			tctest.RequireFindings(t, entries, "IPV", off+"_DISABLED "+skipped+" query_class=IN query_type=TXT")
+			tctest.RequireFindings(t, entries, "TEST_CASE_", "TEST_CASE_START testcase=Zone11", "TEST_CASE_END testcase=Zone11")
+		})
 	}
 }
 

@@ -2,6 +2,9 @@ package tctest
 
 import (
 	"context"
+	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"codeberg.org/pawal/gonemaster/engine/internal/dnstest"
@@ -113,6 +116,33 @@ func RequireCount(t TB, entries []*logger.Entry, tag string, want int) {
 	if want > 0 {
 		tagcover.Mark(t, First(entries, tag))
 	}
+}
+
+// RequireFindings asserts that the entries with the tag prefix are exactly want, as "TAG key=value ... [servers]".
+func RequireFindings(t TB, entries []*logger.Entry, prefix string, want ...string) {
+	t.Helper()
+	var got []string
+	for _, entry := range entries {
+		if entry == nil || !strings.HasPrefix(entry.Tag, prefix) {
+			continue
+		}
+		line := entry.Tag
+		for _, key := range slices.Sorted(maps.Keys(entry.Args)) {
+			if key != "servers" {
+				line += fmt.Sprintf(" %s=%v", key, entry.Args[key])
+			}
+		}
+		if _, ok := entry.Args["servers"]; ok {
+			line += fmt.Sprintf(" %v", ServerNames(t, entry.Args))
+		}
+		got = append(got, line)
+	}
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Fatalf("findings:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	RequireTags(t, entries, TagsWithPrefix(entries, prefix)...)
 }
 
 // RequireLimit fails the test unless one LIMIT_REACHED for bound was logged by testcase with these args.

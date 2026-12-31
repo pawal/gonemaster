@@ -78,6 +78,17 @@ func TestRequireHelpersPass(t *testing.T) {
 	RequireCount(t, entries, "C", 0)
 }
 
+func TestRequireFindingsComparesArgsAndServers(t *testing.T) {
+	entries := []*logger.Entry{
+		entry("A_TWO", map[string]any{"servers": []map[string]any{{"ns": "ns2"}, {"ns": "ns1"}}, "keytag": 2, "algo": "x"}),
+		nil,
+		entry("B", nil),
+		entry("A_ONE", nil),
+	}
+	RequireFindings(t, entries, "A_", "A_ONE", "A_TWO algo=x keytag=2 [ns1 ns2]")
+	RequireFindings(t, entries, "C_")
+}
+
 func TestRequireHelpersFail(t *testing.T) {
 	entries := []*logger.Entry{entry("A", nil)}
 
@@ -92,6 +103,9 @@ func TestRequireHelpersFail(t *testing.T) {
 	})
 	t.Run("wrong count", func(t *testing.T) {
 		tbtest.MustFail(t, "expected 2 A entries", func(tb *tbtest.TB) { RequireCount(tb, entries, "A", 2) })
+	})
+	t.Run("other findings", func(t *testing.T) {
+		tbtest.MustFail(t, "findings:\nA\nwant:\nA [ns1]", func(tb *tbtest.TB) { RequireFindings(tb, entries, "A", "A [ns1]") })
 	})
 	t.Run("no entries at all", func(t *testing.T) {
 		tbtest.MustFail(t, "expected A", func(tb *tbtest.TB) { RequireTag(tb, nil, "A") })

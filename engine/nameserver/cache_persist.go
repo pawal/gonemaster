@@ -5,7 +5,6 @@ import (
 	"maps"
 	"net/netip"
 	"slices"
-	"sort"
 	"strings"
 
 	"codeberg.org/pawal/gonemaster/engine/packet"
@@ -38,6 +37,7 @@ func (c *CacheStore) ExportEntries() ([]Entry, error) {
 	c.mu.Lock()
 	cacheByAddress := make(map[string]*queryCache, len(c.cacheByAddress))
 	maps.Copy(cacheByAddress, c.cacheByAddress)
+	runCacheByAddr := maps.Clone(c.runCacheByAddr)
 	c.mu.Unlock()
 
 	addresses := slices.Sorted(maps.Keys(cacheByAddress))
@@ -49,17 +49,19 @@ func (c *CacheStore) ExportEntries() ([]Entry, error) {
 			continue
 		}
 		cache.mu.Lock()
-		keys := make([]string, 0, len(cache.data))
-		for key := range cache.data {
-			keys = append(keys, key)
+		data := map[string]*packet.Packet{}
+		maps.Copy(data, cache.data)
+		if run := runCacheByAddr[address]; run != nil {
+			run.failures.mu.Lock()
+			maps.Copy(data, run.failures.data)
+			run.failures.mu.Unlock()
 		}
-		sort.Strings(keys)
-		for _, key := range keys {
+		for _, key := range slices.Sorted(maps.Keys(data)) {
 			entry := Entry{
 				Address: address,
 				Key:     key,
 			}
-			value := cache.data[key]
+			value := data[key]
 			if value == nil || value.Msg == nil {
 				entry.NoMessage = true
 				if value != nil && value.Malformed != "" {

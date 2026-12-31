@@ -105,7 +105,7 @@ func newWithCache(ctx context.Context, cache *CacheStore, name string, address s
 	if cached := cache.cachedNameserver(nameKey, addrKey); cached != nil {
 		return *cached, nil
 	}
-	queryCache, cacheCreated := cache.cacheForAddressWithStatus(addrKey)
+	queryCache, cacheCreated := cache.runCacheForAddress(addrKey)
 	if cacheCreated {
 		logSystemWithLogger(runLog, "CACHE_CREATED", map[string]any{"address": addrKey})
 	} else {

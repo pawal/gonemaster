@@ -14,6 +14,7 @@ All notable changes to all gonemaster components will be documented in this file
 - dnssec10: list plain addresses in `DS10_ALGO_NOT_SUPPORTED_BY_ZM`
 - dnssec01: ignore DS records of other names in the answer
 - dnssec01, zone11: emit repeated findings in a fixed order
+- i18n: show the name servers in three `DS01_DS_ALGO_*` messages and `Z11_DIFFERENT_SPF_POLICIES_FOUND`
 - i18n: correct the French translation
 
 ## [v1.7.38] - 2026-12-31

@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -87,5 +89,56 @@ msgstr "Allt bra for {ns}."
 	}
 	if got := legacyKeysForEntry(nonEmpty[0]); len(got) != 0 {
 		t.Fatalf("expected no legacy keys in parsed non-obsolete entry, got %v", got)
+	}
+}
+
+// TestMessagesUseSpecifiedArgs checks each message against the argument table of its spec.
+func TestMessagesUseSpecifiedArgs(t *testing.T) {
+	specs, err := filepath.Glob("../../../docs/specifications/tests/*/*.md")
+	if err != nil || len(specs) == 0 {
+		t.Fatalf("no testcase specs: %v", err)
+	}
+	row := regexp.MustCompile("(?m)^\\| `([A-Z][A-Z0-9_]+)` \\| `([a-z0-9_]+|-)` \\|")
+	args := map[string]map[string]bool{}
+	for _, path := range specs {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		module := strings.ToUpper(filepath.Base(filepath.Dir(path)))
+		for _, m := range row.FindAllStringSubmatch(string(data), -1) {
+			key := module + ":" + m[1]
+			if args[key] == nil {
+				args[key] = map[string]bool{}
+			}
+			args[key]["{"+m[2]+"}"] = true
+		}
+	}
+
+	catalogs, err := filepath.Glob("../../../share/lang/*.po")
+	if err != nil || len(catalogs) == 0 {
+		t.Fatalf("no catalogs: %v", err)
+	}
+	checked := 0
+	for _, path := range catalogs {
+		entries, err := parsePO(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range entries {
+			known := args[e.context]
+			if known == nil {
+				continue
+			}
+			checked++
+			for _, p := range placeholderPattern.FindAllString(e.msgID+e.msgStr, -1) {
+				if !known[p] {
+					t.Errorf("%s: %s uses %s, which its spec does not list", filepath.Base(path), e.context, p)
+				}
+			}
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no message has a specified argument table")
 	}
 }

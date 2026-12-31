@@ -1543,9 +1543,9 @@ func Zone11(ctx context.Context, z *zonepkg.Zone) ([]*logger.Entry, error) {
 		if err := appendLog(ctx, &results, testcase, "Z11_INCONSISTENT_SPF_POLICIES", map[string]any{}); err != nil {
 			return results, err
 		}
-		for _, nsList := range spfNS {
+		for _, policyKey := range slices.Sorted(maps.Keys(spfNS)) {
 			args := map[string]any{}
-			setTypedServersFromNames(args, nsList)
+			setTypedServersFromNames(args, spfNS[policyKey])
 			if err := appendLog(ctx, &results, testcase, "Z11_DIFFERENT_SPF_POLICIES_FOUND", args); err != nil {
 				return results, err
 			}

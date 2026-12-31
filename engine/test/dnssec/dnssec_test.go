@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math/big"
 	"net/netip"
 	"os"
@@ -205,7 +206,7 @@ func TestDNSSEC01TagMirrorsDNSSEC05(t *testing.T) {
 	// DS01 and DS05 classify the same algorithm numbers, so their tags must
 	// never disagree. Unlike the boundary table above this walks the whole
 	// uint8 domain, so a fork that drifts on an untabulated number is caught.
-	for i := 0; i < 256; i++ {
+	for i := range 256 {
 		algo := uint8(i)
 		ds05 := dnssec05TagForAlgorithm(algo)
 		// TrimPrefix silently returns the string unchanged when the prefix is
@@ -1302,6 +1303,153 @@ func TestDNSSEC03EmptySaltIsLegal(t *testing.T) {
 		if entry != nil && entry.Tag == "DS03_ILLEGAL_SALT_LENGTH" {
 			t.Fatalf("an absent salt must not be reported as illegal: %#v", entry.Args)
 		}
+	}
+}
+
+// tagServer is a nameserver with one fixed response per query type; a type without one gets no response.
+type tagServer struct {
+	name      string
+	ip        string
+	responses map[string]packet.Packet
+}
+
+// nameserver returns the server, with its responses as unpacked from the wire.
+func (s tagServer) nameserver(t *testing.T, ctx context.Context) nameserver.Nameserver {
+	t.Helper()
+	wired := map[string]packet.Packet{}
+	for qtype, resp := range s.responses {
+		wired[qtype] = tctest.Wire(t, resp)
+	}
+	return tctest.NS(t, ctx, s.name, s.ip, func(q tctest.Query) packet.Packet { return wired[q.Type] })
+}
+
+// requireFindings asserts that the entries with the tag prefix are exactly want, as "TAG key=value ... [servers]".
+func requireFindings(t *testing.T, entries []*logger.Entry, prefix string, want ...string) {
+	t.Helper()
+	var got []string
+	for _, entry := range entries {
+		if entry == nil || !strings.HasPrefix(entry.Tag, prefix) {
+			continue
+		}
+		line := entry.Tag
+		for _, key := range slices.Sorted(maps.Keys(entry.Args)) {
+			if key != "servers" {
+				line += fmt.Sprintf(" %s=%v", key, entry.Args[key])
+			}
+		}
+		if _, ok := entry.Args["servers"]; ok {
+			line += fmt.Sprintf(" %v", tctest.ServerNames(t, entry.Args))
+		}
+		got = append(got, line)
+	}
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Fatalf("findings:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	tctest.RequireTags(t, entries, tctest.TagsWithPrefix(entries, prefix)...)
+}
+
+// secureResponse builds a response with the DNSSEC bits to a query for apex.
+func secureResponse(apex string, qtype uint16, opts ...tctest.MsgOpt) packet.Packet {
+	return tctest.Response(append([]tctest.MsgOpt{tctest.Question(apex, qtype), tctest.Secure()}, opts...)...)
+}
+
+func ds03Key(apex string) *dns.DNSKEY {
+	return tctest.DNSKEYRR(apex, 8, tctest.PublicKey("AwEAAc=="))
+}
+
+// ds03NSEC3 builds a NODATA response to the NSEC query with one unsalted NSEC3 at the hash of apex.
+func ds03NSEC3(apex string, hash uint8, flags uint8) packet.Packet {
+	rr := nsec3Record(apex, strings.TrimSuffix(apex, "."), dns.TypeNS, dns.TypeSOA, dns.TypeRRSIG, dns.TypeDNSKEY, dns.TypeNSEC3PARAM)
+	rr.Hash, rr.Flags = hash, flags
+	return secureResponse(apex, dns.TypeNSEC, tctest.Authority(soaRecord(apex), rr))
+}
+
+// runDS03 runs DNSSEC03 for the zone against the servers.
+func runDS03(t *testing.T, zoneName string, servers ...tagServer) []*logger.Entry {
+	t.Helper()
+	ctx := tctest.Context(t)
+	var nss []nameserver.Nameserver
+	for _, s := range servers {
+		nss = append(nss, s.nameserver(t, ctx))
+	}
+	tctest.Stub(t, &authoritativeNS, func(context.Context, *zone.Zone) ([]nameserver.Nameserver, error) { return nss, nil })
+	z := zone.Zone{Name: dnsname.New(zoneName)}
+	entries, err := DNSSEC03(ctx, &z)
+	if err != nil {
+		t.Fatalf("dnssec03: %v", err)
+	}
+	return entries
+}
+
+func TestDNSSEC03Tags(t *testing.T) {
+	respond := func(qtype uint16, opts ...tctest.MsgOpt) packet.Packet {
+		return secureResponse("example", qtype, opts...)
+	}
+	nsec3 := func(hash uint8, flags uint8) packet.Packet { return ds03NSEC3("example", hash, flags) }
+	server := func(n int, dnskey packet.Packet, nsec packet.Packet) tagServer {
+		return tagServer{fmt.Sprintf("ns%d", n), fmt.Sprintf("192.0.2.%d", n), map[string]packet.Packet{"DNSKEY": dnskey, "NSEC": nsec}}
+	}
+	signed := dnskeyPacket("example", ds03Key("example"))
+	unsigned := respond(dns.TypeDNSKEY, tctest.Authority(soaRecord("example")))
+	noNSEC3 := respond(dns.TypeNSEC, tctest.Authority(soaRecord("example")))
+
+	cases := []struct {
+		name    string
+		servers []tagServer
+		want    []string
+	}{
+		{"recommended parameters", []tagServer{server(1, signed, nsec3(1, 0x00))}, []string{
+			"DS03_LEGAL_HASH_ALGO [ns1]", "DS03_NSEC3_OPT_OUT_DISABLED [ns1]", "DS03_LEGAL_ITERATION_VALUE [ns1]", "DS03_LEGAL_EMPTY_SALT [ns1]"}},
+		{"lowest unassigned flag", []tagServer{server(1, signed, nsec3(1, 0x02))}, []string{
+			"DS03_UNASSIGNED_FLAG_USED int=6 [ns1]", "DS03_NSEC3_OPT_OUT_DISABLED [ns1]",
+			"DS03_LEGAL_HASH_ALGO [ns1]", "DS03_LEGAL_ITERATION_VALUE [ns1]", "DS03_LEGAL_EMPTY_SALT [ns1]"}},
+		{"highest unassigned flag and opt-out", []tagServer{server(1, signed, nsec3(1, 0x81))}, []string{
+			"DS03_UNASSIGNED_FLAG_USED int=0 [ns1]", "DS03_NSEC3_OPT_OUT_ENABLED_TLD [ns1]",
+			"DS03_LEGAL_HASH_ALGO [ns1]", "DS03_LEGAL_ITERATION_VALUE [ns1]", "DS03_LEGAL_EMPTY_SALT [ns1]"}},
+		{"different flags", []tagServer{server(1, signed, nsec3(1, 0x00)), server(2, signed, nsec3(1, 0x01))}, []string{
+			"DS03_INCONSISTENT_NSEC3_FLAGS", "DS03_NSEC3_OPT_OUT_DISABLED [ns1]", "DS03_NSEC3_OPT_OUT_ENABLED_TLD [ns2]",
+			"DS03_LEGAL_HASH_ALGO [ns1 ns2]", "DS03_LEGAL_ITERATION_VALUE [ns1 ns2]", "DS03_LEGAL_EMPTY_SALT [ns1 ns2]"}},
+		{"different hash algorithms", []tagServer{server(1, signed, nsec3(1, 0x00)), server(2, signed, nsec3(2, 0x00))}, []string{
+			"DS03_INCONSISTENT_HASH_ALGO", "DS03_LEGAL_HASH_ALGO [ns1]", "DS03_ILLEGAL_HASH_ALGO algo_num=2 [ns2]",
+			"DS03_NSEC3_OPT_OUT_DISABLED [ns1 ns2]", "DS03_LEGAL_ITERATION_VALUE [ns1 ns2]", "DS03_LEGAL_EMPTY_SALT [ns1 ns2]"}},
+		{"unsigned zone", []tagServer{server(1, unsigned, noNSEC3), server(2, unsigned, noNSEC3)}, []string{
+			"DS03_NO_DNSSEC_SUPPORT [ns1 ns2]"}},
+		{"one server without DNSKEY, one with SERVFAIL", []tagServer{
+			server(1, signed, noNSEC3), server(2, unsigned, noNSEC3), server(3, respond(dns.TypeDNSKEY, tctest.Rcode(dns.RcodeServerFailure)), noNSEC3)}, []string{
+			"DS03_SERVER_NO_DNSSEC_SUPPORT [ns2]", "DS03_NO_NSEC3 [ns1]"}},
+		{"one server without NSEC3", []tagServer{server(1, signed, nsec3(1, 0x00)), server(2, signed, noNSEC3)}, []string{
+			"DS03_SERVER_NO_NSEC3 [ns2]", "DS03_LEGAL_HASH_ALGO [ns1]", "DS03_NSEC3_OPT_OUT_DISABLED [ns1]",
+			"DS03_LEGAL_ITERATION_VALUE [ns1]", "DS03_LEGAL_EMPTY_SALT [ns1]"}},
+		{"no response to NSEC", []tagServer{{"ns1", "192.0.2.1", map[string]packet.Packet{"DNSKEY": signed}}}, []string{
+			"DS03_NO_RESPONSE_NSEC_QUERY [ns1]"}},
+		{"error responses to NSEC", []tagServer{
+			server(1, signed, respond(dns.TypeNSEC, tctest.Rcode(dns.RcodeServerFailure))),
+			server(2, signed, respond(dns.TypeNSEC, tctest.NotAuthoritative()))}, []string{
+			"DS03_ERROR_RESPONSE_NSEC_QUERY [ns1 ns2]"}},
+		{"two names on one address", []tagServer{
+			{"ns1", "192.0.2.1", map[string]packet.Packet{"DNSKEY": unsigned}}, {"ns2", "192.0.2.1", map[string]packet.Packet{"DNSKEY": unsigned}}}, []string{
+			"DS03_NO_DNSSEC_SUPPORT [ns1]"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			requireFindings(t, runDS03(t, "example", tc.servers...), "DS03_", tc.want...)
+		})
+	}
+}
+
+func TestDNSSEC03OptOutByZone(t *testing.T) {
+	for zoneName, tag := range map[string]string{
+		".":           "DS03_NSEC3_OPT_OUT_ENABLED_TLD",
+		"example":     "DS03_NSEC3_OPT_OUT_ENABLED_TLD",
+		"sub.example": "DS03_NSEC3_OPT_OUT_ENABLED_NON_TLD",
+	} {
+		t.Run(zoneName, func(t *testing.T) {
+			entries := runDS03(t, zoneName, tagServer{"ns1", "192.0.2.1", map[string]packet.Packet{
+				"DNSKEY": dnskeyPacket(zoneName, ds03Key(zoneName)), "NSEC": ds03NSEC3(zoneName, 1, 0x01)}})
+			requireFindings(t, entries, "DS03_NSEC3_OPT_OUT_", tag+" [ns1]")
+		})
 	}
 }
 
@@ -4904,7 +5052,7 @@ func TestDNSSEC15ParallelQueries(t *testing.T) {
 
 		profile.Effective().Resolver.Defaults.Parallel = 2
 
-		cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+		cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 		cds.KeyTag = 12345
 		cds.Algorithm = 8
 		cds.DigestType = 2
@@ -4987,13 +5135,13 @@ func TestDNSSEC15ParallelQueries(t *testing.T) {
 func TestDNSSEC15IgnoresNonMUSTCDSDigest(t *testing.T) {
 	ctx := tctest.Context(t)
 
-	cdsSHA256 := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdsSHA256 := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdsSHA256.KeyTag = 12345
 	cdsSHA256.Algorithm = 8
 	cdsSHA256.DigestType = 2
 	cdsSHA256.Digest = "DEADBEEF"
 
-	cdsSHA1 := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdsSHA1 := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdsSHA1.KeyTag = 12345
 	cdsSHA1.Algorithm = 8
 	cdsSHA1.DigestType = 1
@@ -5052,13 +5200,13 @@ func TestDNSSEC15IgnoresNonMUSTCDSDigest(t *testing.T) {
 func TestDNSSEC15InconsistencyOnMUSTCDSDigest(t *testing.T) {
 	ctx := tctest.Context(t)
 
-	cdsA := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdsA := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdsA.KeyTag = 12345
 	cdsA.Algorithm = 8
 	cdsA.DigestType = 2
 	cdsA.Digest = "DEADBEEF"
 
-	cdsB := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdsB := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdsB.KeyTag = 12345
 	cdsB.Algorithm = 8
 	cdsB.DigestType = 2
@@ -5108,13 +5256,13 @@ func TestDNSSEC15InconsistencyOnMUSTCDSDigest(t *testing.T) {
 func TestDNSSEC15MismatchOnAlgorithmDifference(t *testing.T) {
 	ctx := tctest.Context(t)
 
-	cdnskey := &dns.CDNSKEY{DNSKEY: dns.DNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdnskey := &dns.CDNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdnskey.Flags = dns.FlagZONE
 	cdnskey.Protocol = 3
 	cdnskey.Algorithm = 13
 	cdnskey.PublicKey = "AwEAAc=="
 
-	cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cds.KeyTag = cdnskey.KeyTag()
 	cds.Algorithm = 8
 	cds.DigestType = 2
@@ -5152,7 +5300,7 @@ func TestDNSSEC15MismatchOnAlgorithmDifference(t *testing.T) {
 func TestDNSSEC16CDSWithoutDNSKEY(t *testing.T) {
 	ctx := tctest.Context(t)
 
-	cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cds.KeyTag = 12345
 	cds.Algorithm = 8
 	cds.DigestType = 1
@@ -5259,7 +5407,7 @@ func TestDNSSEC16ParallelQueries(t *testing.T) {
 
 		profile.Effective().Resolver.Defaults.Parallel = 2
 
-		cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+		cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 		cds.KeyTag = 12345
 		cds.Algorithm = 8
 		cds.DigestType = 2
@@ -5337,7 +5485,7 @@ func TestDNSSEC16ParallelQueries(t *testing.T) {
 func TestDNSSEC17CDNSKEYWithoutDNSKEY(t *testing.T) {
 	ctx := tctest.Context(t)
 
-	cdnskey := &dns.CDNSKEY{DNSKEY: dns.DNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdnskey := &dns.CDNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdnskey.Flags = dns.FlagZONE
 	cdnskey.Protocol = 3
 	cdnskey.Algorithm = 8
@@ -5444,7 +5592,7 @@ func TestDNSSEC17ParallelQueries(t *testing.T) {
 
 		profile.Effective().Resolver.Defaults.Parallel = 2
 
-		cdnskey := &dns.CDNSKEY{DNSKEY: dns.DNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+		cdnskey := &dns.CDNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 		cdnskey.Flags = dns.FlagZONE | dns.FlagSEP
 		cdnskey.Protocol = 3
 		cdnskey.Algorithm = 8
@@ -5527,13 +5675,13 @@ func TestDNSSEC18NoMatchRRSIGDS(t *testing.T) {
 
 	ds := tctest.DSRR("example", keytag, 8, 1, "DEADBEEF")
 
-	cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cds.KeyTag = keytag
 	cds.Algorithm = 8
 	cds.DigestType = 1
 	cds.Digest = "DEADBEEF"
 
-	cdnskey := &dns.CDNSKEY{DNSKEY: dns.DNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdnskey := &dns.CDNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdnskey.Flags = dns.FlagZONE
 	cdnskey.Protocol = 3
 	cdnskey.Algorithm = 8
@@ -5641,13 +5789,13 @@ func TestDNSSEC18ParallelQueries(t *testing.T) {
 
 		ds := tctest.DSRR("example", keytag, 8, 1, "DEADBEEF")
 
-		cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+		cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 		cds.KeyTag = keytag
 		cds.Algorithm = 8
 		cds.DigestType = 1
 		cds.Digest = "DEADBEEF"
 
-		cdnskey := &dns.CDNSKEY{DNSKEY: dns.DNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+		cdnskey := &dns.CDNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 		cdnskey.Flags = dns.FlagZONE
 		cdnskey.Protocol = 3
 		cdnskey.Algorithm = 8
@@ -5753,13 +5901,13 @@ func TestDNSSEC18ParallelOutputStable(t *testing.T) {
 
 		ds := tctest.DSRR("example", keytag, 8, 1, "DEADBEEF")
 
-		cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+		cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 		cds.KeyTag = keytag
 		cds.Algorithm = 8
 		cds.DigestType = 1
 		cds.Digest = "DEADBEEF"
 
-		cdnskey := &dns.CDNSKEY{DNSKEY: dns.DNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+		cdnskey := &dns.CDNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 		cdnskey.Flags = dns.FlagZONE
 		cdnskey.Protocol = 3
 		cdnskey.Algorithm = 8
@@ -5865,7 +6013,7 @@ func TestDNSSEC18CDSMatchesDS(t *testing.T) {
 	// DS and CDS have identical (KeyTag,Algorithm,DigestType,Digest) tuples.
 	ds := tctest.DSRR("example", keytag, 8, 2, "DEADBEEF")
 
-	cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cds.KeyTag = keytag
 	cds.Algorithm = 8
 	cds.DigestType = 2
@@ -5923,7 +6071,7 @@ func TestDNSSEC18CDSRolloverSignaled(t *testing.T) {
 
 	// CDS has a different keytag/digest than the parent DS → rollover signaled.
 	newKeytag := keytag + 1
-	cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cds.KeyTag = newKeytag
 	cds.Algorithm = 8
 	cds.DigestType = 2
@@ -6239,7 +6387,7 @@ func TestDNSSEC18CDSDeleteOnlySkipsContentComparison(t *testing.T) {
 	ds := tctest.DSRR("example", keytag, 8, 2, "DEADBEEF")
 
 	// DELETE sentinel: Algorithm == 0 per RFC 8078.
-	cdsDelete := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdsDelete := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdsDelete.KeyTag = 0
 	cdsDelete.Algorithm = 0
 	cdsDelete.DigestType = 0
@@ -6290,13 +6438,13 @@ func TestDNSSEC18CDSBothOldAndNewKeyMidRollover(t *testing.T) {
 
 	ds := tctest.DSRR("example", keytagOld, 8, 2, "AABB")
 
-	cdsOld := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdsOld := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdsOld.KeyTag = keytagOld
 	cdsOld.Algorithm = 8
 	cdsOld.DigestType = 2
 	cdsOld.Digest = "AABB"
 
-	cdsNew := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdsNew := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdsNew.KeyTag = keytagNew
 	cdsNew.Algorithm = 8
 	cdsNew.DigestType = 2

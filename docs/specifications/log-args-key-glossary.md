@@ -53,7 +53,7 @@ name; the query trace applies that full set to nameserver and query names.
 
 | Key | Type | Meaning | Notes |
 | --- | --- | --- | --- |
-| `servers` | `array<object>` | Endpoint list for machine use. | Items use `{ "ns": "...", "address": "..." }`; the items of `CAN_NOT_BE_RESOLVED` and `NO_RESOLUTION` add the [address outcome keys](#address-outcome-keys), and the items of `SIBLING_GLUE_CYCLE` add `loop_name`. |
+| `servers` | `array<object>` | Endpoint list for machine use. | Items use `{ "ns": "...", "address": "..." }`, and each endpoint is listed once; the items of `CAN_NOT_BE_RESOLVED` and `NO_RESOLUTION` add the [address outcome keys](#address-outcome-keys), and the items of `SIBLING_GLUE_CYCLE` add `loop_name`. |
 | `addresses` | `array<string>` | IP address list. | |
 | `asns` | `array<int>` | ASN list. | Integer ASN values. |
 | `prefixes` | `array<string>` | CIDR prefix list. | |

@@ -124,7 +124,7 @@ DNSSEC DNSSEC08 TEST_CASE_START DEBUG {"testcase":"DNSSEC08"}
 DNSSEC DNSSEC09 DS09_SOA_RRSIG_VALID INFO {"addresses":["144.217.93.2","185.108.181.191","185.108.181.192","2001:41d0:401:3100::7162","2607:5300:201:3100::2f69","92.222.76.179"]}
 DNSSEC DNSSEC09 TEST_CASE_END DEBUG {"testcase":"DNSSEC09"}
 DNSSEC DNSSEC09 TEST_CASE_START DEBUG {"testcase":"DNSSEC09"}
-DNSSEC DNSSEC10 DS10_HAS_NSEC INFO {"servers":[{"address":"185.108.181.191","ns":"nsa.tld.md"},{"address":"185.108.181.191","ns":"nsa.tld.md"},{"address":"185.108.181.192","ns":"nsb.tld.md"},{"address":"185.108.181.192","ns":"nsb.tld.md"},{"address":"144.217.93.2","ns":"nsc.dns.md"},{"address":"144.217.93.2","ns":"nsc.dns.md"},{"address":"2607:5300:201:3100::2f69","ns":"nsc.dns.md"},{"address":"2607:5300:201:3100::2f69","ns":"nsc.dns.md"},{"address":"2001:41d0:401:3100::7162","ns":"nsf.dns.md"},{"address":"2001:41d0:401:3100::7162","ns":"nsf.dns.md"},{"address":"92.222.76.179","ns":"nsf.dns.md"},{"address":"92.222.76.179","ns":"nsf.dns.md"}]}
+DNSSEC DNSSEC10 DS10_HAS_NSEC INFO {"servers":[{"address":"185.108.181.191","ns":"nsa.tld.md"},{"address":"185.108.181.192","ns":"nsb.tld.md"},{"address":"144.217.93.2","ns":"nsc.dns.md"},{"address":"2607:5300:201:3100::2f69","ns":"nsc.dns.md"},{"address":"2001:41d0:401:3100::7162","ns":"nsf.dns.md"},{"address":"92.222.76.179","ns":"nsf.dns.md"}]}
 DNSSEC DNSSEC10 TEST_CASE_END DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC10 TEST_CASE_START DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC11 DS11_CONSISTENT_SIGNED INFO {}

@@ -124,7 +124,7 @@ DNSSEC DNSSEC08 TEST_CASE_START DEBUG {"testcase":"DNSSEC08"}
 DNSSEC DNSSEC09 DS09_SOA_RRSIG_VALID INFO {"addresses":["107.6.178.178","119.81.34.90","185.159.197.160","185.159.198.160","2620:10a:80aa::160","2620:10a:80ab::160"]}
 DNSSEC DNSSEC09 TEST_CASE_END DEBUG {"testcase":"DNSSEC09"}
 DNSSEC DNSSEC09 TEST_CASE_START DEBUG {"testcase":"DNSSEC09"}
-DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"185.159.197.160","ns":"root-c1.pknic.pk"},{"address":"185.159.197.160","ns":"root-c1.pknic.pk"},{"address":"2620:10a:80aa::160","ns":"root-c1.pknic.pk"},{"address":"2620:10a:80aa::160","ns":"root-c1.pknic.pk"},{"address":"185.159.198.160","ns":"root-c2.pknic.pk"},{"address":"185.159.198.160","ns":"root-c2.pknic.pk"},{"address":"2620:10a:80ab::160","ns":"root-c2.pknic.pk"},{"address":"2620:10a:80ab::160","ns":"root-c2.pknic.pk"},{"address":"107.6.178.178","ns":"root-e.pknic.pk"},{"address":"107.6.178.178","ns":"root-e.pknic.pk"},{"address":"119.81.34.90","ns":"root-s.pknic.pk"},{"address":"119.81.34.90","ns":"root-s.pknic.pk"}]}
+DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"185.159.197.160","ns":"root-c1.pknic.pk"},{"address":"2620:10a:80aa::160","ns":"root-c1.pknic.pk"},{"address":"185.159.198.160","ns":"root-c2.pknic.pk"},{"address":"2620:10a:80ab::160","ns":"root-c2.pknic.pk"},{"address":"107.6.178.178","ns":"root-e.pknic.pk"},{"address":"119.81.34.90","ns":"root-s.pknic.pk"}]}
 DNSSEC DNSSEC10 TEST_CASE_END DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC10 TEST_CASE_START DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC11 DS11_CONSISTENT_SIGNED INFO {}

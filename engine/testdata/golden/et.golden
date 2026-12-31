@@ -114,7 +114,7 @@ DNSSEC DNSSEC08 TEST_CASE_START DEBUG {"testcase":"DNSSEC08"}
 DNSSEC DNSSEC09 DS09_SOA_RRSIG_VALID INFO {"addresses":["196.188.116.180","196.188.116.181","197.156.74.192","197.156.74.193"]}
 DNSSEC DNSSEC09 TEST_CASE_END DEBUG {"testcase":"DNSSEC09"}
 DNSSEC DNSSEC09 TEST_CASE_START DEBUG {"testcase":"DNSSEC09"}
-DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"197.156.74.192","ns":"a.nic.et"},{"address":"197.156.74.192","ns":"a.nic.et"},{"address":"197.156.74.193","ns":"b.nic.et"},{"address":"197.156.74.193","ns":"b.nic.et"},{"address":"196.188.116.180","ns":"c.nic.et"},{"address":"196.188.116.180","ns":"c.nic.et"},{"address":"196.188.116.181","ns":"d.nic.et"},{"address":"196.188.116.181","ns":"d.nic.et"}]}
+DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"197.156.74.192","ns":"a.nic.et"},{"address":"197.156.74.193","ns":"b.nic.et"},{"address":"196.188.116.180","ns":"c.nic.et"},{"address":"196.188.116.181","ns":"d.nic.et"}]}
 DNSSEC DNSSEC10 TEST_CASE_END DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC10 TEST_CASE_START DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC11 DS11_CONSISTENT_SIGNED INFO {}

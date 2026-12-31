@@ -135,7 +135,7 @@ DNSSEC DNSSEC08 TEST_CASE_START DEBUG {"testcase":"DNSSEC08"}
 DNSSEC DNSSEC09 DS09_SOA_RRSIG_VALID INFO {"addresses":["194.0.24.5","194.0.25.16","194.0.26.5","2001:678:20::16","2001:678:24::5","2001:67c:10e0::5"]}
 DNSSEC DNSSEC09 TEST_CASE_END DEBUG {"testcase":"DNSSEC09"}
 DNSSEC DNSSEC09 TEST_CASE_START DEBUG {"testcase":"DNSSEC09"}
-DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"194.0.25.16","ns":"a.dns.nic.berlin"},{"address":"194.0.25.16","ns":"a.dns.nic.berlin"},{"address":"2001:678:20::16","ns":"a.dns.nic.berlin"},{"address":"2001:678:20::16","ns":"a.dns.nic.berlin"},{"address":"194.0.26.5","ns":"m.dns.nic.berlin"},{"address":"194.0.26.5","ns":"m.dns.nic.berlin"},{"address":"2001:67c:10e0::5","ns":"m.dns.nic.berlin"},{"address":"2001:67c:10e0::5","ns":"m.dns.nic.berlin"},{"address":"194.0.24.5","ns":"n.dns.nic.berlin"},{"address":"194.0.24.5","ns":"n.dns.nic.berlin"},{"address":"2001:678:24::5","ns":"n.dns.nic.berlin"},{"address":"2001:678:24::5","ns":"n.dns.nic.berlin"}]}
+DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"194.0.25.16","ns":"a.dns.nic.berlin"},{"address":"2001:678:20::16","ns":"a.dns.nic.berlin"},{"address":"194.0.26.5","ns":"m.dns.nic.berlin"},{"address":"2001:67c:10e0::5","ns":"m.dns.nic.berlin"},{"address":"194.0.24.5","ns":"n.dns.nic.berlin"},{"address":"2001:678:24::5","ns":"n.dns.nic.berlin"}]}
 DNSSEC DNSSEC10 TEST_CASE_END DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC10 TEST_CASE_START DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC11 DS11_CONSISTENT_SIGNED INFO {}

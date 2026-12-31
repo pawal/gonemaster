@@ -142,7 +142,7 @@ DNSSEC DNSSEC08 TEST_CASE_START DEBUG {"testcase":"DNSSEC08"}
 DNSSEC DNSSEC09 DS09_SOA_RRSIG_VALID INFO {"addresses":["144.120.146.1","144.120.146.65","185.28.194.194","185.38.108.108","2001:500:14:6138:ad::1","204.61.216.138","2402:2940:100:100c::1","2402:2940:100:100d::1"]}
 DNSSEC DNSSEC09 TEST_CASE_END DEBUG {"testcase":"DNSSEC09"}
 DNSSEC DNSSEC09 TEST_CASE_START DEBUG {"testcase":"DNSSEC09"}
-DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"144.120.146.1","ns":"ns1.fj"},{"address":"144.120.146.1","ns":"ns1.fj"},{"address":"2402:2940:100:100c::1","ns":"ns1.fj"},{"address":"2402:2940:100:100c::1","ns":"ns1.fj"},{"address":"144.120.146.65","ns":"ns2.fj"},{"address":"144.120.146.65","ns":"ns2.fj"},{"address":"2402:2940:100:100d::1","ns":"ns2.fj"},{"address":"2402:2940:100:100d::1","ns":"ns2.fj"},{"address":"185.38.108.108","ns":"ns3.fj"},{"address":"185.38.108.108","ns":"ns3.fj"},{"address":"185.28.194.194","ns":"ns4.fj"},{"address":"185.28.194.194","ns":"ns4.fj"},{"address":"2001:500:14:6138:ad::1","ns":"ns5.fj"},{"address":"2001:500:14:6138:ad::1","ns":"ns5.fj"},{"address":"204.61.216.138","ns":"ns5.fj"},{"address":"204.61.216.138","ns":"ns5.fj"}]}
+DNSSEC DNSSEC10 DS10_HAS_NSEC3 INFO {"servers":[{"address":"144.120.146.1","ns":"ns1.fj"},{"address":"2402:2940:100:100c::1","ns":"ns1.fj"},{"address":"144.120.146.65","ns":"ns2.fj"},{"address":"2402:2940:100:100d::1","ns":"ns2.fj"},{"address":"185.38.108.108","ns":"ns3.fj"},{"address":"185.28.194.194","ns":"ns4.fj"},{"address":"2001:500:14:6138:ad::1","ns":"ns5.fj"},{"address":"204.61.216.138","ns":"ns5.fj"}]}
 DNSSEC DNSSEC10 TEST_CASE_END DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC10 TEST_CASE_START DEBUG {"testcase":"DNSSEC10"}
 DNSSEC DNSSEC11 DS11_CONSISTENT_SIGNED INFO {}

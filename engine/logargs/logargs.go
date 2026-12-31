@@ -5,7 +5,9 @@
 package logargs
 
 import (
+	"maps"
 	"net/netip"
+	"slices"
 	"sort"
 	"strings"
 
@@ -60,7 +62,7 @@ func SetNS(args map[string]any, name string, address string) {
 	}
 }
 
-// Servers builds canonical structured endpoint list data.
+// Servers builds canonical structured endpoint list data, each endpoint once.
 //
 // Output key:
 // - "servers": []map[string]any{{"ns": "...", "address": "..."}, ...}
@@ -90,7 +92,7 @@ func Servers(items []Server) map[string]any {
 		rightAddr, _ := servers[j]["address"].(string)
 		return leftAddr < rightAddr
 	})
-	return map[string]any{"servers": servers}
+	return map[string]any{"servers": slices.CompactFunc(servers, maps.Equal[map[string]any, map[string]any])}
 }
 
 // ServersFromNameservers converts nameserver-like values to canonical servers data.

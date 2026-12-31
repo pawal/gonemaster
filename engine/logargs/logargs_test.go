@@ -1,6 +1,10 @@
 package logargs
 
-import "testing"
+import (
+	"maps"
+	"slices"
+	"testing"
+)
 
 type fakeNS struct {
 	name string
@@ -68,6 +72,20 @@ func TestServersDeterministicOrdering(t *testing.T) {
 	}
 	if raw[3]["address"] != "2001:db8::53" {
 		t.Fatalf("unexpected fourth server address: %#v", raw[3])
+	}
+}
+
+func TestServersListsEachEndpointOnce(t *testing.T) {
+	got := ServersFromValues([]string{"ns1.example/192.0.2.1", "ns2.example/192.0.2.1", "NS1.example./192.0.2.1", "ns1.example/192.0.2.2", "ns1.example"})
+	want := []map[string]any{
+		{"ns": "ns1.example"},
+		{"ns": "ns1.example", "address": "192.0.2.1"},
+		{"ns": "ns1.example", "address": "192.0.2.2"},
+		{"ns": "ns2.example", "address": "192.0.2.1"},
+	}
+	servers, _ := got["servers"].([]map[string]any)
+	if !slices.EqualFunc(servers, want, maps.Equal[map[string]any, map[string]any]) {
+		t.Fatalf("servers = %v, want %v", servers, want)
 	}
 }
 

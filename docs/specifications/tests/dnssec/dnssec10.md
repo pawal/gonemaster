@@ -219,8 +219,8 @@ After the per-nameserver phase, with:
 | `DS10_EXPECTED_NSEC_NSEC3_MISSING` | Nameserver had DNSKEY support but did not provide expected NSEC/NSEC3 evidence (RFC 4035 section 3.1.3.1, RFC 5155 section 7.2.3). |
 | `DS10_HAS_NSEC` | Zone behavior is consistently NSEC-only for observed nameservers. |
 | `DS10_HAS_NSEC3` | Zone behavior is consistently NSEC3-only for observed nameservers. |
-| `DS10_INCONSISTENT_NSEC` | NSEC evidence is inconsistent across nameservers. |
-| `DS10_INCONSISTENT_NSEC3` | NSEC3 evidence is inconsistent across nameservers. |
+| `DS10_INCONSISTENT_NSEC` | A nameserver returned NSEC evidence for only one of the two queries, and no NSEC3 evidence. |
+| `DS10_INCONSISTENT_NSEC3` | A nameserver returned NSEC3 evidence for only one of the two queries, and no NSEC evidence. |
 | `DS10_INCONSISTENT_NSEC_NSEC3` | At least one nameserver uses NSEC-only and at least one uses NSEC3-only, with no nameserver exhibiting both simultaneously. |
 | `DS10_MIXED_NSEC_NSEC3` | At least one nameserver shows both NSEC and NSEC3 behavior. |
 | `DS10_NONSTANDARD_NSEC_RESPONSE` | NSEC query returned NSEC in the authority section instead of the answer section (RFC 4470 white-lies or RFC 9824 section 3.2 compact denial). |
@@ -265,8 +265,8 @@ After the per-nameserver phase, with:
 | `DS10_EXPECTED_NSEC_NSEC3_MISSING` | `servers` | `array<object>` | Structured nameserver identities (`{ns,address}` object). |
 | `DS10_HAS_NSEC` | `servers` | `array<object>` | Structured nameserver identities (`{ns,address}` object). |
 | `DS10_HAS_NSEC3` | `servers` | `array<object>` | Structured nameserver identities (`{ns,address}` object). |
-| `DS10_INCONSISTENT_NSEC` | `servers` | `array<object>` | Structured nameserver identities (`{ns,address}` object). |
-| `DS10_INCONSISTENT_NSEC3` | `servers` | `array<object>` | Structured nameserver identities (`{ns,address}` object). |
+| `DS10_INCONSISTENT_NSEC` | `servers` | `array<object>` | Inconsistent nameservers as `{ns,address}` items. |
+| `DS10_INCONSISTENT_NSEC3` | `servers` | `array<object>` | Inconsistent nameservers as `{ns,address}` items. |
 | `DS10_INCONSISTENT_NSEC_NSEC3` | `servers` | `array<object>` | Structured nameserver identities (`{ns,address}` object). |
 | `DS10_MIXED_NSEC_NSEC3` | `servers` | `array<object>` | Structured nameserver identities (`{ns,address}` object). |
 | `DS10_NONSTANDARD_NSEC_RESPONSE` | `servers` | `array<object>` | Structured nameserver identities (`{ns,address}` object) that placed the NSEC RR in the authority section. |
@@ -368,7 +368,7 @@ After the per-nameserver phase, with:
 
 The following behaviors are implementation choices, not mandated by RFC 4034, RFC 4035, RFC 5155, RFC 4470 or RFC 9824:
 
-- **Reference time source**: RRSIG validity checks use wall-clock time (`time.Now().UTC()`) as the reference "now".  RFC 4034 section 3.1.5 requires checking whether signatures are currently valid; using wall-clock time rather than packet timestamps (as `dnssec04` does) is an implementation choice appropriate for aggregate multi-nameserver analysis where a single consistent reference point is preferred.
+- **Reference time source**: RRSIG validity checks (RFC 4034 section 3.1.5) use the run time: `RunRequest.Now` when it is set, otherwise the wall clock when the testcase starts. All nameservers are checked against the same time. `dnssec04` uses packet timestamps instead.
 - **Deduplication by IP**: The nameserver set is built by IP address; delegation and zone NS entries sharing the same IP are merged.  First-seen nameserver identity string (`name/ip`) is used in output arguments.  The protocol does not specify how to handle NS records for the same IP from different sources.
 - **`servers` vs `addresses` argument name**: Most DS10 tags use `servers` (nameserver identity strings) while `DS10_ALGO_NOT_SUPPORTED_BY_ZM` uses `addresses` (raw IPs from the signature verification path).  This asymmetry is an implementation-defined output format.
 - **RFC 4470 / RFC 9824 white-lies NSEC handling**: When the NSEC query returns a NODATA response with NSEC in the authority section (rather than NSEC in the answer section), this is recognized as NSEC evidence from an on-line signing / minimally covering NSEC (RFC 4470) or compact denial of existence (RFC 9824) implementation.  RFC 9824 section 7.2 explicitly permits dynamically generated NSEC records for owner names that don't exist or are ENTs, relaxing the RFC 4035 section 2.3 constraint.  The synthesized NSEC record's type bitmap intentionally excludes the queried type (NSEC) and may include normally-forbidden types (NSEC3PARAM), so type-list validation is skipped for this record.  All other checks (SOA, count, apex owner, signature) are performed normally.  For consistency purposes this evidence is treated identically to NSEC-in-answer.
@@ -379,6 +379,6 @@ The following behaviors are implementation choices, not mandated by RFC 4034, RF
 ## Edge Cases And Limitations
 - Nameserver processing is deduplicated by IP; all DS10 output tags except `DS10_ALGO_NOT_SUPPORTED_BY_ZM` report `servers` as nameserver identity strings (`name/ip`) rather than raw IPs.
 - `DS10_NSEC_NO_VERIFIED_SIGNATURE` and `DS10_NSEC3_NO_VERIFIED_SIGNATURE` are suppressed per nameserver when at least one signature verifies for that nameserver.
-- Signature validity checks use testcase wall-clock time (`time.Now().UTC()`), not packet capture timestamps.
+- Signature validity checks use the run time, not packet capture timestamps.
 - An NSEC3 record with more than 50 iterations in the NODATA response to the `NSEC` query yields neither `DS10_NSEC3_MISMATCHES_APEX` nor `DS10_NSEC3_ERR_TYPE_LIST`; its signatures are checked. DNSSEC03 reports the iteration count.
 - An RRSIG past the first 8 over its RRset is not considered, and a DNSKEY past the first 4 with the key tag and algorithm of an RRSIG is not tried. A zone whose only valid signature or only verifying key lies past a cut is reported from what was considered: an RRSIG that no considered key verifies yields `DS10_NSEC_RRSIG_VERIFY_ERROR` or `DS10_NSEC3_RRSIG_VERIFY_ERROR`.

@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math/big"
 	"net/netip"
 	"os"
@@ -1302,6 +1303,153 @@ func TestDNSSEC03EmptySaltIsLegal(t *testing.T) {
 		if entry != nil && entry.Tag == "DS03_ILLEGAL_SALT_LENGTH" {
 			t.Fatalf("an absent salt must not be reported as illegal: %#v", entry.Args)
 		}
+	}
+}
+
+// tagServer is a nameserver with one fixed response per query type; a type without one gets no response.
+type tagServer struct {
+	name      string
+	ip        string
+	responses map[string]packet.Packet
+}
+
+// nameserver returns the server, with its responses as unpacked from the wire.
+func (s tagServer) nameserver(t *testing.T, ctx context.Context) nameserver.Nameserver {
+	t.Helper()
+	wired := map[string]packet.Packet{}
+	for qtype, resp := range s.responses {
+		wired[qtype] = tctest.Wire(t, resp)
+	}
+	return tctest.NS(t, ctx, s.name, s.ip, func(q tctest.Query) packet.Packet { return wired[q.Type] })
+}
+
+// requireFindings asserts that the entries with the tag prefix are exactly want, as "TAG key=value ... [servers]".
+func requireFindings(t *testing.T, entries []*logger.Entry, prefix string, want ...string) {
+	t.Helper()
+	var got []string
+	for _, entry := range entries {
+		if entry == nil || !strings.HasPrefix(entry.Tag, prefix) {
+			continue
+		}
+		line := entry.Tag
+		for _, key := range slices.Sorted(maps.Keys(entry.Args)) {
+			if key != "servers" {
+				line += fmt.Sprintf(" %s=%v", key, entry.Args[key])
+			}
+		}
+		if _, ok := entry.Args["servers"]; ok {
+			line += fmt.Sprintf(" %v", tctest.ServerNames(t, entry.Args))
+		}
+		got = append(got, line)
+	}
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Fatalf("findings:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	tctest.RequireTags(t, entries, tctest.TagsWithPrefix(entries, prefix)...)
+}
+
+// secureResponse builds a response with the DNSSEC bits to a query for apex.
+func secureResponse(apex string, qtype uint16, opts ...tctest.MsgOpt) packet.Packet {
+	return tctest.Response(append([]tctest.MsgOpt{tctest.Question(apex, qtype), tctest.Secure()}, opts...)...)
+}
+
+func ds03Key(apex string) *dns.DNSKEY {
+	return tctest.DNSKEYRR(apex, 8, tctest.PublicKey("AwEAAc=="))
+}
+
+// ds03NSEC3 builds a NODATA response to the NSEC query with one unsalted NSEC3 at the hash of apex.
+func ds03NSEC3(apex string, hash uint8, flags uint8) packet.Packet {
+	rr := nsec3Record(apex, strings.TrimSuffix(apex, "."), dns.TypeNS, dns.TypeSOA, dns.TypeRRSIG, dns.TypeDNSKEY, dns.TypeNSEC3PARAM)
+	rr.Hash, rr.Flags = hash, flags
+	return secureResponse(apex, dns.TypeNSEC, tctest.Authority(soaRecord(apex), rr))
+}
+
+// runDS03 runs DNSSEC03 for the zone against the servers.
+func runDS03(t *testing.T, zoneName string, servers ...tagServer) []*logger.Entry {
+	t.Helper()
+	ctx := tctest.Context(t)
+	var nss []nameserver.Nameserver
+	for _, s := range servers {
+		nss = append(nss, s.nameserver(t, ctx))
+	}
+	tctest.Stub(t, &authoritativeNS, func(context.Context, *zone.Zone) ([]nameserver.Nameserver, error) { return nss, nil })
+	z := zone.Zone{Name: dnsname.New(zoneName)}
+	entries, err := DNSSEC03(ctx, &z)
+	if err != nil {
+		t.Fatalf("dnssec03: %v", err)
+	}
+	return entries
+}
+
+func TestDNSSEC03Tags(t *testing.T) {
+	respond := func(qtype uint16, opts ...tctest.MsgOpt) packet.Packet {
+		return secureResponse("example", qtype, opts...)
+	}
+	nsec3 := func(hash uint8, flags uint8) packet.Packet { return ds03NSEC3("example", hash, flags) }
+	server := func(n int, dnskey packet.Packet, nsec packet.Packet) tagServer {
+		return tagServer{fmt.Sprintf("ns%d", n), fmt.Sprintf("192.0.2.%d", n), map[string]packet.Packet{"DNSKEY": dnskey, "NSEC": nsec}}
+	}
+	signed := dnskeyPacket("example", ds03Key("example"))
+	unsigned := respond(dns.TypeDNSKEY, tctest.Authority(soaRecord("example")))
+	noNSEC3 := respond(dns.TypeNSEC, tctest.Authority(soaRecord("example")))
+
+	cases := []struct {
+		name    string
+		servers []tagServer
+		want    []string
+	}{
+		{"recommended parameters", []tagServer{server(1, signed, nsec3(1, 0x00))}, []string{
+			"DS03_LEGAL_HASH_ALGO [ns1]", "DS03_NSEC3_OPT_OUT_DISABLED [ns1]", "DS03_LEGAL_ITERATION_VALUE [ns1]", "DS03_LEGAL_EMPTY_SALT [ns1]"}},
+		{"lowest unassigned flag", []tagServer{server(1, signed, nsec3(1, 0x02))}, []string{
+			"DS03_UNASSIGNED_FLAG_USED int=6 [ns1]", "DS03_NSEC3_OPT_OUT_DISABLED [ns1]",
+			"DS03_LEGAL_HASH_ALGO [ns1]", "DS03_LEGAL_ITERATION_VALUE [ns1]", "DS03_LEGAL_EMPTY_SALT [ns1]"}},
+		{"highest unassigned flag and opt-out", []tagServer{server(1, signed, nsec3(1, 0x81))}, []string{
+			"DS03_UNASSIGNED_FLAG_USED int=0 [ns1]", "DS03_NSEC3_OPT_OUT_ENABLED_TLD [ns1]",
+			"DS03_LEGAL_HASH_ALGO [ns1]", "DS03_LEGAL_ITERATION_VALUE [ns1]", "DS03_LEGAL_EMPTY_SALT [ns1]"}},
+		{"different flags", []tagServer{server(1, signed, nsec3(1, 0x00)), server(2, signed, nsec3(1, 0x01))}, []string{
+			"DS03_INCONSISTENT_NSEC3_FLAGS", "DS03_NSEC3_OPT_OUT_DISABLED [ns1]", "DS03_NSEC3_OPT_OUT_ENABLED_TLD [ns2]",
+			"DS03_LEGAL_HASH_ALGO [ns1 ns2]", "DS03_LEGAL_ITERATION_VALUE [ns1 ns2]", "DS03_LEGAL_EMPTY_SALT [ns1 ns2]"}},
+		{"different hash algorithms", []tagServer{server(1, signed, nsec3(1, 0x00)), server(2, signed, nsec3(2, 0x00))}, []string{
+			"DS03_INCONSISTENT_HASH_ALGO", "DS03_LEGAL_HASH_ALGO [ns1]", "DS03_ILLEGAL_HASH_ALGO algo_num=2 [ns2]",
+			"DS03_NSEC3_OPT_OUT_DISABLED [ns1 ns2]", "DS03_LEGAL_ITERATION_VALUE [ns1 ns2]", "DS03_LEGAL_EMPTY_SALT [ns1 ns2]"}},
+		{"unsigned zone", []tagServer{server(1, unsigned, noNSEC3), server(2, unsigned, noNSEC3)}, []string{
+			"DS03_NO_DNSSEC_SUPPORT [ns1 ns2]"}},
+		{"one server without DNSKEY, one with SERVFAIL", []tagServer{
+			server(1, signed, noNSEC3), server(2, unsigned, noNSEC3), server(3, respond(dns.TypeDNSKEY, tctest.Rcode(dns.RcodeServerFailure)), noNSEC3)}, []string{
+			"DS03_SERVER_NO_DNSSEC_SUPPORT [ns2]", "DS03_NO_NSEC3 [ns1]"}},
+		{"one server without NSEC3", []tagServer{server(1, signed, nsec3(1, 0x00)), server(2, signed, noNSEC3)}, []string{
+			"DS03_SERVER_NO_NSEC3 [ns2]", "DS03_LEGAL_HASH_ALGO [ns1]", "DS03_NSEC3_OPT_OUT_DISABLED [ns1]",
+			"DS03_LEGAL_ITERATION_VALUE [ns1]", "DS03_LEGAL_EMPTY_SALT [ns1]"}},
+		{"no response to NSEC", []tagServer{{"ns1", "192.0.2.1", map[string]packet.Packet{"DNSKEY": signed}}}, []string{
+			"DS03_NO_RESPONSE_NSEC_QUERY [ns1]"}},
+		{"error responses to NSEC", []tagServer{
+			server(1, signed, respond(dns.TypeNSEC, tctest.Rcode(dns.RcodeServerFailure))),
+			server(2, signed, respond(dns.TypeNSEC, tctest.NotAuthoritative()))}, []string{
+			"DS03_ERROR_RESPONSE_NSEC_QUERY [ns1 ns2]"}},
+		{"two names on one address", []tagServer{
+			{"ns1", "192.0.2.1", map[string]packet.Packet{"DNSKEY": unsigned}}, {"ns2", "192.0.2.1", map[string]packet.Packet{"DNSKEY": unsigned}}}, []string{
+			"DS03_NO_DNSSEC_SUPPORT [ns1]"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			requireFindings(t, runDS03(t, "example", tc.servers...), "DS03_", tc.want...)
+		})
+	}
+}
+
+func TestDNSSEC03OptOutByZone(t *testing.T) {
+	for zoneName, tag := range map[string]string{
+		".":           "DS03_NSEC3_OPT_OUT_ENABLED_TLD",
+		"example":     "DS03_NSEC3_OPT_OUT_ENABLED_TLD",
+		"sub.example": "DS03_NSEC3_OPT_OUT_ENABLED_NON_TLD",
+	} {
+		t.Run(zoneName, func(t *testing.T) {
+			entries := runDS03(t, zoneName, tagServer{"ns1", "192.0.2.1", map[string]packet.Packet{
+				"DNSKEY": dnskeyPacket(zoneName, ds03Key(zoneName)), "NSEC": ds03NSEC3(zoneName, 1, 0x01)}})
+			requireFindings(t, entries, "DS03_NSEC3_OPT_OUT_", tag+" [ns1]")
+		})
 	}
 }
 

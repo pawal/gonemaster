@@ -20,6 +20,7 @@ All notable changes to all gonemaster components will be documented in this file
 - engine: a run from a cache file logs `MALFORMED_RESPONSE` for each malformed reply in the file
 - cli: `--save` reports on standard error the number of responses the run dropped from its cache
 - cli: `--save` writes the questions the run cancelled as `cancelled` entries, and `--restore` does not list them as missing; a release before this one skips the entries, or rejects the file in strict mode
+- deps: bump undici to 7.30.5 in UI dev dependencies (13 CVEs)
 
 ### Fixed
 

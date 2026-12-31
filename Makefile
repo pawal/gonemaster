@@ -309,12 +309,16 @@ fmt-check:
 race:
 	$(GO) test -race ./...
 
+# Packages that query nameservers in parallel; one pass does not find every race.
+FANOUT_PKGS := ./engine/test/... ./engine/nameserver ./engine/recursor ./engine/nsdiscovery ./engine/zone ./engine/dnssecutil
+
 # Race gate for CI: the engine tree, plus the server tests that share a run
 # store across goroutines. The full server package is excluded because it is
 # three times slower under race instrumentation and covers none of the
 # per-run isolation invariant.
 race-ci:
 	$(GO) test -race -count=1 -timeout 900s ./engine/... ./scoring/...
+	$(GO) test -race -count=8 -timeout 900s $(FANOUT_PKGS)
 	$(GO) test -race -count=1 -timeout 900s -short -run 'HotCache|Queue|Concurren' ./server/
 
 GOLDEN_DIR := engine/testdata/golden

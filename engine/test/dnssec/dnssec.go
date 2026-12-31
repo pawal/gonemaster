@@ -3471,6 +3471,7 @@ func DNSSEC10(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 	if len(groups) > 0 {
 		type nsOutcome struct {
 			groupList                 []string
+			address                   string
 			ignoredNS                 bool
 			withDNSKEY                bool
 			withoutDNSKEY             bool
@@ -3485,8 +3486,8 @@ func DNSSEC10(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 			nsec3paramMismatchesApex  bool
 			nsecMissingSignature      bool
 			nsec3MissingSignature     bool
-			nsecNodataWrongSOA        bool
-			nsec3NodataWrongSOA       bool
+			nsecNodataWrongSOA        []string
+			nsec3NodataWrongSOA       []string
 			nsecNodataMissingSOA      bool
 			nsec3NodataMissingSOA     bool
 			nsecErroneousAnswer       bool
@@ -3520,6 +3521,7 @@ func DNSSEC10(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 				ns := group[0]
 				outcome := nsOutcome{
 					groupList:             nsStrings(group),
+					address:               ns.Address.String(),
 					nsecRRSIGVerifyError:  map[keytagReason]bool{},
 					nsec3RRSIGVerifyError: map[keytagReason]bool{},
 					nsecRRSIGExpired:      map[uint16]bool{},
@@ -3589,7 +3591,7 @@ func DNSSEC10(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 					if len(soaRRs) == 0 {
 						outcome.nsec3NodataMissingSOA = true
 					} else if !rrOwnerMatchesZone(soaRRs[0], z.Name) {
-						outcome.nsec3NodataWrongSOA = true
+						outcome.nsec3NodataWrongSOA = append(outcome.nsec3NodataWrongSOA, dnsname.New(soaRRs[0].Header().Name).String())
 					}
 
 					nsec3RRsRaw := nsecResp.GetRecords(typeNSEC3, "authority")
@@ -3663,7 +3665,7 @@ func DNSSEC10(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 					if len(soaRRs) == 0 {
 						outcome.nsecNodataMissingSOA = true
 					} else if !rrOwnerMatchesZone(soaRRs[0], z.Name) {
-						outcome.nsecNodataWrongSOA = true
+						outcome.nsecNodataWrongSOA = append(outcome.nsecNodataWrongSOA, dnsname.New(soaRRs[0].Header().Name).String())
 					}
 
 					nsecRRsRaw := nsecResp.GetRecords(typeNSEC, "authority")
@@ -3747,7 +3749,7 @@ func DNSSEC10(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 					if len(soaRRs) == 0 {
 						outcome.nsecNodataMissingSOA = true
 					} else if !rrOwnerMatchesZone(soaRRs[0], z.Name) {
-						outcome.nsecNodataWrongSOA = true
+						outcome.nsecNodataWrongSOA = append(outcome.nsecNodataWrongSOA, dnsname.New(soaRRs[0].Header().Name).String())
 					}
 
 					nsecRRsRaw := nsec3paramResp.GetRecords(typeNSEC, "authority")
@@ -3869,13 +3871,11 @@ func DNSSEC10(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 			if outcome.nsec3MissingSignature {
 				nsec3MissingSignature = append(nsec3MissingSignature, outcome.groupList...)
 			}
-			if outcome.nsecNodataWrongSOA {
-				key := z.Name.String()
-				nsecNodataWrongSOA[key] = append(nsecNodataWrongSOA[key], outcome.groupList...)
+			for _, owner := range uniqueStrings(outcome.nsecNodataWrongSOA) {
+				nsecNodataWrongSOA[owner] = append(nsecNodataWrongSOA[owner], outcome.groupList...)
 			}
-			if outcome.nsec3NodataWrongSOA {
-				key := z.Name.String()
-				nsec3NodataWrongSOA[key] = append(nsec3NodataWrongSOA[key], outcome.groupList...)
+			for _, owner := range uniqueStrings(outcome.nsec3NodataWrongSOA) {
+				nsec3NodataWrongSOA[owner] = append(nsec3NodataWrongSOA[owner], outcome.groupList...)
 			}
 			if outcome.nsecNodataMissingSOA {
 				nsecNodataMissingSOA = append(nsecNodataMissingSOA, outcome.groupList...)
@@ -3939,7 +3939,7 @@ func DNSSEC10(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 					algoNotSupportedByZM[keytag] = map[uint8][]string{}
 				}
 				for algo := range algoMap {
-					algoNotSupportedByZM[keytag][algo] = append(algoNotSupportedByZM[keytag][algo], outcome.groupList...)
+					algoNotSupportedByZM[keytag][algo] = append(algoNotSupportedByZM[keytag][algo], outcome.address)
 				}
 			}
 		}
@@ -3974,10 +3974,10 @@ func DNSSEC10(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 
 	diff := symmetricDifferenceStrings(nsecInAnswer, nsec3paramNsecNodata)
 	union := uniqueStrings(append(nsec3paramInAnswer, nsecNsec3Nodata...))
-	finalDiff := symmetricDifferenceStrings(diff, union)
-	if len(diff) > 0 && len(finalDiff) > 0 {
+	inconsistent := differenceStrings(diff, union)
+	if len(inconsistent) > 0 {
 		args := map[string]any{}
-		setTypedServersFromNames(args, finalDiff)
+		setTypedServersFromNames(args, inconsistent)
 		if err := appendLog(ctx, &results, testcase, "DS10_INCONSISTENT_NSEC", args); err != nil {
 			return results, err
 		}
@@ -3985,10 +3985,10 @@ func DNSSEC10(ctx context.Context, z *zone.Zone) ([]*logger.Entry, error) {
 
 	diff = symmetricDifferenceStrings(nsec3paramInAnswer, nsecNsec3Nodata)
 	union = uniqueStrings(append(nsecInAnswer, nsec3paramNsecNodata...))
-	finalDiff = symmetricDifferenceStrings(diff, union)
-	if len(diff) > 0 && len(finalDiff) > 0 {
+	inconsistent = differenceStrings(diff, union)
+	if len(inconsistent) > 0 {
 		args := map[string]any{}
-		setTypedServersFromNames(args, finalDiff)
+		setTypedServersFromNames(args, inconsistent)
 		if err := appendLog(ctx, &results, testcase, "DS10_INCONSISTENT_NSEC3", args); err != nil {
 			return results, err
 		}

@@ -7,6 +7,9 @@ All notable changes to all gonemaster components will be documented in this file
 ### Fixed
 
 - engine: list each server once in a finding
+- dnssec10: list only the inconsistent servers in `DS10_INCONSISTENT_NSEC*`
+- dnssec10: report the SOA owner found in `DS10_NSEC*_NODATA_WRONG_SOA`
+- dnssec10: list plain addresses in `DS10_ALGO_NOT_SUPPORTED_BY_ZM`
 
 ## [v1.7.38] - 2026-12-31
 

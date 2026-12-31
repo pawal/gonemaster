@@ -49,6 +49,9 @@ The cross-job hot cache shares warmed nameserver data across nearby jobs with
 compatible resolver settings. It is most useful when a batch contains domains
 served by the same authoritative infrastructure.
 
+Failed queries are not shared. Each job queries an unresponsive nameserver
+itself until its own fast-fail limit stops it.
+
 Controls:
 
 ```text

@@ -277,9 +277,20 @@ Per-run backoff state - the query cache, the error cache and the
 reachability cache that suppresses queries to unreachable addresses -
 belongs to the `nameserver.CacheStore` the run was given. Any sharing
 across runs is therefore something the caller opts into by reusing a
-store, not something the engine does behind its back. The server does
-reuse warmed query data across jobs through the nameserver hot cache;
-derived failure state is never shared that way.
+store, not something the engine does behind its back.
+
+The server shares three things between jobs through the nameserver hot
+cache: the responses of a nameserver address, malformed ones included,
+the queries in flight, and the limit on concurrent queries to one
+address. Failure state stays in the run. A failed or skipped query is
+kept in the run that asked, and the next job sends its own query. When
+two jobs wait for the same query, both get its result. If the job that
+sent the query is cancelled, the waiting job sends the query itself.
+
+`TestConcurrentRunsFullPlan` checks this in CI. It runs the full plan of
+three captured zones six times at once over one shared cache, also after
+a run with a silent nameserver and beside a cancelled run, and compares
+the findings of each run with the expected findings of the zone.
 
 ### Worker pool
 
@@ -386,7 +397,8 @@ Default pipeline (every push and pull request):
    and `make spec-check-go`.
 3. `go_test` - `go test ./...`.
 4. `race_test` - `make race-ci`, the engine tree plus the
-   concurrency-sensitive server tests under `-race`.
+   concurrency-sensitive server tests under `-race`; the packages that
+   query nameservers in parallel run eight more times.
 5. `integration_test` - server tests against PostgreSQL 17 and
    MariaDB 11 services started in-pipeline.
 6. `build_server_with_ui` - confirm `gonemaster-server` builds with
@@ -661,7 +673,7 @@ commit.
 |---|---|---|
 | Go unit / integration | `make test-go` | All Go packages, `go test ./...`. In-memory store by default. |
 | Cross-driver integration | `make test-integration` | `server/...` tests against SQLite, PostgreSQL 17, and MariaDB 11 (Docker Compose). |
-| Race detector | `make race-ci` | Runs in CI over `./engine/...`, `./scoring/...` and the shared-store server tests. `make race` covers the full tree and is run periodically. |
+| Race detector | `make race-ci` | Runs in CI over `./engine/...`, `./scoring/...` and the shared-store server tests, with eight more passes over the packages that query nameservers in parallel. `make race` covers the full tree and is run periodically. |
 | Vet | `make vet` | `go vet ./...`. |
 | Admin and public UIs | `make ui-test`, `make ui-public-test` | `npm test` in each frontend. |
 | Analysis UI | `make ui-analysis-test` | Run separately; not bundled into `make test`. |

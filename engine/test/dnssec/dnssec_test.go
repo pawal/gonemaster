@@ -206,7 +206,7 @@ func TestDNSSEC01TagMirrorsDNSSEC05(t *testing.T) {
 	// DS01 and DS05 classify the same algorithm numbers, so their tags must
 	// never disagree. Unlike the boundary table above this walks the whole
 	// uint8 domain, so a fork that drifts on an untabulated number is caught.
-	for i := 0; i < 256; i++ {
+	for i := range 256 {
 		algo := uint8(i)
 		ds05 := dnssec05TagForAlgorithm(algo)
 		// TrimPrefix silently returns the string unchanged when the prefix is
@@ -5052,7 +5052,7 @@ func TestDNSSEC15ParallelQueries(t *testing.T) {
 
 		profile.Effective().Resolver.Defaults.Parallel = 2
 
-		cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+		cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 		cds.KeyTag = 12345
 		cds.Algorithm = 8
 		cds.DigestType = 2
@@ -5135,13 +5135,13 @@ func TestDNSSEC15ParallelQueries(t *testing.T) {
 func TestDNSSEC15IgnoresNonMUSTCDSDigest(t *testing.T) {
 	ctx := tctest.Context(t)
 
-	cdsSHA256 := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdsSHA256 := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdsSHA256.KeyTag = 12345
 	cdsSHA256.Algorithm = 8
 	cdsSHA256.DigestType = 2
 	cdsSHA256.Digest = "DEADBEEF"
 
-	cdsSHA1 := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdsSHA1 := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdsSHA1.KeyTag = 12345
 	cdsSHA1.Algorithm = 8
 	cdsSHA1.DigestType = 1
@@ -5200,13 +5200,13 @@ func TestDNSSEC15IgnoresNonMUSTCDSDigest(t *testing.T) {
 func TestDNSSEC15InconsistencyOnMUSTCDSDigest(t *testing.T) {
 	ctx := tctest.Context(t)
 
-	cdsA := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdsA := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdsA.KeyTag = 12345
 	cdsA.Algorithm = 8
 	cdsA.DigestType = 2
 	cdsA.Digest = "DEADBEEF"
 
-	cdsB := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdsB := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdsB.KeyTag = 12345
 	cdsB.Algorithm = 8
 	cdsB.DigestType = 2
@@ -5256,13 +5256,13 @@ func TestDNSSEC15InconsistencyOnMUSTCDSDigest(t *testing.T) {
 func TestDNSSEC15MismatchOnAlgorithmDifference(t *testing.T) {
 	ctx := tctest.Context(t)
 
-	cdnskey := &dns.CDNSKEY{DNSKEY: dns.DNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdnskey := &dns.CDNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdnskey.Flags = dns.FlagZONE
 	cdnskey.Protocol = 3
 	cdnskey.Algorithm = 13
 	cdnskey.PublicKey = "AwEAAc=="
 
-	cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cds.KeyTag = cdnskey.KeyTag()
 	cds.Algorithm = 8
 	cds.DigestType = 2
@@ -5300,7 +5300,7 @@ func TestDNSSEC15MismatchOnAlgorithmDifference(t *testing.T) {
 func TestDNSSEC16CDSWithoutDNSKEY(t *testing.T) {
 	ctx := tctest.Context(t)
 
-	cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cds.KeyTag = 12345
 	cds.Algorithm = 8
 	cds.DigestType = 1
@@ -5407,7 +5407,7 @@ func TestDNSSEC16ParallelQueries(t *testing.T) {
 
 		profile.Effective().Resolver.Defaults.Parallel = 2
 
-		cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+		cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 		cds.KeyTag = 12345
 		cds.Algorithm = 8
 		cds.DigestType = 2
@@ -5485,7 +5485,7 @@ func TestDNSSEC16ParallelQueries(t *testing.T) {
 func TestDNSSEC17CDNSKEYWithoutDNSKEY(t *testing.T) {
 	ctx := tctest.Context(t)
 
-	cdnskey := &dns.CDNSKEY{DNSKEY: dns.DNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdnskey := &dns.CDNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdnskey.Flags = dns.FlagZONE
 	cdnskey.Protocol = 3
 	cdnskey.Algorithm = 8
@@ -5592,7 +5592,7 @@ func TestDNSSEC17ParallelQueries(t *testing.T) {
 
 		profile.Effective().Resolver.Defaults.Parallel = 2
 
-		cdnskey := &dns.CDNSKEY{DNSKEY: dns.DNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+		cdnskey := &dns.CDNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 		cdnskey.Flags = dns.FlagZONE | dns.FlagSEP
 		cdnskey.Protocol = 3
 		cdnskey.Algorithm = 8
@@ -5675,13 +5675,13 @@ func TestDNSSEC18NoMatchRRSIGDS(t *testing.T) {
 
 	ds := tctest.DSRR("example", keytag, 8, 1, "DEADBEEF")
 
-	cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cds.KeyTag = keytag
 	cds.Algorithm = 8
 	cds.DigestType = 1
 	cds.Digest = "DEADBEEF"
 
-	cdnskey := &dns.CDNSKEY{DNSKEY: dns.DNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdnskey := &dns.CDNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdnskey.Flags = dns.FlagZONE
 	cdnskey.Protocol = 3
 	cdnskey.Algorithm = 8
@@ -5789,13 +5789,13 @@ func TestDNSSEC18ParallelQueries(t *testing.T) {
 
 		ds := tctest.DSRR("example", keytag, 8, 1, "DEADBEEF")
 
-		cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+		cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 		cds.KeyTag = keytag
 		cds.Algorithm = 8
 		cds.DigestType = 1
 		cds.Digest = "DEADBEEF"
 
-		cdnskey := &dns.CDNSKEY{DNSKEY: dns.DNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+		cdnskey := &dns.CDNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 		cdnskey.Flags = dns.FlagZONE
 		cdnskey.Protocol = 3
 		cdnskey.Algorithm = 8
@@ -5901,13 +5901,13 @@ func TestDNSSEC18ParallelOutputStable(t *testing.T) {
 
 		ds := tctest.DSRR("example", keytag, 8, 1, "DEADBEEF")
 
-		cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+		cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 		cds.KeyTag = keytag
 		cds.Algorithm = 8
 		cds.DigestType = 1
 		cds.Digest = "DEADBEEF"
 
-		cdnskey := &dns.CDNSKEY{DNSKEY: dns.DNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+		cdnskey := &dns.CDNSKEY{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 		cdnskey.Flags = dns.FlagZONE
 		cdnskey.Protocol = 3
 		cdnskey.Algorithm = 8
@@ -6013,7 +6013,7 @@ func TestDNSSEC18CDSMatchesDS(t *testing.T) {
 	// DS and CDS have identical (KeyTag,Algorithm,DigestType,Digest) tuples.
 	ds := tctest.DSRR("example", keytag, 8, 2, "DEADBEEF")
 
-	cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cds.KeyTag = keytag
 	cds.Algorithm = 8
 	cds.DigestType = 2
@@ -6071,7 +6071,7 @@ func TestDNSSEC18CDSRolloverSignaled(t *testing.T) {
 
 	// CDS has a different keytag/digest than the parent DS → rollover signaled.
 	newKeytag := keytag + 1
-	cds := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cds := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cds.KeyTag = newKeytag
 	cds.Algorithm = 8
 	cds.DigestType = 2
@@ -6387,7 +6387,7 @@ func TestDNSSEC18CDSDeleteOnlySkipsContentComparison(t *testing.T) {
 	ds := tctest.DSRR("example", keytag, 8, 2, "DEADBEEF")
 
 	// DELETE sentinel: Algorithm == 0 per RFC 8078.
-	cdsDelete := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdsDelete := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdsDelete.KeyTag = 0
 	cdsDelete.Algorithm = 0
 	cdsDelete.DigestType = 0
@@ -6438,13 +6438,13 @@ func TestDNSSEC18CDSBothOldAndNewKeyMidRollover(t *testing.T) {
 
 	ds := tctest.DSRR("example", keytagOld, 8, 2, "AABB")
 
-	cdsOld := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdsOld := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdsOld.KeyTag = keytagOld
 	cdsOld.Algorithm = 8
 	cdsOld.DigestType = 2
 	cdsOld.Digest = "AABB"
 
-	cdsNew := &dns.CDS{DS: dns.DS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}}
+	cdsNew := &dns.CDS{Hdr: dns.Header{Name: dnsutil.Fqdn("example"), Class: dns.ClassINET, TTL: 60}}
 	cdsNew.KeyTag = keytagNew
 	cdsNew.Algorithm = 8
 	cdsNew.DigestType = 2

@@ -1,0 +1,549 @@
+{
+  "protocol": 1,
+  "assignment": "c3Xw8RtB1nZe",
+  "status": "done",
+  "engine_version": "1.7.36",
+  "output_revision": 1,
+  "started_at": "2026-12-28T00:16:06.665703411Z",
+  "duration_ms": 4930,
+  "entries": [
+    {
+      "timestamp": 0.001592902,
+      "module": "System",
+      "testcase": "Unspecified",
+      "tag": "GLOBAL_VERSION",
+      "level": "INFO",
+      "args": {
+        "version": "v1.7.36"
+      }
+    },
+    {
+      "timestamp": 0.220466132,
+      "module": "Basic",
+      "testcase": "Basic01",
+      "tag": "B01_CHILD_FOUND",
+      "level": "INFO",
+      "args": {
+        "domain": "nlnetlabs.nl"
+      }
+    },
+    {
+      "timestamp": 0.406404155,
+      "module": "Basic",
+      "testcase": "Basic02",
+      "tag": "B02_AUTH_RESPONSE_SOA",
+      "level": "INFO",
+      "args": {
+        "addresses": [
+          "176.97.158.144",
+          "185.49.140.60",
+          "192.174.68.144",
+          "2001:500:14:6004:ad::1",
+          "2001:67c:10b8::144",
+          "2001:67c:1bc::144",
+          "204.61.216.4",
+          "2a04:b900::8:0:0:60"
+        ],
+        "domain": "nlnetlabs.nl",
+        "servers": [
+          {
+            "address": "2001:500:14:6004:ad::1",
+            "ns": "anyns.pch.net"
+          },
+          {
+            "address": "204.61.216.4",
+            "ns": "anyns.pch.net"
+          },
+          {
+            "address": "185.49.140.60",
+            "ns": "ns.nlnetlabs.nl"
+          },
+          {
+            "address": "2a04:b900::8:0:0:60",
+            "ns": "ns.nlnetlabs.nl"
+          },
+          {
+            "address": "192.174.68.144",
+            "ns": "ns1.sidn.nl"
+          },
+          {
+            "address": "2001:67c:1bc::144",
+            "ns": "ns1.sidn.nl"
+          },
+          {
+            "address": "176.97.158.144",
+            "ns": "ns2.sidn.nl"
+          },
+          {
+            "address": "2001:67c:10b8::144",
+            "ns": "ns2.sidn.nl"
+          }
+        ]
+      }
+    },
+    {
+      "timestamp": 0.688852069,
+      "module": "Address",
+      "testcase": "Address01",
+      "tag": "A01_GLOBALLY_REACHABLE_ADDR",
+      "level": "INFO",
+      "args": {
+        "servers": [
+          {
+            "address": "2001:500:14:6004:ad::1",
+            "ns": "anyns.pch.net"
+          },
+          {
+            "address": "204.61.216.4",
+            "ns": "anyns.pch.net"
+          },
+          {
+            "address": "185.49.140.60",
+            "ns": "ns.nlnetlabs.nl"
+          },
+          {
+            "address": "2a04:b900::8:0:0:60",
+            "ns": "ns.nlnetlabs.nl"
+          },
+          {
+            "address": "192.174.68.144",
+            "ns": "ns1.sidn.nl"
+          },
+          {
+            "address": "2001:67c:1bc::144",
+            "ns": "ns1.sidn.nl"
+          },
+          {
+            "address": "176.97.158.144",
+            "ns": "ns2.sidn.nl"
+          },
+          {
+            "address": "2001:67c:10b8::144",
+            "ns": "ns2.sidn.nl"
+          }
+        ]
+      }
+    },
+    {
+      "timestamp": 1.455100944,
+      "module": "Address",
+      "testcase": "Address03",
+      "tag": "NAMESERVER_IP_PTR_MATCH",
+      "level": "INFO"
+    },
+    {
+      "timestamp": 1.456049126,
+      "module": "Connectivity",
+      "testcase": "Connectivity01",
+      "tag": "CN01_OK_UDP",
+      "level": "INFO",
+      "args": {
+        "servers": [
+          {
+            "address": "2001:500:14:6004:ad::1",
+            "ns": "anyns.pch.net"
+          },
+          {
+            "address": "204.61.216.4",
+            "ns": "anyns.pch.net"
+          },
+          {
+            "address": "185.49.140.60",
+            "ns": "ns.nlnetlabs.nl"
+          },
+          {
+            "address": "2a04:b900::8:0:0:60",
+            "ns": "ns.nlnetlabs.nl"
+          },
+          {
+            "address": "192.174.68.144",
+            "ns": "ns1.sidn.nl"
+          },
+          {
+            "address": "2001:67c:1bc::144",
+            "ns": "ns1.sidn.nl"
+          },
+          {
+            "address": "176.97.158.144",
+            "ns": "ns2.sidn.nl"
+          },
+          {
+            "address": "2001:67c:10b8::144",
+            "ns": "ns2.sidn.nl"
+          }
+        ]
+      }
+    },
+    {
+      "timestamp": 1.991031629,
+      "module": "Connectivity",
+      "testcase": "Connectivity03",
+      "tag": "IPV4_DIFFERENT_ASN",
+      "level": "INFO",
+      "args": {
+        "asns": [
+          42,
+          1921,
+          8587,
+          207021
+        ]
+      }
+    },
+    {
+      "timestamp": 2.022560475,
+      "module": "Consistency",
+      "testcase": "Consistency01",
+      "tag": "ONE_SOA_SERIAL",
+      "level": "INFO",
+      "args": {
+        "serial": "2026122400"
+      }
+    },
+    {
+      "timestamp": 2.022813233,
+      "module": "Consistency",
+      "testcase": "Consistency04",
+      "tag": "ONE_NS_SET",
+      "level": "INFO",
+      "args": {
+        "servers": [
+          {
+            "ns": "anyns.pch.net"
+          },
+          {
+            "ns": "ns.nlnetlabs.nl"
+          },
+          {
+            "ns": "ns1.sidn.nl"
+          },
+          {
+            "ns": "ns2.sidn.nl"
+          }
+        ]
+      }
+    },
+    {
+      "timestamp": 2.255711475,
+      "module": "Delegation",
+      "testcase": "Delegation01",
+      "tag": "ENOUGH_NS_CHILD",
+      "level": "INFO",
+      "args": {
+        "count": 4,
+        "minimum": 2,
+        "servers": [
+          {
+            "ns": "anyns.pch.net"
+          },
+          {
+            "ns": "ns.nlnetlabs.nl"
+          },
+          {
+            "ns": "ns1.sidn.nl"
+          },
+          {
+            "ns": "ns2.sidn.nl"
+          }
+        ]
+      }
+    },
+    {
+      "timestamp": 2.25584383,
+      "module": "Delegation",
+      "testcase": "Delegation03",
+      "tag": "REFERRAL_SIZE_OK",
+      "level": "INFO",
+      "args": {
+        "size": 400
+      }
+    },
+    {
+      "timestamp": 2.302491931,
+      "module": "DNSSEC",
+      "testcase": "DNSSEC01",
+      "tag": "DS01_DS_ALGO_OK",
+      "level": "INFO",
+      "args": {
+        "ds_algo_descr": "SHA-256",
+        "ds_algo_num": 2,
+        "keytag": 50602,
+        "servers": [
+          {
+            "address": "194.0.28.53",
+            "ns": "ns1.dns.nl"
+          },
+          {
+            "address": "2001:678:2c:0:194:0:28:53",
+            "ns": "ns1.dns.nl"
+          },
+          {
+            "address": "194.0.25.24",
+            "ns": "ns3.dns.nl"
+          },
+          {
+            "address": "2001:678:20::24",
+            "ns": "ns3.dns.nl"
+          },
+          {
+            "address": "185.159.199.200",
+            "ns": "ns4.dns.nl"
+          },
+          {
+            "address": "2620:10a:80ac::200",
+            "ns": "ns4.dns.nl"
+          }
+        ]
+      }
+    },
+    {
+      "timestamp": 2.357448452,
+      "module": "DNSSEC",
+      "testcase": "DNSSEC08",
+      "tag": "DS08_DNSKEY_RRSIG_VALID",
+      "level": "INFO",
+      "args": {
+        "addresses": [
+          "176.97.158.144",
+          "185.49.140.60",
+          "192.174.68.144",
+          "2001:500:14:6004:ad::1",
+          "2001:67c:10b8::144",
+          "2001:67c:1bc::144",
+          "204.61.216.4",
+          "2a04:b900::8:0:0:60"
+        ]
+      }
+    },
+    {
+      "timestamp": 2.861614911,
+      "module": "Nameserver",
+      "testcase": "Nameserver02",
+      "tag": "EDNS0_SUPPORT",
+      "level": "INFO",
+      "args": {
+        "servers": [
+          {
+            "address": "2001:500:14:6004:ad::1",
+            "ns": "anyns.pch.net"
+          },
+          {
+            "address": "204.61.216.4",
+            "ns": "anyns.pch.net"
+          },
+          {
+            "address": "185.49.140.60",
+            "ns": "ns.nlnetlabs.nl"
+          },
+          {
+            "address": "2a04:b900::8:0:0:60",
+            "ns": "ns.nlnetlabs.nl"
+          },
+          {
+            "address": "192.174.68.144",
+            "ns": "ns1.sidn.nl"
+          },
+          {
+            "address": "2001:67c:1bc::144",
+            "ns": "ns1.sidn.nl"
+          },
+          {
+            "address": "176.97.158.144",
+            "ns": "ns2.sidn.nl"
+          },
+          {
+            "address": "2001:67c:10b8::144",
+            "ns": "ns2.sidn.nl"
+          }
+        ]
+      }
+    },
+    {
+      "timestamp": 3.304564736,
+      "module": "Nameserver",
+      "testcase": "Nameserver16",
+      "tag": "N16_HAS_NSID",
+      "level": "INFO",
+      "args": {
+        "nsid": "1.fra.pch",
+        "servers": [
+          {
+            "address": "2001:500:14:6004:ad::1",
+            "ns": "anyns.pch.net"
+          }
+        ]
+      }
+    },
+    {
+      "timestamp": 3.304567329,
+      "module": "Nameserver",
+      "testcase": "Nameserver16",
+      "tag": "N16_HAS_NSID",
+      "level": "INFO",
+      "args": {
+        "nsid": "5.fra.pch",
+        "servers": [
+          {
+            "address": "204.61.216.4",
+            "ns": "anyns.pch.net"
+          }
+        ]
+      }
+    },
+    {
+      "timestamp": 3.304570411,
+      "module": "Nameserver",
+      "testcase": "Nameserver16",
+      "tag": "N16_HAS_NSID",
+      "level": "INFO",
+      "args": {
+        "nsid": "ns.nlnetlabs.nl",
+        "servers": [
+          {
+            "address": "185.49.140.60",
+            "ns": "ns.nlnetlabs.nl"
+          },
+          {
+            "address": "2a04:b900::8:0:0:60",
+            "ns": "ns.nlnetlabs.nl"
+          }
+        ]
+      }
+    },
+    {
+      "timestamp": 3.304575401,
+      "module": "Nameserver",
+      "testcase": "Nameserver16",
+      "tag": "N16_HAS_NSID",
+      "level": "INFO",
+      "args": {
+        "nsid": "reg-ham1_customer2_pdns",
+        "servers": [
+          {
+            "address": "176.97.158.144",
+            "ns": "ns2.sidn.nl"
+          },
+          {
+            "address": "2001:67c:10b8::144",
+            "ns": "ns2.sidn.nl"
+          }
+        ]
+      }
+    },
+    {
+      "timestamp": 3.304577654,
+      "module": "Nameserver",
+      "testcase": "Nameserver16",
+      "tag": "N16_HAS_NSID",
+      "level": "INFO",
+      "args": {
+        "nsid": "reg-sto1_customer2_pdns",
+        "servers": [
+          {
+            "address": "192.174.68.144",
+            "ns": "ns1.sidn.nl"
+          },
+          {
+            "address": "2001:67c:1bc::144",
+            "ns": "ns1.sidn.nl"
+          }
+        ]
+      }
+    },
+    {
+      "timestamp": 3.351267406,
+      "module": "Syntax",
+      "testcase": "Syntax01",
+      "tag": "ONLY_ALLOWED_CHARS",
+      "level": "INFO",
+      "args": {
+        "domain": "nlnetlabs.nl"
+      }
+    },
+    {
+      "timestamp": 3.351273343,
+      "module": "Syntax",
+      "testcase": "Syntax02",
+      "tag": "NO_ENDING_HYPHENS",
+      "level": "INFO",
+      "args": {
+        "domain": "nlnetlabs.nl"
+      }
+    },
+    {
+      "timestamp": 3.921144565,
+      "module": "Zone",
+      "testcase": "Zone01",
+      "tag": "Z01_MNAME_IS_MASTER",
+      "level": "INFO",
+      "args": {
+        "servers": [
+          {
+            "address": "185.49.140.60",
+            "ns": "ns.nlnetlabs.nl"
+          },
+          {
+            "address": "2a04:b900::8:0:0:60",
+            "ns": "ns.nlnetlabs.nl"
+          }
+        ]
+      }
+    },
+    {
+      "timestamp": 3.921193675,
+      "module": "Zone",
+      "testcase": "Zone06",
+      "tag": "SOA_DEFAULT_TTL_MAXIMUM_VALUE_LOWER",
+      "level": "NOTICE",
+      "args": {
+        "lowest_minimum": 300,
+        "minimum": 240
+      }
+    }
+  ],
+  "query_stats": {
+    "queries_ipv4": 820,
+    "queries_ipv6": 698,
+    "cache_hits": 1996,
+    "cache_misses": 1968
+  },
+  "nameserver_timings": [
+    {
+      "address": "185.49.140.60",
+      "count": 51,
+      "min_ms": 26.617563,
+      "max_ms": 32.743871,
+      "median_ms": 28.994482,
+      "avg_ms": 29.19042831372548,
+      "stddev_ms": 1.6386934377526228,
+      "timeout_count": 0,
+      "refused_count": 8
+    },
+    {
+      "address": "204.61.216.4",
+      "count": 51,
+      "min_ms": 20.65672,
+      "max_ms": 28.161404,
+      "median_ms": 22.803312,
+      "avg_ms": 22.912709647058822,
+      "stddev_ms": 1.5531581611465175,
+      "timeout_count": 0,
+      "refused_count": 7
+    },
+    {
+      "address": "2a04:b900::8:0:0:60",
+      "count": 49,
+      "min_ms": 19.961799,
+      "max_ms": 24.47261,
+      "median_ms": 21.864137,
+      "avg_ms": 22.019542061224488,
+      "stddev_ms": 1.1237635206345122,
+      "timeout_count": 0,
+      "refused_count": 8
+    }
+  ],
+  "sources": {
+    "ipv4": "198.51.100.7",
+    "ipv6": "2001:db8:7::7"
+  },
+  "badkeys_dataset": "eae0576e8342a003106bd81c7264a54e61d8ab786b254ded9924771ca4dc2f23"
+}

@@ -19,6 +19,7 @@ The Zonemaster project have been used as an upstream reference during migration 
 - [implemented-testcases.md](implemented-testcases.md) - Authoritative list of all implemented testcases.
 - [possible-tags-by-testcase.md](possible-tags-by-testcase.md) - All possible tags per testcase, derived from code metadata.
 - [log-args-inventory.md](log-args-inventory.md) - Current inventory of emitted log argument keys, tags, value shapes, and producer file paths.
+- [Tag coverage](https://pawal.codeberg.page/gonemaster/specifications/tag-coverage/) - Share of the tags that the engine unit tests assert, measured by CI on the main branch. `make tag-coverage` prints it for a local checkout.
 
 ### Gap and Divergence Tracking
 - [known-intentional-gaps.md](known-intentional-gaps.md) - Upstream testcase gaps that are intentionally not implemented, with rationale.

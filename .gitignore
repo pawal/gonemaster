@@ -38,6 +38,7 @@
 
 # Hugo docs site build output
 /site/public/
+/site/content/specifications/tag-coverage.md
 /site/.hugo_build.lock
 /site/resources/
 

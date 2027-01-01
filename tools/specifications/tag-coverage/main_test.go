@@ -36,7 +36,7 @@ func TestRunCountsTagsAndTestcaseTags(t *testing.T) {
 	)
 
 	var out strings.Builder
-	if err := run(&out, fixtureModules(), dir, true); err != nil {
+	if err := run(&out, fixtureModules(), dir, true, "", ""); err != nil {
 		t.Fatal(err)
 	}
 	want := `Emittable tags asserted by an engine test:  2/4  50.0%
@@ -63,11 +63,37 @@ func TestRunOmitsUncoveredListByDefault(t *testing.T) {
 	dir := writeRecords(t, `{"module":"basic","testcase":"basic01","tag":"A","test":"TestA"}`)
 
 	var out strings.Builder
-	if err := run(&out, fixtureModules(), dir, false); err != nil {
+	if err := run(&out, fixtureModules(), dir, false, "", ""); err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(out.String(), "no test asserts") {
 		t.Fatalf("expected no uncovered list, got:\n%s", out.String())
+	}
+}
+
+func TestRunWritesPage(t *testing.T) {
+	dir := writeRecords(t,
+		`{"module":"basic","testcase":"basic01","tag":"A","test":"TestA"}`,
+		`{"module":"zone","testcase":"zone01","tag":"SHARED","test":"TestB"}`,
+	)
+	page := filepath.Join(t.TempDir(), "tag-coverage.md")
+
+	if err := run(&strings.Builder{}, fixtureModules(), dir, false, page, "0123456789abcdef"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := pageIntro + "Commit: [`01234567`](https://codeberg.org/pawal/gonemaster/commit/0123456789abcdef)\n" + `
+| Module | Tags | | Testcase tags | |
+|---|---:|---:|---:|---:|
+| basic | 2/2 | 100.0% | 1/2 | 50.0% |
+| zone | 1/3 | 33.3% | 1/3 | 33.3% |
+| **Total** | 2/4 | 50.0% | 2/5 | 40.0% |
+`
+	if string(got) != want {
+		t.Fatalf("page:\n%s\nwant:\n%s", got, want)
 	}
 }
 
@@ -79,7 +105,7 @@ func TestRunFailsWithoutRecords(t *testing.T) {
 		{"empty dir", t.TempDir(), "no records in "},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			err := run(&strings.Builder{}, fixtureModules(), tc.dir, false)
+			err := run(&strings.Builder{}, fixtureModules(), tc.dir, false, "", "")
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("expected an error containing %q, got %v", tc.want, err)
 			}

@@ -250,6 +250,9 @@ func TestBasic02NoWorkingNS(t *testing.T) {
 			if !slices.Equal(details, tt.wantDetails) {
 				t.Fatalf("details = %q, want %q", details, tt.wantDetails)
 			}
+			for _, want := range tt.wantDetails {
+				tctest.RequireTags(t, entries, strings.Fields(want)[0])
+			}
 			if tt.ipv6Root {
 				tctest.RequireArg(t, tctest.RequireTag(t, entries, "IPV6_DISABLED"), "ns", "b.root")
 			}
@@ -483,6 +486,7 @@ func TestBasic03ARecords(t *testing.T) {
 			if got, want := basic03Outcomes(entries), []string{tc.want}; !slices.Equal(got, want) {
 				t.Fatalf("outcomes = %q, want %q", got, want)
 			}
+			tctest.RequireTags(t, entries, strings.Fields(tc.want)[0])
 			tctest.RequireArg(t, tctest.RequireTag(t, entries, "IPV4_ENABLED"), "query_type", "A")
 			if entries[0].Tag != "TEST_CASE_START" || entries[len(entries)-1].Tag != "TEST_CASE_END" {
 				t.Fatalf("markers = %s, %s", entries[0].Tag, entries[len(entries)-1].Tag)
@@ -641,6 +645,7 @@ func TestBasicAllBasic03(t *testing.T) {
 			if got := basic03Outcomes(entries); !slices.Equal(got, tt.want) {
 				t.Fatalf("outcomes = %q, want %q", got, tt.want)
 			}
+			tctest.RequireTags(t, entries, strings.Fields(tt.want[0])[0])
 			starts := 0
 			for _, entry := range tctest.All(entries, "TEST_CASE_START") {
 				if entry.Args["testcase"] == "Basic03" {

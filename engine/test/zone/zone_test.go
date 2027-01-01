@@ -662,7 +662,6 @@ func TestZone09MXInconsistentDataPerVariant(t *testing.T) {
 
 	// Map each variant's mail target to the addresses that returned it.
 	byTarget := map[string][]string{}
-	inconsistent := 0
 	for _, entry := range entries {
 		if entry == nil {
 			continue
@@ -673,7 +672,6 @@ func TestZone09MXInconsistentDataPerVariant(t *testing.T) {
 		if entry.Tag != "Z09_INCONSISTENT_MX_DATA" {
 			continue
 		}
-		inconsistent++
 		targets, ok := entry.Args["mail_targets"].([]string)
 		if !ok || len(targets) != 1 {
 			t.Fatalf("expected one mail target per variant, got %#v", entry.Args["mail_targets"])
@@ -689,9 +687,7 @@ func TestZone09MXInconsistentDataPerVariant(t *testing.T) {
 		byTarget[targets[0]] = append(byTarget[targets[0]], addr)
 	}
 
-	if inconsistent != 2 {
-		t.Fatalf("expected 2 Z09_INCONSISTENT_MX_DATA entries (one per variant), got %d", inconsistent)
-	}
+	tctest.RequireCount(t, entries, "Z09_INCONSISTENT_MX_DATA", 2)
 	if got := byTarget["mail1.example"]; len(got) != 1 || got[0] != "192.0.2.1" {
 		t.Fatalf("expected mail1.example from 192.0.2.1, got %#v", got)
 	}
@@ -730,16 +726,7 @@ func TestZone09NonAuthMXResponseReportsResponders(t *testing.T) {
 		t.Fatalf("zone09: %v", err)
 	}
 
-	var nonAuth *logger.Entry
-	for _, entry := range entries {
-		if entry != nil && entry.Tag == "Z09_NON_AUTH_MX_RESPONSE" {
-			nonAuth = entry
-			break
-		}
-	}
-	if nonAuth == nil {
-		t.Fatalf("expected Z09_NON_AUTH_MX_RESPONSE")
-	}
+	nonAuth := tctest.RequireTag(t, entries, "Z09_NON_AUTH_MX_RESPONSE")
 	addrs, ok := nonAuth.Args["addresses"].([]string)
 	if !ok || len(addrs) != 1 || addrs[0] != "192.0.2.1" {
 		t.Fatalf("expected non-authoritative responder [192.0.2.1], got %#v", nonAuth.Args["addresses"])
@@ -2726,9 +2713,9 @@ func TestZone15ReservedFlags(t *testing.T) {
 
 	entries := runZone15(t, ctx, "example.com")
 
-	if got := len(tctest.All(entries, "Z15_RESERVED_FLAGS")); got != 2 {
-		t.Fatalf("expected Z15_RESERVED_FLAGS per offending record, got %d", got)
-	}
+	tctest.RequireFindings(t, entries, "Z15_RESERVED_FLAGS",
+		"Z15_RESERVED_FLAGS caa_flags=1 caa_property=issue caa_value=ca.example",
+		"Z15_RESERVED_FLAGS caa_flags=129 caa_property=issuewild caa_value=ca.example")
 	tctest.RequireNoTag(t, entries, "Z15_UNKNOWN_PROPERTY", "Z15_UNKNOWN_PROPERTY_CRITICAL")
 }
 
@@ -2930,10 +2917,11 @@ func TestZone15InvalidIodef(t *testing.T) {
 
 			entries := runZone15(t, ctx, "example.com")
 
-			got := tctest.Has(entries, "Z15_INVALID_IODEF_VALUE")
-			if got != tc.wantBad {
-				t.Fatalf("iodef %q: got Z15_INVALID_IODEF_VALUE=%v, want %v", tc.value, got, tc.wantBad)
+			var want []string
+			if tc.wantBad {
+				want = []string{"Z15_INVALID_IODEF_VALUE caa_value=" + tc.value}
 			}
+			tctest.RequireFindings(t, entries, "Z15_INVALID_IODEF_VALUE", want...)
 		})
 	}
 }
@@ -3244,6 +3232,16 @@ func TestZone09DuplicateMXRecordIsOneVariant(t *testing.T) {
 
 	tctest.RequireNoTag(t, entries, "Z09_INCONSISTENT_MX_DATA")
 	tctest.RequireCount(t, entries, "Z09_MX_DATA", 1)
+}
+
+// A null MX beside another MX record is not a valid null MX.
+func TestZone09NullMXWithOtherMX(t *testing.T) {
+	entries := runZone09(t, "example.com", func() packet.Packet {
+		return mxPacket("example.com", 300, mxRR{0, "."}, mxRR{10, "mail.example."})
+	})
+
+	tctest.RequireFindings(t, entries, "Z09_NULL_MX", "Z09_NULL_MX_WITH_OTHER_MX")
+	tctest.RequireNoTag(t, entries, "Z09_VALID_NULL_MX")
 }
 
 // A null MX returned twice is still a single null MX, not a mixed RRset.

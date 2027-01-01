@@ -747,19 +747,19 @@ func TestDNSSEC24Mismatch(t *testing.T) {
 	cases := []struct {
 		name    string
 		publish func(o *ds24Op, zoneName string, other *dns.DNSKEY)
-		want    []string
+		want    string
 	}{
 		{"CDS differs", func(o *ds24Op, zoneName string, other *dns.DNSKEY) {
 			o.add(zoneName, ds24CDS(o.t, ds24Owner, other))
 			o.add(zoneName, ds24CDNSKEY(ds24Owner, o.zones[ds24Child].key))
-		}, []string{"CDS"}},
+		}, "CDS"},
 		{"CDNSKEY differs", func(o *ds24Op, zoneName string, other *dns.DNSKEY) {
 			o.add(zoneName, ds24CDS(o.t, ds24Owner, o.zones[ds24Child].key))
 			o.add(zoneName, ds24CDNSKEY(ds24Owner, other))
-		}, []string{"CDNSKEY"}},
+		}, "CDNSKEY"},
 		{"CDNSKEY empty against non-empty", func(o *ds24Op, zoneName string, _ *dns.DNSKEY) {
 			o.add(zoneName, ds24CDS(o.t, ds24Owner, o.zones[ds24Child].key))
-		}, []string{"CDNSKEY"}},
+		}, "CDNSKEY"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -770,9 +770,8 @@ func TestDNSSEC24Mismatch(t *testing.T) {
 			o.start()
 
 			entries := o.run(ds24NS1)
-			if got := tctest.ArgValues(entries, "DS24_SIGNAL_MISMATCH", "query_type"); !slices.Equal(got, tc.want) {
-				t.Fatalf("mismatched types = %v, want %v", got, tc.want)
-			}
+			tctest.RequireFindings(t, entries, "DS24_SIGNAL_MISMATCH",
+				"DS24_SIGNAL_MISMATCH ns="+ds24NS1+" query_name="+ds24Owner+" query_type="+tc.want)
 			tctest.RequireNoTag(t, entries, "DS24_SIGNAL_VALIDATED", "DS24_BOOTSTRAP_READY")
 		})
 	}

@@ -1918,6 +1918,49 @@ func TestDNSSEC05AlgorithmMatrix(t *testing.T) {
 	}
 }
 
+// One algorithm of each class except DS05_ALGO_OK.
+func TestDNSSEC05AlgorithmClasses(t *testing.T) {
+	cases := []struct {
+		algo uint8
+		want string
+	}{
+		{5, "DS05_ALGO_DEPRECATED algo_descr=RSA/SHA1 algo_mnemo=RSASHA1 algo_num=5 keytag=1799 [ns1.example]"},
+		{10, "DS05_ALGO_NOT_RECOMMENDED algo_descr=RSA/SHA-512 algo_mnemo=RSASHA512 algo_num=10 keytag=1804 [ns1.example]"},
+		{2, "DS05_ALGO_NOT_ZONE_SIGN algo_descr=Diffie-Hellman algo_mnemo=DH algo_num=2 keytag=1796 [ns1.example]"},
+		{253, "DS05_ALGO_PRIVATE algo_descr=private algorithm algo_mnemo=PRIVATEDNS algo_num=253 keytag=2047 [ns1.example]"},
+		{4, "DS05_ALGO_RESERVED algo_descr=Reserved algo_mnemo=RESERVED algo_num=4 keytag=1798 [ns1.example]"},
+		{20, "DS05_ALGO_UNASSIGNED algo_descr=Unassigned algo_mnemo=UNASSIGNED algo_num=20 keytag=1814 [ns1.example]"},
+	}
+	for _, tc := range cases {
+		t.Run(fmt.Sprintf("algorithm %d", tc.algo), func(t *testing.T) {
+			ctx := tctest.Context(t)
+			key := tctest.DNSKEYRR("example", tc.algo, tctest.PublicKey("AwEAAc=="))
+			tctest.NS(t, ctx, "ns1.example", "192.0.2.35", func(q tctest.Query) packet.Packet {
+				if q.Type != "DNSKEY" {
+					return packet.Packet{}
+				}
+				return dnskeyPacket(q.Name, key)
+			})
+			tctest.Stub(t, &delegationNameservers, func(_ context.Context, _ *zone.Zone) ([]nsdiscovery.NSItem, error) {
+				return tctest.NSItems("ns1.example/192.0.2.35"), nil
+			})
+			tctest.Stub(t, &zoneNameservers, func(_ context.Context, _ *zone.Zone) ([]nsdiscovery.NSItem, error) {
+				return nil, nil
+			})
+
+			z, err := zone.New("example")
+			if err != nil {
+				t.Fatalf("zone new: %v", err)
+			}
+			entries, err := DNSSEC05(ctx, &z)
+			if err != nil {
+				t.Fatalf("dnssec05: %v", err)
+			}
+			tctest.RequireFindings(t, entries, "DS05_", tc.want)
+		})
+	}
+}
+
 func TestDNSSEC05ParallelDNSKEYQueries(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ctx := tctest.Context(t)
@@ -3704,6 +3747,29 @@ func TestDNSSEC09NotValidReason(t *testing.T) {
 			entries := dnssec09Entries(t, now, key, soa, "198.51.100.14", tc.sig)
 			requireReason(t, entries, "DS09_RRSIG_NOT_VALID_BY_DNSKEY", tc)
 			tctest.RequireNoTag(t, entries, "DS09_SOA_RRSIG_VALID")
+		})
+	}
+}
+
+// The SOA RRSIG has a key tag that no DNSKEY has, or an algorithm the engine cannot verify.
+func TestDNSSEC09UnusableRRSIG(t *testing.T) {
+	now := time.Unix(1700000000, 0).UTC()
+	key := tctest.DNSKEYRR("example", dns.ECDSAP256SHA256, tctest.PublicKey("AwEAAc=="))
+	tests := []struct {
+		name   string
+		algo   uint8
+		keytag uint16
+		want   string
+	}{
+		{"no DNSKEY with the key tag", dns.ECDSAP256SHA256, 1, "DS09_NO_MATCHING_DNSKEY addresses=[198.51.100.16] keytag=1"},
+		{"unsupported algorithm", dnssecutil.MTLMLDSA44, 2, "DS09_ALGO_NOT_SUPPORTED_BY_ZM addresses=[198.51.100.16] algo_mnemo=MTLMLDSA44 algo_num=19 keytag=2"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			sig := tctest.RRSIGRR("example", dns.TypeSOA, tctest.SigAlgo(tt.algo), tctest.KeyTag(tt.keytag),
+				tctest.Inception(now.Add(-time.Hour)), tctest.Expiration(now.Add(time.Hour)))
+			entries := dnssec09Entries(t, now, key, soaRecord("example"), "198.51.100.16", sig)
+			tctest.RequireFindings(t, entries, "DS09_", tt.want)
 		})
 	}
 }

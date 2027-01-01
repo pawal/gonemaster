@@ -1595,15 +1595,8 @@ func TestConsistency05DelegationNSSetInconsistentParents(t *testing.T) {
 		t.Fatalf("unexpected ns_names: %#v", names)
 	}
 
-	var sets []*logger.Entry
-	for _, entry := range entries {
-		if entry != nil && entry.Tag == "DELEGATION_NS_SET" {
-			sets = append(sets, entry)
-		}
-	}
-	if len(sets) != 2 {
-		t.Fatalf("expected 2 DELEGATION_NS_SET entries, got %d", len(sets))
-	}
+	tctest.RequireCount(t, entries, "DELEGATION_NS_SET", 2)
+	sets := tctest.All(entries, "DELEGATION_NS_SET")
 
 	// First set (first-seen order): the three delegated names, served by
 	// parent one. Elements are names only, so the glue-backed and the

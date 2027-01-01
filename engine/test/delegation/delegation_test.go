@@ -385,6 +385,9 @@ func TestDelegation01FamilyFindings(t *testing.T) {
 			if got := familyFindings(entries); !slices.Equal(got, tt.want) {
 				t.Fatalf("findings = %v, want %v", got, tt.want)
 			}
+			for _, want := range tt.want {
+				tctest.RequireTags(t, entries, strings.Fields(want)[0])
+			}
 		})
 	}
 }

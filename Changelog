@@ -4,6 +4,10 @@ All notable changes to all gonemaster components will be documented in this file
 
 ## [Unreleased]
 
+### Added
+
+- ci, docs: publish the tag coverage of the engine tests on the docs site
+
 ### Fixed
 
 - engine: keep a failed query in its own run

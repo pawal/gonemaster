@@ -56,7 +56,11 @@ steps:
       - ui_checks
     commands:
       - *go_cache
+      # The engine tests record the tags they assert; the report adds no test run.
+      - export GONEMASTER_TAG_COVERAGE_DIR="$CI_WORKSPACE/.tag-coverage"
+      - mkdir -p "$GONEMASTER_TAG_COVERAGE_DIR"
       - go test ./...
+      - go run ./tools/specifications/tag-coverage -dir "$GONEMASTER_TAG_COVERAGE_DIR" -page site/content/specifications/tag-coverage.md -commit "$CI_COMMIT_SHA"
 
   # -race requires cgo, so this step must stay on the Debian-based golang
   # image and must never inherit CGO_ENABLED=0. It also waits for ui_checks

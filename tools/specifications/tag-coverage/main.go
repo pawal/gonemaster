@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"slices"
+	"strings"
 	"text/tabwriter"
 
 	"codeberg.org/pawal/gonemaster/internal/tagcover"
@@ -41,15 +42,17 @@ type coverage struct {
 func main() {
 	dir := flag.String("dir", "", "Directory of tag coverage records")
 	uncovered := flag.Bool("uncovered", false, "List the testcase tags no test asserts")
+	page := flag.String("page", "", "Also write the totals to this file as a documentation page")
+	commit := flag.String("commit", "", "Commit named on the page")
 	flag.Parse()
 
-	if err := run(os.Stdout, specdata.KnownTagsByModule(), *dir, *uncovered); err != nil {
+	if err := run(os.Stdout, specdata.KnownTagsByModule(), *dir, *uncovered, *page, *commit); err != nil {
 		_, _ = fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func run(w io.Writer, modules map[string]map[string][]string, dir string, listUncovered bool) error {
+func run(w io.Writer, modules map[string]map[string][]string, dir string, listUncovered bool, page, commit string) error {
 	if dir == "" {
 		return errors.New("-dir is required")
 	}
@@ -60,7 +63,14 @@ func run(w io.Writer, modules map[string]map[string][]string, dir string, listUn
 	if len(records) == 0 {
 		return fmt.Errorf("no records in %s: run go test -count=1 with %s set", dir, tagcover.Env)
 	}
-	return render(w, count(modules, records), listUncovered)
+	c := count(modules, records)
+	if err := render(w, c, listUncovered); err != nil {
+		return err
+	}
+	if page == "" {
+		return nil
+	}
+	return os.WriteFile(page, []byte(renderPage(c, commit)), 0o644)
 }
 
 func count(modules map[string]map[string][]string, records []tagcover.Record) coverage {
@@ -142,6 +152,39 @@ func percent(n, total int) string {
 		return "-"
 	}
 	return fmt.Sprintf("%.1f%%", 100*float64(n)/float64(total))
+}
+
+const pageIntro = `---
+title: "Tag Coverage"
+---
+
+Each gonemaster testcase reports its findings as message tags. This page shows how
+many of those tags the engine unit tests assert. CI writes it from the test run of
+the latest commit on the main branch.
+
+- **Tags**: the tag is asserted in at least one testcase. A tag that several
+  testcases declare counts once.
+- **Testcase tags**: the tag is asserted in each testcase that declares it.
+
+A test that only asserts the absence of a tag does not count.
+
+`
+
+// renderPage returns the totals as a Hugo page.
+func renderPage(c coverage, commit string) string {
+	var b strings.Builder
+	b.WriteString(pageIntro)
+	if commit != "" {
+		fmt.Fprintf(&b, "Commit: [`%.8s`](https://codeberg.org/pawal/gonemaster/commit/%s)\n\n", commit, commit)
+	}
+	b.WriteString("| Module | Tags | | Testcase tags | |\n|---|---:|---:|---:|---:|\n")
+	for _, row := range append(slices.Clone(c.modules),
+		moduleRow{"**Total**", c.tags, c.tagsCovered, c.testcaseTags, c.testcaseCovered}) {
+		fmt.Fprintf(&b, "| %s | %d/%d | %s | %d/%d | %s |\n", row.name,
+			row.tagsCovered, row.tags, percent(row.tagsCovered, row.tags),
+			row.testcaseCovered, row.testcaseTags, percent(row.testcaseCovered, row.testcaseTags))
+	}
+	return b.String()
 }
 
 func render(w io.Writer, c coverage, listUncovered bool) error {
